@@ -2,6 +2,8 @@
 import numpy as np
 from PIL import Image, ImageFilter
 
+from . import cores as tintas
+
 
 def _varrer(r, livre):
     """Leva as sementes pela linha inteira, nos dois sentidos, parando nos bloqueios."""
@@ -51,7 +53,7 @@ def recortar(img, tol=42):
     return a.astype(np.uint8), ~fundo
 
 
-def _celulas(rgb, m, caixa, passo, pal, cores_de, peso_escuro, contorno):
+def _celulas(rgb, m, caixa, passo, pal, cores_de, peso_escuro):
     """Desenha um sprite: cada célula de `passo` px vira a cor que mais aparece nela."""
     y0, y1, x0, x1 = caixa
     h, w = int(np.ceil((y1 - y0) / passo - 1e-6)) + 2, int(np.ceil((x1 - x0) / passo - 1e-6)) + 2
@@ -68,22 +70,21 @@ def _celulas(rgb, m, caixa, passo, pal, cores_de, peso_escuro, contorno):
             c = np.bincount(b[b >= 0], minlength=len(pal))
             esc = np.where(escura, c, 0)
             idx[j, i] = esc.argmax() if esc.sum() >= peso_escuro * c.sum() else c.argmax()
-    # ilhas pequenas soltas saem
-    resto, op = idx >= 0, np.zeros(idx.shape, bool)
+    # pedaços soltos: os minúsculos saem, e os pequenos só ficam perto do corpo (faísca sim, sujeira não)
+    resto, op, partes = idx >= 0, np.zeros(idx.shape, bool), []
     while resto.any():
         s = np.zeros_like(op); s[tuple(np.argwhere(resto)[0])] = True
         c = _espalhar(s, resto); resto &= ~c
-        if c.sum() >= 12:
-            op |= c
+        partes.append(c)
+    if partes:
+        corpo = max(partes, key=lambda c: c.sum())
+        perto = np.asarray(Image.fromarray(corpo.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(11))) > 0
+        for c in partes:
+            if c.sum() >= 12 and (c.sum() >= corpo.sum() * 0.06 or (c & perto).any()):
+                op |= c
     out = np.zeros((h, w, 4), np.uint8)
     out[op, :3] = pal[idx[op]]; out[op, 3] = 255
-    if contorno is not None:
-        p = np.pad(op, 1)
-        viz = p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
-        cor = out[..., :3].astype(int)
-        brilho = (cor.max(-1) > 170) & (cor.max(-1) - cor.min(-1) > 90)  # luz ciano/fogo não ganha contorno
-        out[op & ~viz & ~brilho, :3] = contorno
-    return Image.fromarray(out)
+    return out
 
 
 def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34):
@@ -100,14 +101,14 @@ def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escur
         y, x = np.where(p.sum(1) > 3)[0], np.where(p.sum(0) > 3)[0]
         lados.append(max(np.ptp(y), np.ptp(x)) + 1 if len(y) and len(x) else 0)
     passo = max(lados) / (maior - 2)
-    # paleta única tirada dos desenhos grandes, antes de misturar cores
-    vis = Image.fromarray(np.concatenate([rgb[p] for rgb, p in partes])[None])
-    if vis.width > 400_000:
-        vis = vis.resize((400_000, 1), Image.NEAREST)
-    q = vis.quantize(cores, method=Image.Quantize.MEDIANCUT, kmeans=3)
-    pal = np.array(q.getpalette()[: len(q.getcolors()) * 3]).reshape(-1, 3)
-    cores_de = lambda px: np.asarray(Image.fromarray(px[None]).quantize(palette=q, dither=Image.Dither.NONE))[0]
-    return [_celulas(rgb, p, caixa, passo, pal, cores_de, peso_escuro, contorno) for rgb, p in partes]
+    # paleta única tirada dos desenhos grandes, antes de misturar cores; parte dela fica para o contorno
+    da_borda = max(1, cores // 5) if contorno is not None else 0
+    tons = tintas.paleta(np.concatenate([rgb[p] for rgb, p in partes]), cores - da_borda)
+    pal = tintas.para_rgb(tons if contorno is None else tintas.abrir_escuros(tons, contorno))
+    sprites = [_celulas(rgb, p, caixa, passo, pal, lambda px: tintas.mais_perto(px, tons), peso_escuro) for rgb, p in partes]
+    if contorno is not None:
+        tintas.contornar(sprites, contorno, da_borda)
+    return [Image.fromarray(s) for s in sprites]
 
 
 def reduzir(img, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34):

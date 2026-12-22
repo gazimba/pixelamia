@@ -13,8 +13,9 @@ DIRECOES = {"baixo": 0, "direita": 90, "cima": 180, "esquerda": 270}
 BIPEDE = dict(tipo="bipede", perna=0.36, quadril=0.075, passo=0.17, levanta=0.10, tronco=0.25, ombro=0.135, braco=0.30,
               cabeca=0.17, grossura=0.062, balanco=0.02)
 ADULTO = BIPEDE | dict(perna=0.45, quadril=0.07, passo=0.19, tronco=0.29, ombro=0.125, braco=0.38, cabeca=0.105, grossura=0.05)
-QUADRUPEDE = dict(tipo="quadrupede", perna=0.30, quadril=0.12, passo=0.15, levanta=0.09, tronco=0.42, cabeca=0.21,
-                  grossura=0.062, balanco=0.015, focinho=0.15, orelha=0.20, cauda=0.44)
+AVENTURA = BIPEDE | dict(perna=0.38, quadril=0.085, tronco=0.27, ombro=0.155, braco=0.33, cabeca=0.145, grossura=0.066)
+QUADRUPEDE = dict(tipo="quadrupede", perna=0.29, quadril=0.14, passo=0.15, levanta=0.09, tronco=0.40, cabeca=0.22,
+                  grossura=0.062, balanco=0.015, focinho=0.13, focinho_desce=0.3, orelha=0.20, cauda=0.44, cauda_lado=0.0)
 
 
 def _junta(a, b, comprimento, dobra):
@@ -47,7 +48,7 @@ def pose(m, fase, parado=False):
     def perna(x, y, z, f, dobra, tom):
         dy, dz = _pe(f, passo, levanta)
         pe = (x, y + dy, g * 0.8 + dz)
-        j = _junta((x, y, z), pe, m["perna"] * 1.06, dobra)
+        j = _junta((x, y, z), pe, m["perna"] * (1.0 if parado and m["tipo"] == "quadrupede" else 1.06), dobra)
         osso((x, y, z), j, g * 1.15, g, tom)
         osso(j, pe, g, g * 0.85, tom)
         osso(pe, (x, pe[1] + g * 1.1, g * 0.75 + dz), g * 0.9, g * 0.8, tom - 0.1)
@@ -75,13 +76,14 @@ def pose(m, fase, parado=False):
         cy, cz = t + c * 0.75, z + 0.10 + c * 0.95 + sobe
         osso((0, t, z + 0.08), (0, cy, cz), g * 1.8, g * 1.9, 0.74)
         osso((0, cy - 0.02, cz), (0, cy + 0.02, cz), c, c, 0.84)
-        osso((0, cy + c * 0.7, cz - c * 0.3), (0, cy + c * 0.7 + m["focinho"], cz - c * 0.4), c * 0.42, c * 0.26, 0.92)
+        osso((0, cy + c * 0.7, cz - c * 0.3), (0, cy + c * 0.7 + m["focinho"], cz - c * (0.3 + m["focinho_desce"])), c * 0.42, c * 0.26, 0.92)
         for lado in (-1, 1):
             osso((lado * c * 0.62, cy - 0.02, cz + c * 0.6), (lado * c * 0.88, cy - 0.03, cz + c * 0.6 + m["orelha"]), c * 0.34, c * 0.06, 0.8)
         vai = 0 if parado else 0.05 * math.sin(2 * math.pi * fase)
-        meio = (vai, -t - m["cauda"] * 0.45, z + 0.16)
+        lado = m["cauda_lado"]
+        meio = (vai + lado * 0.6, -t - m["cauda"] * 0.45, z + 0.16)
         osso((0, -t, z + 0.06), meio, g * 0.8, g * 1.3, 0.66)
-        osso(meio, (vai * 2, -t - m["cauda"] * 0.62, z + 0.16 + m["cauda"] * 0.6), g * 1.7, g * 0.4, 0.78)
+        osso(meio, (vai * 2 + lado, -t - m["cauda"] * 0.62, z + 0.16 + m["cauda"] * 0.6), g * 1.7, g * 0.4, 0.78)
     return ossos
 
 

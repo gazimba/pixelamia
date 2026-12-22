@@ -11,8 +11,11 @@ def _perto(cores, paleta):
     return ((a[:, None] - b[None]) ** 2).sum(-1).argmin(1)
 
 
-def para_pixels(quadro, celula, paleta, parecido=62):
-    """Quadro ampliado -> sprite na grade original, com as cores do desenho e fundo transparente."""
+def para_pixels(quadro, celula, paleta, parecido=62, da_borda=None):
+    """Quadro ampliado -> sprite na grade original, com as cores do desenho e fundo transparente.
+
+    da_borda: cores que o desenho original tem no contorno. A borda só usa essas, para não piscar ponto claro nela.
+    """
     a = np.asarray(quadro.convert("RGB")).astype(np.float32)
     # a cor do fundo sai dos cantos de cima, porque o vídeo muda um pouco o tom
     fundo = np.median(np.concatenate([a[:celula * 2, :celula * 2], a[:celula * 2, -celula * 2:]]).reshape(-1, 3), axis=0)
@@ -51,10 +54,48 @@ def para_pixels(quadro, celula, paleta, parecido=62):
     s = np.zeros((n, m, 4), np.uint8)
     s[figura, :3] = paleta[_perto(g[figura], paleta)]
     s[figura, 3] = 255
+    if da_borda is not None and len(da_borda):
+        b = _borda(figura)
+        s[b, :3] = da_borda[_perto(g[b], da_borda)]
     return s
 
 
-def cores_de(sprite, maximo=40):
+def _borda(figura):
+    """Pontos do desenho que encostam no vazio por um dos quatro lados."""
+    return figura & ndimage.binary_dilation(~np.pad(figura, 1))[1:-1, 1:-1]
+
+
+def _cores_da_borda(sprite, minimo=0.02):
+    """As cores que o contorno do desenho usa de verdade; as raras ficam de fora."""
+    a = np.asarray(sprite.convert("RGBA"))
+    c, n = np.unique(a[_borda(a[..., 3] > 127)][:, :3], axis=0, return_counts=True)
+    return c[n >= n.sum() * minimo]
+
+
+def tapar_ciscos(s, base, maior=3, claro=60, alcance=4):
+    """Troca pela cor em volta os pontinhos claros que o vídeo inventou e o desenho `base` não tem ali perto."""
+    luz = (s[..., :3] @ np.array([0.299, 0.587, 0.114])).astype(np.float32)
+    cheio, r = s[..., 3] > 0, s.copy()
+    for cor in np.unique(s[cheio][:, :3], axis=0):
+        if np.ptp(cor.astype(int)) > 90:
+            continue  # cor viva (fogo, runa) se mexe mesmo
+        igual = cheio & (s[..., :3] == cor).all(-1)
+        no_desenho = ndimage.binary_dilation((base[..., 3] > 0) & (base[..., :3] == cor).all(-1), np.ones((3, 3)), iterations=alcance)
+        partes, q = ndimage.label(igual & ~no_desenho, np.ones((3, 3)))
+        for i, caixa in enumerate(ndimage.find_objects(partes), 1):
+            caixa = tuple(slice(max(0, c.start - 1), c.stop + 1) for c in caixa)
+            parte = partes[caixa] == i
+            volta = ndimage.binary_dilation(parte, np.ones((3, 3))) & ~parte
+            dentro = volta & cheio[caixa]
+            if parte.sum() > maior or (igual[caixa] & volta).any() or dentro.sum() < volta.sum() * 0.6:
+                continue
+            if luz[caixa][parte].mean() - np.median(luz[caixa][dentro]) >= claro:
+                c, n = np.unique(s[caixa][dentro], axis=0, return_counts=True)
+                r[caixa][parte] = c[n.argmax()]
+    return r
+
+
+def cores_de(sprite, maximo=64):
     """As cores do desenho original, das mais usadas para as menos usadas."""
     a = np.asarray(sprite.convert("RGBA"))
     c, n = np.unique(a[a[..., 3] > 127][:, :3], axis=0, return_counts=True)
@@ -117,7 +158,9 @@ def sprites_do_filme(quadros, parado, quantos=8, repete=True, **limites):
     """
     base = np.asarray(parado.convert("RGBA"))
     paleta, celula = cores_de(parado), quadros[0].width // parado.width
-    s = [para_pixels(q, celula, paleta) for q in quadros]
+    borda = _cores_da_borda(parado)
+    s = [para_pixels(q, celula, paleta, da_borda=borda) for q in quadros]
+    s = [tapar_ciscos(q, base) for q in s]
     if not all(q[..., 3].any() for q in s):
         raise ValueError("O personagem sumiu no meio do vídeo. Gere de novo.")
     if repete:

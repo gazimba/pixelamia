@@ -40,15 +40,51 @@
       {"id": "holograma", "nome": "Holograma"}
     ]
   },
+  "cores": {
+    "tons_iguais": 0.035,
+    "preto": 0.19,
+    "escuros_ate": 0.42,
+    "tinta_nos_escuros": 0.8,
+    "luz_clara": 0.6,
+    "luz_viva": 0.13
+  },
   "personagens": {
     "tentativas_padrao": 3,
+    "peso_do_traco": 0.6,
+    "trocas_no_estilo": {
+      "game prop": "game character sprite",
+      "flat shading": "rich shading with three or four tones per material, shadows shifted to cooler hues",
+      "warm light from the upper left": "soft even light from above"
+    },
     "tamanhos": [
       {"px": 32, "nome": "Pequeno"}, {"px": 48, "nome": "Médio"}, {"px": 64, "nome": "Grande"}, {"px": 96, "nome": "Enorme"}
     ],
     "corpos": [
       {"id": "cabecudo", "nome": "Pessoa cabeçuda", "boneco": "BIPEDE", "tipo": "character", "modelo": "mannequin", "texto": "cute chibi proportions with a big head, standing on two legs"},
+      {
+        "id": "aventura",
+        "nome": "Pessoa de aventura",
+        "boneco": "AVENTURA",
+        "tipo": "character",
+        "modelo": "mannequin",
+        "texto": "stylized RPG hero proportions about three heads tall, sturdy body, slightly large head, big readable hands and boots, standing on two legs"
+      },
       {"id": "adulto", "nome": "Pessoa adulta", "boneco": "ADULTO", "tipo": "character", "modelo": "mannequin", "texto": "adult proportions, standing on two legs"},
-      {"id": "quatro-patas", "nome": "Quatro patas", "boneco": "QUADRUPEDE", "escala": 0.82, "giro": {"baixo": -30, "cima": -30, "esquerda": -20}, "tipo": "four-legged animal", "modelo": "four-legged animal model", "texto": "a quadruped walking on all fours like a dog, horizontal back, belly parallel to the ground, four paws on the ground, no arms, no hands, not standing upright"},
+      {"id": "quatro-patas", "nome": "Quatro patas", "boneco": "QUADRUPEDE", "escala": 0.82, "giro": {
+          "baixo": -30,
+          "cima": -20,
+          "esquerda": 25
+        },
+        "ajuste": {
+          "cima": {
+            "cauda_lado": -0.3
+          }
+        },
+        "vistas": {
+          "baixo": "three-quarter front view, one single head looking toward the viewer",
+          "esquerda": "three-quarter side view facing left, head level, snout pointing slightly down",
+          "cima": "three-quarter back view, seen from behind, face not visible, the tail on the left side exactly like the gray model, legs clearly apart"
+        }, "tipo": "four-legged animal", "modelo": "four-legged animal model", "texto": "a quadruped walking on all fours like a dog, horizontal back, belly parallel to the ground, four paws on the ground, no arms, no hands, not standing upright"},
       {"id": "livre", "nome": "Outro formato", "boneco": null, "tipo": "creature", "modelo": "", "texto": "a non-human game creature with exactly the body shape described and nothing more, no human body, no human arms, no human legs"}
     ],
     "direcoes": [

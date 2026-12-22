@@ -52,15 +52,17 @@ def boneco(corpo, direcao):
     c = CORPOS[corpo]
     if not c["boneco"]:
         return None
-    m = getattr(bonecos, c["boneco"])
+    m = getattr(bonecos, c["boneco"]) | c.get("ajuste", {}).get(direcao, {})
     return bonecos.desenhar(bonecos.pose(m, 0, True), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
 
 
 def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
     c = CORPOS[ficha["corpo"]]
     qual = ("primeiro" if primeiro else "direcao") + ("" if c["boneco"] else "_livre")
-    estilo = f"{estilo.replace('game prop', 'game character sprite')}, {CFG['acabamento']}"
-    return _montar(CFG["pedidos"][qual], vista=DIRECOES[direcao]["desenho"], corpo=c["texto"], modelo=c["modelo"], estilo=estilo,
+    for de, para in CFG["trocas_no_estilo"].items():
+        estilo = estilo.replace(de, para)
+    estilo = f"{estilo}, {CFG['acabamento']}"
+    return _montar(CFG["pedidos"][qual], vista=c.get("vistas", {}).get(direcao, DIRECOES[direcao]["desenho"]), corpo=c["texto"], modelo=c["modelo"], estilo=estilo,
                    tipo=c["tipo"], texto=traduzir(ficha["texto"]))
 
 
@@ -132,7 +134,7 @@ def _refazer_sprites(proj, ficha):
     tem = [x for x in DESENHADAS if (d / f"{x}-bruto.png").exists()]
     contorno = tuple(int(j["contorno"][i:i + 2], 16) for i in (1, 3, 5)) if j["contorno"] else None
     brutos = [Image.open(d / f"{x}-bruto.png").convert("RGB") for x in tem]
-    for x, s in zip(tem, reduzir_serie(brutos, ficha["px"], j["cores"], contorno)):
+    for x, s in zip(tem, reduzir_serie(brutos, ficha["px"], j["cores"], contorno, CFG["peso_do_traco"])):
         s = _na_tela(s, ficha["tela"])
         s.save(d / f"{x}.png")
         for outra, v in DIRECOES.items():

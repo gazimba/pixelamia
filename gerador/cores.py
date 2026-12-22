@@ -1,0 +1,106 @@
+"""Cores: paleta com degraus bem separados e contorno que acompanha a cor de dentro.
+
+As contas são feitas em OKLab, um espaço em que distância igual parece diferença igual para o olho.
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+
+CFG = json.loads((Path(__file__).resolve().parent / "config.json").read_text(encoding="utf-8"))["cores"]
+_A = np.array([[.4122214708, .5363325363, .0514459929], [.2119034982, .6806995451, .1073969566], [.0883024619, .2817188376, .6299787005]])
+_B = np.array([[.2104542553, .7936177850, -.0040720468], [1.9779984951, -2.4285922050, .4505937099], [.0259040371, .7827717662, -.8086757660]])
+_AI, _BI = np.linalg.inv(_A), np.linalg.inv(_B)
+
+
+def para_lab(rgb):
+    c = np.asarray(rgb, float) / 255
+    c = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+    return np.cbrt(c @ _A.T) @ _B.T
+
+
+def para_rgb(lab):
+    c = np.clip((lab @ _BI.T) ** 3 @ _AI.T, 0, 1)
+    return np.round(np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055) * 255).astype(np.uint8)
+
+
+def _d2(a, b):
+    return ((a[:, None] - b[None]) ** 2).sum(-1)
+
+
+def _juntar(tons, peso, n, perto):
+    """Dos tons mais usados para os menos usados, fica só o que é diferente dos que já ficaram."""
+    fica = []
+    for j in np.argsort(-peso):
+        if len(fica) < n and peso[j] > 0 and (not fica or _d2(tons[[j]], tons[fica]).min() > perto ** 2):
+            fica.append(j)
+    return tons[fica]
+
+
+def paleta(rgb, n):
+    """Até `n` tons em OKLab. Cor rara e viva (fogo, joia) ganha lugar; tons quase iguais viram um só."""
+    c, quantos = np.unique(rgb.reshape(-1, 3) >> 3, axis=0, return_counts=True)
+    lab, peso = para_lab(c * 8 + 4), np.sqrt(quantos)
+    centros = [np.average(lab, axis=0, weights=quantos)]
+    d = _d2(lab, np.array(centros))[:, 0]
+    while len(centros) < min(n, len(c)):
+        centros.append(lab[(d * peso).argmax()])
+        d = np.minimum(d, _d2(lab, centros[-1][None])[:, 0])
+    centros = np.array(centros)
+    for _ in range(12):
+        dono = _d2(lab, centros).argmin(1)
+        for j in np.unique(dono):
+            q = dono == j
+            centros[j] = np.average(lab[q], axis=0, weights=peso[q])
+    dono = _d2(lab, centros).argmin(1)
+    for j in np.unique(dono):  # a média desbota: puxa cada tom para a cor que mais aparece no grupo
+        q = np.nonzero(dono == j)[0]
+        centros[j] = (centros[j] + 2 * lab[q[quantos[q].argmax()]]) / 3
+    return _juntar(centros, np.bincount(dono, quantos, len(centros)), n, CFG["tons_iguais"])
+
+
+def abrir_escuros(tons, contorno):
+    """Clareia o corpo escuro um pouco acima do contorno, para a forma não virar uma mancha preta."""
+    k, r = para_lab(contorno), tons.copy()
+    piso, teto = k[0], CFG["escuros_ate"]
+    e = tons[:, 0] < teto
+    if piso >= teto or not e.any():
+        return r
+    t = np.clip((tons[e, 0] - CFG["preto"]) / (teto - CFG["preto"]), 0, 1)
+    r[e, 0] = piso + t ** .7 * (teto - piso)
+    # cinza e preto puxam para a cor do contorno; cor viva continua como é
+    cinza = np.clip(1 - np.hypot(tons[e, 1], tons[e, 2]) / .05, 0, 1)
+    puxa = ((1 - t) * cinza * CFG["tinta_nos_escuros"])[:, None]
+    r[e, 1:] = r[e, 1:] * (1 - puxa) + k[1:] * puxa
+    return r
+
+
+def contornar(sprites, contorno, n):
+    """Pinta a borda de cada sprite: escura no corpo, e um tom mais fundo da própria cor onde há luz ou fogo."""
+    k, bordas, alvos = para_lab(contorno), [], []
+    for s in sprites:
+        op = np.pad(s[..., 3] > 0, 1)
+        b = op[1:-1, 1:-1] & ~(op[:-2, 1:-1] & op[2:, 1:-1] & op[1:-1, :-2] & op[1:-1, 2:])
+        t = para_lab(s[b][:, :3])
+        croma, matiz = np.hypot(t[:, 1], t[:, 2]), np.arctan2(t[:, 2], t[:, 1])
+        luz = (t[:, 0] > CFG["luz_clara"]) & (croma > CFG["luz_viva"])
+        quente = np.abs(matiz) < 2  # amarelo e laranja escurecem para o vermelho; ciano continua ciano
+        m = np.where(luz & quente, matiz * .55, matiz)
+        cr = np.where(luz, croma * .95, np.minimum(np.clip(croma - .02, 0, None) * .27, .03))
+        lab = np.stack([np.where(luz, np.minimum(t[:, 0] * .72, .56), k[0]), cr * np.cos(m), cr * np.sin(m)], -1)
+        lab[~luz, 1:] += (k[1:] * (1 - .4 * np.clip(croma / .1, 0, 1))[:, None])[~luz]
+        bordas.append(b)
+        alvos.append(lab)
+    todos = np.concatenate(alvos)
+    if not len(todos):
+        return
+    u, quantos = np.unique(np.round(todos, 3), axis=0, return_counts=True)
+    tons = _juntar(u, quantos, n, CFG["tons_iguais"])
+    for s, b, a in zip(sprites, bordas, alvos):
+        s[b, :3] = para_rgb(tons)[_d2(a, tons).argmin(1)]
+
+
+def mais_perto(rgb, tons):
+    """Índice do tom mais parecido com cada cor."""
+    c, i = np.unique(rgb.reshape(-1, 3) >> 2, axis=0, return_inverse=True)
+    return _d2(para_lab(c * 4 + 2), tons).argmin(1)[i.ravel()]

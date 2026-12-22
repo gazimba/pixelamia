@@ -8,12 +8,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from PIL import Image
+from PIL import Image, ImageDraw
 
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent.parent)]
 import instalar
 import motor_falso
-from gerador import animar, bonecos, personagens, projetos, servidor
+from gerador import animar, bonecos, ciclo, personagens, projetos, servidor
 from gerador.ciclo import para_pixels, sprites_do_filme
 from gerador.motor import montar_filme, montar_grafo
 from gerador.reduzir import reduzir, reduzir_serie
@@ -57,7 +57,7 @@ def test_reduzir_tamanho_fundo_e_contorno():
     a = np.asarray(im)
     assert max(im.size) == 64
     assert a[0, 0, 3] == 0 and set(np.unique(a[..., 3])) == {0, 255}
-    assert ((a[..., :3] == (10, 20, 30)).all(-1) & (a[..., 3] > 0)).any()
+    assert ((np.abs(a[..., :3].astype(int) - (10, 20, 30)).max(-1) < 25) & (a[..., 3] > 0)).any()  # a borda puxa de leve para a cor de dentro
     assert len(np.unique(a[a[..., 3] > 0][:, :3], axis=0)) <= 17
 
 
@@ -284,3 +284,38 @@ def test_acao_corta_a_parte_parada():
     qs = [motor_falso.andando(0)] * 20 + [motor_falso.andando(n) for n in range(12)] + [motor_falso.andando(0)] * 17
     s = sprites_do_filme(qs, _parado(), 8, repete=False)
     assert len({q.tobytes() for q in s}) >= 6
+
+
+def test_borda_do_fogo_fica_vermelha_e_a_do_corpo_escura():
+    im = Image.new("RGB", (400, 400), "white")
+    ImageDraw.Draw(im).rectangle((60, 60, 199, 340), fill=(70, 70, 80))
+    ImageDraw.Draw(im).rectangle((200, 60, 340, 340), fill=(255, 160, 30))
+    a = np.asarray(reduzir(im, 32, 32, (46, 34, 47))).astype(int)
+    y, x = np.nonzero(a[..., 3])
+    m = (y.min() + y.max()) // 2
+    corpo, fogo = a[m, x.min(), :3], a[m, x.max(), :3]
+    assert corpo.max() < 70 and fogo[0] > 120 and fogo[0] > fogo[1] * 2
+
+
+def test_ciclo_nao_poe_ponto_claro_na_borda():
+    p = Image.new("RGBA", (16, 16))
+    d = ImageDraw.Draw(p)
+    d.rectangle((4, 4, 11, 13), fill=(46, 34, 47, 255))
+    d.rectangle((5, 5, 10, 12), fill=(90, 80, 100, 255))
+    d.point((7, 7), fill=(250, 240, 230, 255))
+    q = Image.new("RGB", p.size, (120, 200, 120))
+    q.paste(p, (0, 0), p)
+    q.putpixel((4, 9), (250, 240, 230))  # o vídeo clareou um ponto do contorno
+    q = q.resize((128, 128), Image.NEAREST)
+    s = ciclo.para_pixels(q, 8, ciclo.cores_de(p), da_borda=ciclo._cores_da_borda(p))
+    assert tuple(s[9, 4]) == (46, 34, 47, 255) and tuple(s[7, 7, :3]) == (250, 240, 230)
+
+
+def test_ciclo_tapa_cisco_claro_que_o_desenho_nao_tem():
+    base = np.zeros((20, 20, 4), np.uint8)
+    base[3:18, 3:18] = (60, 50, 70, 255)
+    base[5, 5] = (250, 250, 250, 255)  # brilho do olho, que é do desenho
+    s = base.copy()
+    s[14:16, 12] = (250, 250, 250, 255)
+    limpo = ciclo.tapar_ciscos(s, base)
+    assert (limpo == base).all()
