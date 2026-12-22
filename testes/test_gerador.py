@@ -154,3 +154,10 @@ def test_boneco_anda_em_laco(modelo):
         assert not (qs[0] == qs[1]).all()
     fim, comeco = bonecos.pose(modelo, 1.0), bonecos.pose(modelo, 0.0)
     assert all(np.allclose(a[0], b[0]) and np.allclose(a[1], b[1]) for a, b in zip(fim, comeco))
+
+
+@pytest.mark.parametrize("px", [16, 24, 32, 48, 64, 80])
+def test_tamanho_exato(px):
+    for n in range(4):
+        assert max(reduzir(motor_falso.desenho(n), px).size) == px
+        assert max(reduzir(motor_falso.desenho(n).rotate(90), px).size) == px

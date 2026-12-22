@@ -54,7 +54,7 @@ def recortar(img, tol=42):
 def _celulas(rgb, m, caixa, passo, pal, cores_de, peso_escuro, contorno):
     """Desenha um sprite: cada célula de `passo` px vira a cor que mais aparece nela."""
     y0, y1, x0, x1 = caixa
-    h, w = int(np.ceil((y1 - y0) / passo)) + 2, int(np.ceil((x1 - x0) / passo)) + 2
+    h, w = int(np.ceil((y1 - y0) / passo - 1e-6)) + 2, int(np.ceil((x1 - x0) / passo - 1e-6)) + 2
     ind = np.full(m.shape, -1)
     if m.any():
         ind[m] = cores_de(rgb[m])

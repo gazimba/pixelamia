@@ -23,7 +23,7 @@ Ainda não faz personagens andando. É a próxima etapa em estudo, junto com ima
 - Placa NVIDIA com driver atualizado. Testado em uma RTX 5070 de 12 GB; placas de 8 GB devem funcionar, mas ainda não testamos.
 - 32 GB de memória é o que testamos
 - 25 GB livres no disco
-- [Python 3.13](https://www.python.org/downloads/) e [Git](https://git-scm.com)
+- [Python 3.13](https://www.python.org/downloads/) (3.12 e 3.14 também servem) e [Git](https://git-scm.com)
 
 ## Instalar
 

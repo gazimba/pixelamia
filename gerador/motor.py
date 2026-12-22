@@ -64,7 +64,8 @@ def montar_grafo(cfg, pedido, semente, referencias=()):
         "desenho": no("SamplerCustomAdvanced", noise=["ruido", 0], guider=["guia", 0], sampler=["metodo", 0],
                       sigmas=["passos", 0], latent_image=["tela", 0]),
         "imagem": no("VAEDecode", samples=["desenho", 0], vae=["vae", 0]),
-        "saida": no("SaveImage", images=["imagem", 0], filename_prefix="gerador-pixel"),
+        # PreviewImage guarda na pasta temporária do ComfyUI, que ele mesmo limpa ao abrir
+        "saida": no("PreviewImage", images=["imagem", 0]),
     }
     return g
 
