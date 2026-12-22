@@ -1,0 +1,127 @@
+"""Instalador do Gerador Pixel. Baixa o motor (ComfyUI) e os modelos para a pasta do programa.
+
+  python instalar.py                          instala tudo
+  python instalar.py --comfyui D:\\ComfyUI     usa um ComfyUI que você já tem (com .venv dentro dele)
+  python instalar.py --conferir               só mostra o que falta
+
+Pode ser fechado e aberto de novo: o que já foi baixado é aproveitado. Usa só a biblioteca padrão.
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent
+VERSAO_MOTOR = "v0.33.0"
+TORCH = "https://download.pytorch.org/whl/cu130"
+HF = "https://huggingface.co"
+MODELOS = [
+    ("diffusion_models/flux-2-klein-4b-fp8.safetensors", f"{HF}/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/main/flux-2-klein-4b-fp8.safetensors"),
+    ("text_encoders/qwen_3_4b.safetensors", f"{HF}/Comfy-Org/flux2-klein-4B/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors"),
+    ("vae/flux2-vae.safetensors", f"{HF}/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors"),
+]
+ESPACO_GB = 25
+
+
+def parar(texto):
+    print("\n  " + texto + "\n")
+    sys.exit(1)
+
+
+def rodar(*comando, pasta=None):
+    print("  >", " ".join(map(str, comando)))
+    if subprocess.run([str(c) for c in comando], cwd=pasta).returncode:
+        parar("Esse passo falhou. O motivo está nas linhas acima. Depois de resolver, abra o instalador de novo.")
+
+
+def baixar(url, destino):
+    """Baixa com retomada: continua o arquivo .parte de onde parou."""
+    if destino.exists():
+        print("  já baixado:", destino.name)
+        return
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    parte = destino.with_name(destino.name + ".parte")
+    ja = parte.stat().st_size if parte.exists() else 0
+    pedido = urllib.request.Request(url, headers={"User-Agent": "gerador-pixel"} | ({"Range": f"bytes={ja}-"} if ja else {}))
+    try:
+        with urllib.request.urlopen(pedido, timeout=60) as r:
+            if ja and r.status != 206:
+                ja = 0  # o servidor não retomou: começa de novo
+            total = ja + int(r.headers.get("Content-Length", 0))
+            with open(parte, "ab" if ja else "wb") as f:
+                while bloco := r.read(4 << 20):
+                    f.write(bloco)
+                    ja += len(bloco)
+                    print(f"\r  {destino.name}: {ja / 1e9:.2f} de {total / 1e9:.2f} GB", end="", flush=True)
+            print()
+    except urllib.error.HTTPError as e:
+        if e.code != 416:  # 416: o arquivo .parte já estava inteiro
+            parar(f"Não consegui baixar {destino.name} (erro {e.code}).")
+        total = ja
+    except OSError as e:
+        parar(f"A internet caiu no meio de {destino.name} ({e}). Abra o instalador de novo para continuar.")
+    if total and ja != total:
+        parar(f"{destino.name} veio incompleto. Abra o instalador de novo para continuar.")
+    parte.replace(destino)
+
+
+def faltando(motor):
+    python = motor / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    falta = [] if (motor / "main.py").exists() else ["ComfyUI"]
+    falta += [] if python.exists() else ["ambiente do ComfyUI (.venv)"]
+    return falta + [m for m, _ in MODELOS if not (motor / "models" / m).exists()]
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Instala o motor e os modelos do Gerador Pixel.")
+    ap.add_argument("--comfyui", type=Path, help="pasta de um ComfyUI já instalado")
+    ap.add_argument("--conferir", action="store_true", help="só mostra o que falta")
+    op = ap.parse_args()
+
+    local = RAIZ / "local.json"
+    if op.comfyui:
+        motor = op.comfyui.resolve()
+        if not (motor / "main.py").exists():
+            parar(f"Não achei o ComfyUI em {motor}.")
+        local.write_text(json.dumps({"comfyui": str(motor)}, indent=1), encoding="utf-8")
+    elif local.exists():
+        motor = Path(json.loads(local.read_text(encoding="utf-8"))["comfyui"])
+    else:
+        motor = RAIZ / "motor"
+
+    falta = faltando(motor)
+    if op.conferir or not falta:
+        print("  Falta: " + ", ".join(falta) if falta else "  Tudo instalado.")
+        sys.exit(1 if falta else 0)
+
+    if not shutil.which("nvidia-smi"):
+        parar("Não achei uma placa NVIDIA. O gerador precisa de uma, com 8 GB de vídeo ou mais.")
+    if not shutil.which("git"):
+        parar("Falta o Git. Instale por https://git-scm.com e abra o instalador de novo.")
+    if shutil.disk_usage(RAIZ).free < ESPACO_GB * 1e9:
+        parar(f"Falta espaço no disco. Libere pelo menos {ESPACO_GB} GB.")
+
+    print("\n1 de 3: motor de imagem (ComfyUI)")
+    if not (motor / "main.py").exists():
+        rodar("git", "clone", "--depth", "1", "--branch", VERSAO_MOTOR, "https://github.com/comfyanonymous/ComfyUI", motor)
+    print("\n2 de 3: componentes do motor (cerca de 3 GB)")
+    pronto = motor / ".venv" / "gerador-pixel.ok"
+    if not pronto.exists() and not op.comfyui:
+        rodar(sys.executable, "-m", "venv", motor / ".venv")
+        python = motor / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        rodar(python, "-m", "pip", "install", "torch", "torchvision", "torchaudio", "--index-url", TORCH)
+        rodar(python, "-m", "pip", "install", "-r", motor / "requirements.txt")
+        pronto.write_text("ok")
+    print("\n3 de 3: modelos (cerca de 12 GB)")
+    for caminho, url in MODELOS:
+        baixar(url, motor / "models" / caminho)
+    print("\n  Pronto! Abra o gerador pelo arquivo Abrir.bat.\n")
+
+
+if __name__ == "__main__":
+    main()

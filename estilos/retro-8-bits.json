@@ -1,0 +1,65 @@
+{
+  "nome": "Retrô 8 bits",
+  "descricao": "Poucas cores e formas simples.",
+  "estilo": "8-bit retro console pixel art game sprite, very few flat colors, simple bold shapes, black outline, no gradients",
+  "angulo": "lado",
+  "contorno": "#101018",
+  "cores": 8,
+  "tamanhos": [
+    {
+      "px": 16,
+      "nome": "Pequeno",
+      "uso": "moeda, chave"
+    },
+    {
+      "px": 24,
+      "nome": "Médio",
+      "uso": "baú, vaso"
+    },
+    {
+      "px": 32,
+      "nome": "Grande",
+      "uso": "placa, arbusto"
+    },
+    {
+      "px": 48,
+      "nome": "Enorme",
+      "uso": "porta, torre"
+    }
+  ],
+  "toques": [
+    {
+      "nome": "Musgo",
+      "texto": "patches of green moss"
+    },
+    {
+      "nome": "Cipós",
+      "texto": "green vines wrapped around it"
+    },
+    {
+      "nome": "Neve",
+      "texto": "covered with some snow"
+    },
+    {
+      "nome": "Cristal",
+      "texto": "small glowing cyan crystals growing from it"
+    },
+    {
+      "nome": "Runas",
+      "texto": "glowing carved runes on its surface"
+    },
+    {
+      "nome": "Metal",
+      "texto": "worn dark metal plates bolted on it"
+    },
+    {
+      "nome": "Circuitos",
+      "texto": "thin glowing cyan circuit lines on its surface"
+    },
+    {
+      "nome": "Desgastado",
+      "texto": "old, cracked and weathered"
+    }
+  ],
+  "fundo": "#5c94fc"
+}

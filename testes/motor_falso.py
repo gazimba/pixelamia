@@ -1,0 +1,63 @@
+"""Motor de mentira, para testar sem placa de vídeo: fala como o ComfyUI e devolve desenhos simples.
+
+Uso: python testes/motor_falso.py   (porta 8188)
+"""
+import io
+import random
+import time
+
+import uvicorn
+from fastapi import FastAPI, Request
+from fastapi.responses import Response
+from PIL import Image, ImageDraw
+
+app = FastAPI()
+pedidos, pausa = {}, 0.3
+
+
+def desenho(semente):
+    s = random.Random(semente)
+    im = Image.new("RGB", (1024, 1024), "white")
+    d = ImageDraw.Draw(im)
+    x = s.randint(380, 440)
+    d.rectangle((x, 300, 1024 - x, 880), fill=(120, 84, 60), outline=(46, 34, 47), width=14)
+    d.rectangle((x - 50, 840, 1074 - x, 930), fill=(130, 126, 140), outline=(46, 34, 47), width=14)
+    d.ellipse((x - 20, 120, 1044 - x, 330), fill=(60, 230, 220), outline=(46, 34, 47), width=14)
+    d.ellipse((470, 170, 550, 250), fill=(240, 255, 252))
+    return im
+
+
+@app.get("/system_stats")
+def vivo():
+    return {}
+
+
+@app.post("/upload/image")
+async def enviar(req: Request):
+    await req.body()
+    return {"name": "referencia.png"}
+
+
+@app.post("/prompt")
+async def pedir(req: Request):
+    ident = str(len(pedidos))
+    pedidos[ident] = ((await req.json())["prompt"], time.time())
+    return {"prompt_id": ident}
+
+
+@app.get("/history/{ident}")
+def historia(ident: str):
+    if time.time() - pedidos[ident][1] < pausa:
+        return {}
+    return {ident: {"outputs": {"saida": {"images": [{"filename": ident}]}}}}
+
+
+@app.get("/view")
+def ver(filename: str):
+    b = io.BytesIO()
+    desenho(pedidos[filename][0]["ruido"]["inputs"]["noise_seed"]).save(b, "PNG")
+    return Response(b.getvalue(), media_type="image/png")
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="127.0.0.1", port=8188, log_level="warning")

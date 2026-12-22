@@ -1,0 +1,70 @@
+{
+  "nome": "Sombrio",
+  "descricao": "Cores frias e apagadas, muito contraste.",
+  "estilo": "dark gothic fantasy pixel art game prop, muted desaturated cold colors, heavy shadows, strong contrast, near-black outline, dim light from the upper left",
+  "angulo": "frente",
+  "contorno": "#15131c",
+  "cores": 24,
+  "tamanhos": [
+    {
+      "px": 32,
+      "nome": "Pequeno",
+      "uso": "pedrinha, flor"
+    },
+    {
+      "px": 48,
+      "nome": "Médio",
+      "uso": "pedra, vaso"
+    },
+    {
+      "px": 64,
+      "nome": "Grande",
+      "uso": "banco, tronco"
+    },
+    {
+      "px": 80,
+      "nome": "Alto",
+      "uso": "poste, pilar"
+    },
+    {
+      "px": 128,
+      "nome": "Enorme",
+      "uso": "máquina, portal"
+    }
+  ],
+  "toques": [
+    {
+      "nome": "Musgo",
+      "texto": "patches of green moss"
+    },
+    {
+      "nome": "Cipós",
+      "texto": "green vines wrapped around it"
+    },
+    {
+      "nome": "Neve",
+      "texto": "covered with some snow"
+    },
+    {
+      "nome": "Cristal",
+      "texto": "small glowing cyan crystals growing from it"
+    },
+    {
+      "nome": "Runas",
+      "texto": "glowing carved runes on its surface"
+    },
+    {
+      "nome": "Metal",
+      "texto": "worn dark metal plates bolted on it"
+    },
+    {
+      "nome": "Circuitos",
+      "texto": "thin glowing cyan circuit lines on its surface"
+    },
+    {
+      "nome": "Desgastado",
+      "texto": "old, cracked and weathered"
+    }
+  ],
+  "fundo": "#3b4048"
+}

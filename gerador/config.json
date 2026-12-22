@@ -1,0 +1,43 @@
+{
+  "porta": 8790,
+  "tentativas_padrao": 4,
+  "tentativas_max": 8,
+  "motor": {
+    "endereco": "http://127.0.0.1:8188",
+    "reserva_video_gb": 1.5,
+    "espera_abrir_s": 240,
+    "espera_imagem_s": 600,
+    "lado": 1024,
+    "passos_texto": 4,
+    "passos_referencia": 8,
+    "modelo": "flux-2-klein-4b-fp8.safetensors",
+    "leitor_de_texto": "qwen_3_4b.safetensors",
+    "vae": "flux2-vae.safetensors"
+  },
+  "pedidos": {
+    "texto": "{texto}, {estilo}",
+    "molde": "Turn this gray placeholder shape into {texto}. Keep the same silhouette, position and front-facing camera angle. {estilo}",
+    "imagem": "Redraw the main object of this image as {texto}. Keep its general shape and position. {estilo}",
+    "mudar": "{texto}. Keep everything else in the object exactly the same: same shape, same position, same angle, same colors, same pixel art style. Plain solid white background, no shadow."
+  },
+  "acabamento": "single object, centered, plain solid white background, no shadow",
+  "angulos": [
+    {"id": "frente", "nome": "De frente, visto de cima", "moldes": true, "texto": "seen straight from the front with the front face parallel to the screen, slightly from above, orthographic, not isometric, not rotated, no diagonal edges at the base"},
+    {"id": "lado", "nome": "De lado (plataforma)", "moldes": true, "texto": "flat side view for a side-scrolling platformer, camera at ground level, orthographic, no top face visible, not isometric"},
+    {"id": "isometrico", "nome": "Isométrico", "moldes": false, "texto": "isometric view, 2:1 isometric projection, seen from above at a corner"},
+    {"id": "icone", "nome": "Ícone de inventário", "moldes": false, "texto": "inventory icon, single item seen from its most recognizable side, filling the frame, bold readable silhouette"}
+  ],
+  "animacao": {
+    "quadros": 8,
+    "degraus": 4,
+    "halo_px": 6,
+    "velocidades": [{"id": "lenta", "nome": "Lenta", "ms": 190}, {"id": "normal", "nome": "Normal", "ms": 120}, {"id": "rapida", "nome": "Rápida", "ms": 70}],
+    "forcas": [{"id": "suave", "nome": "Suave", "valor": 0.5}, {"id": "media", "nome": "Média", "valor": 0.8}, {"id": "forte", "nome": "Forte", "valor": 1.0}],
+    "efeitos": [
+      {"id": "pulsar", "nome": "Pulsar"},
+      {"id": "tremular", "nome": "Tremular"},
+      {"id": "correr", "nome": "Correr"},
+      {"id": "holograma", "nome": "Holograma"}
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+[
+  {"id": "livre", "nome": "Livre", "formas": []},
+  {"id": "pedra", "nome": "Pedra", "formas": [["poligono", "medio", [[190, 700], [170, 560], [250, 420], [400, 330], [620, 320], [780, 410], [860, 560], [840, 700], [700, 750], [320, 750]]], ["poligono", "claro", [[260, 430], [400, 340], [620, 330], [770, 415], [680, 480], [380, 490]]]]},
+  {"id": "poste", "nome": "Poste", "formas": [["caixa", "medio", [410, 860, 614, 940]], ["caixa", "claro", [440, 820, 584, 865]], ["caixa", "escuro", [482, 330, 542, 825]], ["caixa", "claro", [420, 150, 604, 340]], ["poligono", "medio", [[390, 155], [512, 70], [634, 155]]]]},
+  {"id": "deitado", "nome": "Deitado", "formas": [["redonda", "medio", [130, 400, 880, 660]], ["oval", "claro", [80, 400, 230, 660]], ["oval", "escuro", [112, 445, 200, 615]]]},
+  {"id": "caixa", "nome": "Caixa", "formas": [["caixa", "medio", [240, 430, 784, 820]], ["caixa", "claro", [240, 280, 784, 435]]]},
+  {"id": "pilar", "nome": "Pilar", "formas": [["caixa", "medio", [340, 820, 684, 930]], ["caixa", "medio", [390, 240, 634, 825]], ["caixa", "claro", [350, 130, 674, 245]]]},
+  {"id": "placa", "nome": "Placa", "formas": [["caixa", "escuro", [470, 560, 554, 900]], ["caixa", "claro", [200, 230, 824, 580]]]},
+  {"id": "moita", "nome": "Moita", "formas": [["oval", "medio", [190, 300, 834, 860]], ["oval", "claro", [280, 330, 700, 600]]]}
+]
