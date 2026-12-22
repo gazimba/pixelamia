@@ -3,6 +3,7 @@
 Uso: python testes/motor_falso.py   (porta 8188)
 """
 import io
+import math
 import random
 import time
 
@@ -24,6 +25,18 @@ def desenho(semente):
     d.rectangle((x - 50, 840, 1074 - x, 930), fill=(130, 126, 140), outline=(46, 34, 47), width=14)
     d.ellipse((x - 20, 120, 1044 - x, 330), fill=(60, 230, 220), outline=(46, 34, 47), width=14)
     d.ellipse((470, 170, 550, 250), fill=(240, 255, 252))
+    return im
+
+
+def andando(fase, lado=640):
+    """Quadro de um boneco andando no lugar, com passo de 16 quadros."""
+    im = Image.new("RGB", (lado, lado), "white")
+    d = ImageDraw.Draw(im)
+    v, meio = 60 * math.sin(2 * math.pi * fase / 16), lado // 2
+    d.line((meio, 380, meio - v, 580), fill=(60, 40, 90), width=48)
+    d.line((meio, 380, meio + v, 580), fill=(120, 84, 60), width=48)
+    d.rectangle((meio - 70, 200, meio + 70, 400), fill=(60, 110, 190), outline=(46, 34, 47), width=10)
+    d.ellipse((meio - 90, 60, meio + 90, 230), fill=(240, 190, 150), outline=(46, 34, 47), width=10)
     return im
 
 
@@ -49,13 +62,20 @@ async def pedir(req: Request):
 def historia(ident: str):
     if time.time() - pedidos[ident][1] < pausa:
         return {}
-    return {ident: {"outputs": {"saida": {"images": [{"filename": ident}]}}}}
+    return {ident: {"outputs": {"saida": {"images": [{"filename": f"{ident}-{n}"} for n in range(49 if "cena" in pedidos[ident][0] else 1)]}}}}
+
+
+@app.post("/free")
+def liberar():
+    return {}
 
 
 @app.get("/view")
 def ver(filename: str):
+    ident, n = filename.split("-")
+    g = pedidos[ident][0]
     b = io.BytesIO()
-    desenho(pedidos[filename][0]["ruido"]["inputs"]["noise_seed"]).save(b, "PNG")
+    (andando(int(n)) if "cena" in g else desenho(g["ruido"]["inputs"]["noise_seed"])).save(b, "PNG")
     return Response(b.getvalue(), media_type="image/png")
 
 

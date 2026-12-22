@@ -70,9 +70,39 @@ def montar_grafo(cfg, pedido, semente, referencias=()):
     return g
 
 
+def montar_filme(cfg, pedido, semente, inicio, volta=False):
+    """Pedido para o Wan 2.2: um vídeo curto que começa no desenho `inicio`. Com volta=True, termina nele também."""
+    no = lambda tipo, **entradas: {"class_type": tipo, "inputs": entradas}
+    passos, meio, lado = cfg["passos"], cfg["passos"] // 2, cfg["lado"]
+    g = {
+        "leitor": no("CLIPLoader", clip_name=cfg["leitor_de_texto"], type="wan", device="default"),
+        "vae": no("VAELoader", vae_name=cfg["vae"]),
+        "sim": no("CLIPTextEncode", clip=["leitor", 0], text=pedido),
+        "nao": no("ConditioningZeroOut", conditioning=["sim", 0]),  # com cfg 1 o pedido negativo não conta
+        "img": no("LoadImage", image=inicio),
+    }
+    for k in ("comeco", "fim"):
+        g[k] = no("UNETLoader", unet_name=cfg[k][0], weight_dtype="default")
+        g[k + "_rapido"] = no("LoraLoaderModelOnly", model=[k, 0], lora_name=cfg[k][1], strength_model=1.0)
+        g[k + "_pronto"] = no("ModelSamplingSD3", model=[k + "_rapido", 0], shift=5.0)
+    comum = dict(positive=["sim", 0], negative=["nao", 0], vae=["vae", 0], width=lado, height=lado, length=cfg["quadros"],
+                 batch_size=1, start_image=["img", 0])
+    g["cena"] = no("WanFirstLastFrameToVideo", end_image=["img", 0], **comum) if volta else no("WanImageToVideo", **comum)
+    passo = dict(steps=passos, cfg=1.0, sampler_name="euler", scheduler="simple", noise_seed=semente,
+                 positive=["cena", 0], negative=["cena", 1])
+    g["parte1"] = no("KSamplerAdvanced", model=["comeco_pronto", 0], add_noise="enable", latent_image=["cena", 2],
+                     start_at_step=0, end_at_step=meio, return_with_leftover_noise="enable", **passo)
+    g["parte2"] = no("KSamplerAdvanced", model=["fim_pronto", 0], add_noise="disable", latent_image=["parte1", 0],
+                     start_at_step=meio, end_at_step=10000, return_with_leftover_noise="disable", **passo)
+    g["imagem"] = no("VAEDecode", samples=["parte2", 0], vae=["vae", 0])
+    g["saida"] = no("PreviewImage", images=["imagem", 0])
+    return g
+
+
 class Motor:
     def __init__(self, cfg):
         self.cfg, self.url, self.processo = cfg, cfg["endereco"], None
+        self.usando = None  # "desenho" ou "filme": o que está na memória
 
     def vivo(self):
         try:
@@ -80,7 +110,20 @@ class Motor:
         except requests.RequestException:
             return False
 
+    def caiu(self):
+        """Com a memória cheia o motor demora a responder. Só caiu mesmo se o processo dele acabou."""
+        if self.processo:
+            return self.processo.poll() is not None
+        return not self.vivo()
+
     def ligar(self):
+        if self.processo and self.processo.poll() is None:
+            limite = time.time() + self.cfg["espera_abrir_s"]
+            while time.time() < limite and not self.caiu():
+                if self.vivo():
+                    return
+                time.sleep(1.5)
+            self.desligar()
         if self.vivo():
             return
         pasta = pasta_do_motor()
@@ -110,7 +153,7 @@ class Motor:
             else:
                 self.processo.terminate()
             self.processo.wait(timeout=20)
-        self.processo = None
+        self.processo = self.usando = None
 
     def enviar(self, imagem, nome="pixelamia-referencia.png"):
         b = io.BytesIO()
@@ -120,23 +163,48 @@ class Motor:
         r.raise_for_status()
         return r.json()["name"]
 
-    def gerar(self, pedido, semente, referencias=()):
-        """Devolve o PNG grande, em bytes. `referencias` são nomes devolvidos por enviar()."""
-        r = requests.post(f"{self.url}/prompt", json={"prompt": montar_grafo(self.cfg, pedido, semente, referencias)}, timeout=30)
+    def executar(self, grafo, limite_s):
+        """Manda um pedido, espera e devolve as imagens da saída, em bytes."""
+        r = requests.post(f"{self.url}/prompt", json={"prompt": grafo}, timeout=60)
         if not r.ok:
             raise ErroMotor(f"O motor recusou o pedido: {r.text[:300]}")
-        ident, limite = r.json()["prompt_id"], time.time() + self.cfg["espera_imagem_s"]
+        ident, limite = r.json()["prompt_id"], time.time() + limite_s
         while time.time() < limite:
-            pronto = requests.get(f"{self.url}/history/{ident}", timeout=30).json().get(ident)
+            try:
+                pronto = requests.get(f"{self.url}/history/{ident}", timeout=30).json().get(ident)
+            except (requests.RequestException, ValueError):
+                if self.caiu():
+                    raise ErroMotor("O motor de imagem caiu no meio. Feche outros programas pesados e tente de novo.")
+                time.sleep(2)
+                continue
             if pronto:
                 imagens = pronto.get("outputs", {}).get("saida", {}).get("images")
                 if not imagens:
                     raise ErroMotor("O motor não conseguiu desenhar. O motivo está no arquivo motor.log.")
-                i = imagens[0]
-                r = requests.get(f"{self.url}/view", timeout=60, params={
-                    "filename": i["filename"], "subfolder": i.get("subfolder", ""), "type": i.get("type", "output")})
-                r.raise_for_status()
-                return r.content
+                return [self._baixar(i) for i in imagens]
             time.sleep(0.4)
         requests.post(f"{self.url}/interrupt", timeout=10)
-        raise ErroMotor("A imagem demorou demais e foi cancelada.")
+        raise ErroMotor("Demorou demais e foi cancelado.")
+
+    def _baixar(self, i):
+        r = requests.get(f"{self.url}/view", timeout=60, params={
+            "filename": i["filename"], "subfolder": i.get("subfolder", ""), "type": i.get("type", "output")})
+        r.raise_for_status()
+        return r.content
+
+    def _usar(self, qual):
+        """Os modelos de desenho e de vídeo não cabem juntos: libera um antes de usar o outro."""
+        if self.usando not in (None, qual):
+            requests.post(f"{self.url}/free", json={"unload_models": True, "free_memory": True}, timeout=60)
+            time.sleep(2)
+        self.usando = qual
+
+    def gerar(self, pedido, semente, referencias=()):
+        """Devolve o PNG grande, em bytes. `referencias` são nomes devolvidos por enviar()."""
+        self._usar("desenho")
+        return self.executar(montar_grafo(self.cfg, pedido, semente, referencias), self.cfg["espera_imagem_s"])[0]
+
+    def filmar(self, cfg, pedido, semente, inicio, volta=False):
+        """Devolve os quadros do vídeo, em PNG."""
+        self._usar("filme")
+        return self.executar(montar_filme(cfg, pedido, semente, inicio, volta), cfg["espera_s"])

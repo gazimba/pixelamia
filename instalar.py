@@ -2,6 +2,7 @@
 
   python instalar.py                          instala tudo
   python instalar.py --comfyui D:\\ComfyUI     usa um ComfyUI que você já tem (com .venv dentro dele)
+  python instalar.py --personagens            baixa também o que faz os personagens se moverem (mais 38 GB)
   python instalar.py --conferir               só mostra o que falta
 
 Pode ser fechado e aberto de novo: o que já foi baixado é aproveitado. Usa só a biblioteca padrão.
@@ -12,6 +13,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -26,6 +28,18 @@ MODELOS = [
     ("vae/flux2-vae.safetensors", f"{HF}/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors"),
 ]
 ESPACO_GB = 25
+WAN1, WAN2 = (f"{HF}/Comfy-Org/{r}/resolve/main/split_files/" for r in ("Wan_2.1_ComfyUI_repackaged", "Wan_2.2_ComfyUI_Repackaged"))
+MODELOS_PERSONAGENS = [
+    (m, base + m) for base, m in (
+        (WAN1, "text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"),
+        (WAN2, "vae/wan_2.1_vae.safetensors"),
+        (WAN2, "loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors"),
+        (WAN2, "loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors"),
+        (WAN2, "diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors"),
+        (WAN2, "diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors"),
+    )
+]
+ESPACO_PERSONAGENS_GB = 42
 
 
 def parar(texto):
@@ -39,7 +53,7 @@ def rodar(*comando, pasta=None):
         parar("Esse passo falhou. O motivo está nas linhas acima. Depois de resolver, abra o instalador de novo.")
 
 
-def baixar(url, destino):
+def baixar(url, destino, tentativas=6):
     """Baixa com retomada: continua o arquivo .parte de onde parou."""
     if destino.exists():
         print("  já baixado:", destino.name)
@@ -64,24 +78,30 @@ def baixar(url, destino):
             parar(f"Não consegui baixar {destino.name} (erro {e.code}).")
         total = ja
     except OSError as e:
+        if tentativas > 1:
+            print(f"\n  A conexão caiu ({e}). Continuando em 10 segundos.")
+            time.sleep(10)
+            return baixar(url, destino, tentativas - 1)
         parar(f"A internet caiu no meio de {destino.name} ({e}). Abra o instalador de novo para continuar.")
     if total and ja != total:
         parar(f"{destino.name} veio incompleto. Abra o instalador de novo para continuar.")
     parte.replace(destino)
 
 
-def faltando(motor):
+def faltando(motor, modelos=MODELOS):
     python = motor / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     falta = [] if (motor / "main.py").exists() else ["ComfyUI"]
     falta += [] if python.exists() else ["ambiente do ComfyUI (.venv)"]
-    return falta + [m for m, _ in MODELOS if not (motor / "models" / m).exists()]
+    return falta + [m for m, _ in modelos if not (motor / "models" / m).exists()]
 
 
 def main():
     ap = argparse.ArgumentParser(description="Instala o motor e os modelos da Pixelamia.")
     ap.add_argument("--comfyui", type=Path, help="pasta de um ComfyUI já instalado")
     ap.add_argument("--conferir", action="store_true", help="só mostra o que falta")
+    ap.add_argument("--personagens", action="store_true", help="baixa também o modelo que anima personagens")
     op = ap.parse_args()
+    modelos = MODELOS + (MODELOS_PERSONAGENS if op.personagens else [])
 
     local = RAIZ / "local.json"
     if op.comfyui:
@@ -94,7 +114,7 @@ def main():
     else:
         motor = RAIZ / "motor"
 
-    falta = faltando(motor)
+    falta = faltando(motor, modelos)
     if op.conferir or not falta:
         print("  Falta: " + ", ".join(falta) if falta else "  Tudo instalado.")
         sys.exit(1 if falta else 0)
@@ -103,8 +123,9 @@ def main():
         parar("Não achei uma placa NVIDIA. O gerador precisa de uma, com 8 GB de vídeo ou mais.")
     if not shutil.which("git"):
         parar("Falta o Git. Instale por https://git-scm.com e abra o instalador de novo.")
-    if shutil.disk_usage(RAIZ).free < ESPACO_GB * 1e9:
-        parar(f"Falta espaço no disco. Libere pelo menos {ESPACO_GB} GB.")
+    precisa = (ESPACO_GB if len(faltando(motor)) else 0) + (ESPACO_PERSONAGENS_GB if op.personagens else 0)
+    if shutil.disk_usage(RAIZ).free < precisa * 1e9:
+        parar(f"Falta espaço no disco. Libere pelo menos {precisa} GB.")
 
     print("\n1 de 3: motor de imagem (ComfyUI)")
     if not (motor / "main.py").exists():
@@ -117,8 +138,8 @@ def main():
         rodar(python, "-m", "pip", "install", "torch", "torchvision", "torchaudio", "--index-url", TORCH)
         rodar(python, "-m", "pip", "install", "-r", motor / "requirements.txt")
         pronto.write_text("ok")
-    print("\n3 de 3: modelos (cerca de 12 GB)")
-    for caminho, url in MODELOS:
+    print(f"\n3 de 3: modelos (cerca de {50 if op.personagens else 12} GB)")
+    for caminho, url in modelos:
         baixar(url, motor / "models" / caminho)
     print("\n  Pronto! Abra o gerador pelo arquivo Abrir.bat.\n")
 

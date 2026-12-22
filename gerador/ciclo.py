@@ -1,0 +1,114 @@
+"""Transforma os quadros de um vídeo em um ciclo de sprites: pixels de verdade, cores do desenho original e volta sem salto."""
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+
+def _perto(cores, paleta):
+    """Índice da cor da paleta mais parecida, com o verde pesando mais, como no olho."""
+    p = np.array([0.55, 0.77, 0.45])
+    a, b = cores.astype(np.float32) * p, paleta.astype(np.float32) * p
+    return ((a[:, None] - b[None]) ** 2).sum(-1).argmin(1)
+
+
+def para_pixels(quadro, celula, paleta, parecido=62):
+    """Quadro ampliado -> sprite na grade original, com as cores do desenho e fundo transparente."""
+    a = np.asarray(quadro.convert("RGB")).astype(np.float32)
+    # a cor do fundo sai dos cantos de cima, porque o vídeo muda um pouco o tom
+    fundo = np.median(np.concatenate([a[:celula * 2, :celula * 2], a[:celula * 2, -celula * 2:]]).reshape(-1, 3), axis=0)
+    n, m = a.shape[0] // celula, a.shape[1] // celula
+    folga = max(1, celula // 8)  # ignora a borda da célula, onde o vídeo borra
+    blocos = a[:n * celula, :m * celula].reshape(n, celula, m, celula, 3)[:, folga:celula - folga, :, folga:celula - folga]
+    blocos = blocos.transpose(0, 2, 1, 3, 4).reshape(n, m, -1, 3)
+    dist = np.abs(blocos - fundo).max(-1)
+    cheios = (dist >= parecido).sum(-1)  # pontos de cada célula que não são fundo
+    figura = cheios > dist.shape[-1] / 2
+    g = np.median(blocos, axis=2)
+    # na borda a cor sai dos pontos mais longe do fundo, para o contorno não clarear
+    na_borda = figura & ndimage.binary_dilation(~figura, np.ones((3, 3)))
+    if na_borda.any():
+        ordem = np.argsort(-dist[na_borda], axis=-1)
+        qual = np.take_along_axis(ordem, (cheios[na_borda] * 3 // 10)[:, None], axis=1)
+        g[na_borda] = np.take_along_axis(blocos[na_borda], qual[..., None], axis=1)[:, 0]
+    # buraco fechado parecido com o fundo só é parte do desenho se o desenho tem essa cor (branco do olho)
+    if (np.abs(paleta.astype(float) - fundo).max(-1) < parecido).any():
+        r, _ = ndimage.label(~figura)
+        borda = np.unique(np.concatenate([r[0], r[-1], r[:, 0], r[:, -1]]))
+        dentro = (r > 0) & ~np.isin(r, borda)
+        figura |= dentro
+    r, q = ndimage.label(figura, np.ones((3, 3)))
+    if q > 1:  # tira ciscos soltos; faíscas perto do corpo ficam
+        tam = ndimage.sum(figura, r, range(1, q + 1))
+        corpo = ndimage.binary_dilation(r == 1 + int(tam.argmax()), iterations=4)
+        for i, t in enumerate(tam):
+            if i != tam.argmax() and (t < 3 or not (corpo & (r == i + 1)).any()):
+                figura[r == i + 1] = False
+    s = np.zeros((n, m, 4), np.uint8)
+    s[figura, :3] = paleta[_perto(g[figura], paleta)]
+    s[figura, 3] = 255
+    return s
+
+
+def cores_de(sprite, maximo=40):
+    """As cores do desenho original, das mais usadas para as menos usadas."""
+    a = np.asarray(sprite.convert("RGBA"))
+    c, n = np.unique(a[a[..., 3] > 127][:, :3], axis=0, return_counts=True)
+    if len(c) > maximo:
+        im = Image.fromarray(a[a[..., 3] > 127][None, :, :3]).quantize(maximo, method=Image.Quantize.MEDIANCUT).convert("RGB")
+        c = np.unique(np.asarray(im)[0], axis=0)
+    else:
+        c = c[n.argsort()[::-1]]
+    return c
+
+
+def _meio(s, altura_do_corpo=0.55):
+    """Centro da parte de cima do corpo, que não balança como as pernas."""
+    y, x = np.nonzero(s[..., 3])
+    return float(np.median(x[y <= y.min() + (y.max() - y.min()) * altura_do_corpo]))
+
+
+def centrar(sprites, alvo):
+    """Tira o passeio lateral, deixando o corpo sempre na coluna `alvo`."""
+    # suaviza, para o corpo não tremer de um quadro para o outro
+    lisos = ndimage.gaussian_filter1d([_meio(s) for s in sprites], 2.0, mode="nearest")
+    return [np.roll(s, int(round(alvo - m)), axis=1) for s, m in zip(sprites, lisos)]
+
+
+def achar_volta(sprites, menor=8, maior=30, pular=3):
+    """Trecho (início, tamanho) em que o quadro depois do fim é quase igual ao primeiro."""
+    v = np.stack([s.astype(np.float32) for s in sprites])
+    v[..., 3] *= 1.5
+    pernas = np.linspace(0.6, 1.8, v.shape[1])[None, :, None, None]  # as pernas dizem onde está o passo
+    v = (v * pernas).reshape(len(v), -1)
+    n2 = (v ** 2).sum(1)
+    d = np.sqrt(np.clip(n2[:, None] + n2[None] - 2 * (v @ v.T), 0, None) / v.shape[1])
+    melhor = None
+    for p in range(menor, min(maior, len(v) - pular - 2) + 1):
+        for i in range(pular, len(v) - p - 1):
+            costura = (d[i, i + p] + d[i + 1, i + p + 1]) / 2
+            meio = d[i, i + p // 4: i + p - p // 4 + 1].max()  # precisa ter passo no meio
+            nota = costura / max(meio, 1e-3) + 0.004 * p
+            if melhor is None or nota < melhor[0]:
+                melhor = (nota, i, p)
+    if melhor is None:
+        raise ValueError("O vídeo saiu curto demais para fechar o ciclo.")
+    return melhor[1], melhor[2]
+
+
+def sprites_do_filme(quadros, parado, quantos=8, repete=True, **limites):
+    """Quadros do vídeo -> `quantos` sprites do tamanho de `parado`, o desenho que deu início ao vídeo.
+
+    repete=True procura um trecho que se repete (andar, correr). False usa o vídeo inteiro (atacar, pular).
+    """
+    base = np.asarray(parado.convert("RGBA"))
+    paleta, celula = cores_de(parado), quadros[0].width // parado.width
+    s = [para_pixels(q, celula, paleta) for q in quadros]
+    if not all(q[..., 3].any() for q in s):
+        raise ValueError("O personagem sumiu no meio do vídeo. Gere de novo.")
+    if repete:
+        s = centrar(s, _meio(base))
+        i, p = achar_volta(s, **limites)
+        s = [s[i + round(k * p / quantos)] for k in range(quantos)]
+    else:
+        s = [s[round(k * (len(s) - 1) / quantos)] for k in range(quantos)]
+    return [Image.fromarray(q) for q in s]

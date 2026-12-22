@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 import webbrowser
+from functools import partial
 from pathlib import Path
 
 import requests
@@ -21,8 +22,9 @@ from PIL import Image, ImageColor, ImageDraw
 from pydantic import BaseModel, Field
 
 from . import animar as luz
+from . import personagens as gente
 from . import projetos
-from .motor import ErroMotor, Motor
+from .motor import ErroMotor, Motor, pasta_do_motor
 from .reduzir import reduzir
 
 AQUI = Path(__file__).resolve().parent
@@ -125,7 +127,7 @@ def gravar(proj, meta):
 
 
 # ---------- trabalho em segundo plano ----------
-def gerar_uma(t, n):
+def gerar_uma(n, t):
     semente = random.randrange(2**31)
     if t["referencia"] is not None and "enviada" not in t:
         t["enviada"] = [motor.enviar(t["referencia"])]
@@ -144,34 +146,35 @@ def trabalhar():
     while True:
         t = fila.get()
         estado.update(erro=None, cancelar=False, trabalho={
-            "projeto": t["projeto"], "texto": t["texto"], "feitas": 0, "total": t["quantas"], "inicio": time.time()})
+            "projeto": t["projeto"], "texto": t["texto"], "feitas": 0, "total": len(t["passos"]), "inicio": time.time(),
+            "filme": t.get("filme", False)})
         try:
             estado["motor"] = "ligado" if motor.vivo() else "ligando"
             motor.ligar()
             estado["motor"] = "ligado"
-            for n in range(t["quantas"]):
+            for n, passo in enumerate(t["passos"], 1):
                 if estado["cancelar"]:
                     break
-                gerar_uma(t, n + 1)
-                estado["trabalho"]["feitas"] = n + 1
+                passo(n, t)
+                estado["trabalho"]["feitas"] = n
         except (ErroMotor, ValueError) as e:
             estado["erro"] = str(e)
         except Exception as e:  # o programa segue de pé e mostra o motivo
             print("ERRO", type(e).__name__, e, flush=True)
-            estado["erro"] = ("Algo deu errado: " + str(e)[:200] if motor.vivo() else
-                              "O motor de imagem caiu no meio da geração. Clique em Gerar para tentar de novo.")
+            estado["erro"] = ("Algo deu errado: " + str(e)[:200] if not motor.caiu() else
+                              "O motor de imagem caiu no meio da geração. Tente de novo.")
         finally:
-            if not motor.vivo():
+            if motor.caiu():
                 motor.desligar()
                 estado["motor"] = "desligado"
             estado["trabalho"] = None
             fila.task_done()
 
 
-def enfileirar(**t):
+def enfileirar(passos, **t):
     with trava:
         time.sleep(0.002)  # garante número único
-        fila.put({"id": str(int(time.time() * 1000)), **t})
+        fila.put({"id": str(int(time.time() * 1000)), "passos": passos, **t})
     return {"ok": True}
 
 
@@ -187,7 +190,9 @@ async def so_daqui(req: Request, seguir):
     if req.headers.get("host") not in casa or (origem and origem.split("//")[-1] not in casa):
         return JSONResponse({"detail": "Acesso recusado."}, 403)
     r = await seguir(req)
-    r.headers["Cache-Control"] = "no-store"
+    # as imagens dos personagens trazem a versão no endereço, então podem ficar guardadas
+    guardar = "/personagens/" in req.url.path and req.url.path.endswith(".png") and "v" in req.query_params and r.status_code == 200
+    r.headers["Cache-Control"] = "private, max-age=86400" if guardar else "no-store"
     return r
 
 
@@ -253,6 +258,18 @@ class Animacao(BaseModel):
 @app.get("/")
 def pagina():
     return FileResponse(AQUI / "web" / "index.html")
+
+
+@app.get("/personagens")
+def pagina_personagens():
+    return FileResponse(AQUI / "web" / "personagens.html")
+
+
+@app.get("/web/{arquivo}")
+def arquivo_da_tela(arquivo: str):
+    if arquivo not in ("estilo.css", "comum.js"):
+        raise HTTPException(404)
+    return FileResponse(AQUI / "web" / arquivo)
 
 
 @app.get("/api/config")
@@ -376,7 +393,7 @@ def gerar(proj: str, p: Pedido):
         ref, tipo = desenhar_molde(MOLDES[p.molde]), "molde"
     estilo = ", ".join([j["estilo"], angulo["texto"], CONFIG["acabamento"]])
     pedido = CONFIG["pedidos"][tipo].replace("{estilo}", estilo).replace("{texto}", texto)
-    return enfileirar(projeto=proj, texto=p.texto.strip(), pedido=pedido, px=p.px, quantas=p.quantas, referencia=ref,
+    return enfileirar([gerar_uma] * p.quantas, projeto=proj, texto=p.texto.strip(), pedido=pedido, px=p.px, referencia=ref,
                       molde="imagem" if p.imagem else p.molde, origem=None)
 
 
@@ -385,8 +402,8 @@ def mudar(proj: str, ident: str, p: Mudanca):
     m = ler(proj, ident)
     with Image.open(galeria_de(proj) / f"{ident}-bruto.png") as im:
         ref = im.convert("RGB")
-    return enfileirar(projeto=proj, texto=p.texto.strip(), pedido=CONFIG["pedidos"]["mudar"].replace("{texto}", p.texto.strip()),
-                      px=m["px"], quantas=p.quantas, referencia=ref, molde=m["molde"], origem=ident)
+    return enfileirar([gerar_uma] * p.quantas, projeto=proj, texto=p.texto.strip(), pedido=CONFIG["pedidos"]["mudar"].replace("{texto}", p.texto.strip()),
+                      px=m["px"], referencia=ref, molde=m["molde"], origem=ident)
 
 
 @app.post("/api/p/{proj}/tamanho/{ident}")
@@ -459,6 +476,148 @@ def descartar(proj: str, ident: str, voltar: bool = False):
     m = ler(proj, ident)
     m["descartado"] = not voltar
     gravar(proj, m)
+    return {"ok": True}
+
+
+# ---------- personagens ----------
+class NovoPersonagem(BaseModel):
+    texto: str = Texto
+    corpo: str
+    px: int = Field(ge=16, le=128)
+    quantas: int = Quantas
+    imagem: str | None = Field(None, max_length=30_000_000)
+
+
+class Direcoes(BaseModel):
+    direcoes: list[str] = Field(min_length=1, max_length=8)
+
+
+class Movimento(Direcoes):
+    movimento: str
+    texto: str | None = Field(None, min_length=2, max_length=300)
+
+
+def ficha_de(proj, ident):
+    try:
+        return gente.ler(proj, ident)
+    except KeyError:
+        raise HTTPException(404, "Esse personagem não existe mais.")
+
+
+def desenhar_direcao(n, t, direcao=None):
+    """Um desenho parado. Sem `direcao`, é o primeiro do personagem, de frente."""
+    ficha, alvo = t["ficha"], direcao or "baixo"
+    base = t["imagem"]
+    if direcao:
+        base = Image.open(gente.pasta(t["projeto"], ficha["id"]) / "baixo-bruto.png").convert("RGB")
+    refs = [i for i in (base, gente.boneco(ficha["corpo"], alvo)) if i is not None]
+    nomes = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(refs)]
+    pedido = gente.pedido_de_desenho(ficha, alvo, projetos.ler(t["projeto"])["estilo"], primeiro=base is None)
+    dado = motor.gerar(pedido, random.randrange(2**31), nomes)
+    if direcao:
+        gente.por_direcao(t["projeto"], ficha["id"], direcao, dado)
+    else:
+        gente.novo(t["projeto"], f"{t['id']}-{n}", ficha["texto"], ficha["corpo"], ficha["px"], dado)
+
+
+def filmar_direcao(n, t, direcao):
+    ficha, mov = t["ficha"], t["movimento"]
+    sprite = Image.open(gente.pasta(t["projeto"], ficha["id"]) / f"{direcao}.png").convert("RGBA")
+    fundo = gente.fundo_do_filme(sprite)
+    inicio = motor.enviar(gente.comeco_do_filme(sprite, fundo), "pixelamia-inicio.png")
+    quadros = motor.filmar(gente.CFG["filme"], gente.pedido_de_filme(ficha, direcao, mov["texto"], fundo), random.randrange(2**31),
+                           inicio, volta=not mov["repete"])
+    gente.por_movimento(t["projeto"], ficha["id"], direcao, mov, quadros)
+
+
+def desenhadas(pedidas):
+    """Troca a direção espelhada pela que é desenhada de verdade, sem repetir."""
+    if any(d not in gente.DIRECOES for d in pedidas):
+        raise HTTPException(400, "Essa direção não existe.")
+    return list(dict.fromkeys(gente.DIRECOES[d].get("espelho", d) for d in pedidas))
+
+
+@app.get("/api/personagens")
+def config_personagens():
+    modelos = pasta_do_motor() / "models"
+    c = gente.CFG
+    return {"tentativas_padrao": c["tentativas_padrao"], "tamanhos": c["tamanhos"],
+            "corpos": [{"id": x["id"], "nome": x["nome"]} for x in c["corpos"]],
+            "direcoes": [{"id": x["id"], "nome": x["nome"], "espelho": x.get("espelho")} for x in c["direcoes"]],
+            "movimentos": c["movimentos"], "video_pronto": all((modelos / m).exists() for m in gente.modelos_do_filme())}
+
+
+@app.get("/api/p/{proj}/personagens")
+def ver_personagens(proj: str):
+    pasta(proj)
+    return gente.listar(proj)
+
+
+@app.post("/api/p/{proj}/personagens")
+def novo_personagem(proj: str, p: NovoPersonagem):
+    pasta(proj)
+    if p.corpo not in gente.CORPOS:
+        raise HTTPException(400, "Esse tipo de corpo não existe.")
+    imagem = centralizar(abrir_enviada(p.imagem)) if p.imagem else None
+    texto = p.texto.strip()
+    return enfileirar([desenhar_direcao] * p.quantas, projeto=proj, texto=texto, imagem=imagem,
+                      ficha={"texto": texto, "corpo": p.corpo, "px": p.px})
+
+
+@app.get("/api/p/{proj}/personagens/{ident}/{arquivo}.png")
+def imagem_do_personagem(proj: str, ident: str, arquivo: str):
+    ficha_de(proj, ident)
+    movimento, _, direcao = arquivo.rpartition("-")
+    p = gente.pasta(proj, ident) / f"{arquivo}.png"
+    if direcao not in gente.DIRECOES or (movimento and not projetos.NOME.match(movimento)) or not p.exists():
+        raise HTTPException(404)
+    return FileResponse(p)
+
+
+@app.post("/api/p/{proj}/personagens/{ident}/direcoes")
+def fazer_direcoes(proj: str, ident: str, p: Direcoes):
+    ficha = ficha_de(proj, ident)
+    quais = [d for d in desenhadas(p.direcoes) if d != "baixo"]
+    if not quais:
+        raise HTTPException(400, "A frente é o desenho original. Para mudar, crie outro personagem.")
+    return enfileirar([partial(desenhar_direcao, direcao=d) for d in quais], projeto=proj, texto=ficha["texto"], ficha=ficha, imagem=None)
+
+
+@app.post("/api/p/{proj}/personagens/{ident}/movimento")
+def fazer_movimento(proj: str, ident: str, p: Movimento):
+    ficha = ficha_de(proj, ident)
+    if p.movimento in gente.MOVIMENTOS:
+        mov = dict(gente.MOVIMENTOS[p.movimento])
+    elif p.texto:  # movimento inventado pela pessoa: começa e termina parado
+        mov = {"id": projetos.apelido(p.movimento, "movimento"), "nome": p.movimento.strip()[:40], "repete": False, "quadros": 8, "ms": 90}
+        if mov["id"] in {*gente.MOVIMENTOS, "parado", "bruto"}:
+            raise HTTPException(400, "Já existe um movimento com esse nome. Escolha outro.")
+    elif p.movimento in ficha["movimentos"]:
+        mov = {"id": p.movimento} | ficha["movimentos"][p.movimento]
+    else:
+        raise HTTPException(400, "Descreva o movimento.")
+    mov["texto"] = (p.texto or mov["texto"]).strip()
+    quais = desenhadas(p.direcoes)
+    if any(d not in ficha["direcoes"] for d in quais):
+        raise HTTPException(400, "Crie essa direção antes de animar.")
+    falta = [m for m in gente.modelos_do_filme() if not (pasta_do_motor() / "models" / m).exists()]
+    if falta:
+        raise HTTPException(409, "Falta o modelo que faz os movimentos. Feche o programa e abra \"Instalar personagens.bat\".")
+    return enfileirar([partial(filmar_direcao, direcao=d) for d in quais], projeto=proj, texto=f"{mov['nome']}: {ficha['texto']}",
+                      ficha=ficha, movimento=mov, filme=True)
+
+
+@app.post("/api/p/{proj}/personagens/{ident}/salvar")
+def salvar_personagem(proj: str, ident: str, p: Nome):
+    ficha_de(proj, ident)
+    return gente.salvar(proj, ident, p.nome)
+
+
+@app.post("/api/p/{proj}/personagens/{ident}/descartar")
+def descartar_personagem(proj: str, ident: str, voltar: bool = False):
+    ficha = ficha_de(proj, ident)
+    ficha["descartado"] = not voltar
+    gente.gravar(proj, ficha)
     return {"ok": True}
 
 

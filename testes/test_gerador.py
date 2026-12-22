@@ -11,9 +11,11 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent.parent)]
+import instalar
 import motor_falso
-from gerador import animar, bonecos, projetos, servidor
-from gerador.motor import montar_grafo
+from gerador import animar, bonecos, personagens, projetos, servidor
+from gerador.ciclo import para_pixels, sprites_do_filme
+from gerador.motor import montar_filme, montar_grafo
 from gerador.reduzir import reduzir, reduzir_serie
 
 
@@ -23,6 +25,11 @@ def api(tmp_path, monkeypatch):
     monkeypatch.setattr(servidor.motor, "vivo", lambda: True)
     monkeypatch.setattr(servidor.motor, "enviar", lambda im, nome="": "ref.png")
     monkeypatch.setattr(servidor.motor, "gerar", lambda pedido, semente, refs=(): _png(motor_falso.desenho(semente)))
+    monkeypatch.setattr(servidor.motor, "filmar", lambda *a, **k: [_png(motor_falso.andando(n)) for n in range(49)])
+    monkeypatch.setattr(servidor, "pasta_do_motor", lambda: tmp_path / "motor")
+    for m in personagens.modelos_do_filme():
+        (tmp_path / "motor" / "models" / m).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "motor" / "models" / m).touch()
     if not any(t.name == "trabalho" for t in threading.enumerate()):
         threading.Thread(target=servidor.trabalhar, daemon=True, name="trabalho").start()
     return TestClient(servidor.app, base_url=f"http://127.0.0.1:{servidor.CONFIG['porta']}")
@@ -161,3 +168,97 @@ def test_tamanho_exato(px):
     for n in range(4):
         assert max(reduzir(motor_falso.desenho(n), px).size) == px
         assert max(reduzir(motor_falso.desenho(n).rotate(90), px).size) == px
+
+
+def _parado(px=80):
+    im = motor_falso.andando(0).resize((px, px), Image.NEAREST).convert("RGBA")
+    a = np.array(im)
+    a[(a[..., :3] == 255).all(-1)] = 0
+    return Image.fromarray(a)
+
+
+def test_filme_vira_ciclo_fechado():
+    qs = [motor_falso.andando(n) for n in range(49)]
+    s = sprites_do_filme(qs, _parado(), 8)
+    assert len(s) == 8 and {q.size for q in s} == {(80, 80)}
+    a = [np.asarray(q).astype(int) for q in s]
+    passo = [np.abs(a[i] - a[(i + 1) % 8]).mean() for i in range(8)]
+    assert max(passo) < 2.5 * np.median(passo)  # a emenda não salta mais que os outros quadros
+    cores = {tuple(c) for q in a for c in q[q[..., 3] > 0][:, :3]}
+    assert cores <= {tuple(c) for c in np.asarray(_parado()).reshape(-1, 4)[:, :3].astype(int)}
+    with pytest.raises(ValueError):
+        sprites_do_filme([Image.new("RGB", (640, 640), "white")] * 20, _parado())
+
+
+def test_borda_nao_fica_clara():
+    im = Image.new("RGB", (64, 64), "white")
+    im.paste((40, 30, 50), (19, 19, 45, 45))  # não cai certinho na grade de 8
+    s = para_pixels(im, 8, np.array([[40, 30, 50], [230, 220, 200]]))
+    assert (s[s[..., 3] > 0][:, :3] == (40, 30, 50)).all() and s[..., 3].any()
+
+
+def test_branco_do_personagem_troca_o_fundo():
+    im = Image.new("RGBA", (40, 40))
+    im.paste((250, 250, 250, 255), (10, 10, 30, 30))
+    assert personagens.fundo_do_filme(im)["cor"] != [255, 255, 255]
+    assert personagens.fundo_do_filme(_parado())["cor"] == [255, 255, 255]
+
+
+@pytest.mark.parametrize("px", [32, 48, 64, 96, 128])
+def test_tela_divide_o_video(px):
+    n = personagens.tela_de(px)
+    assert n >= px * 1.25 and personagens.CFG["filme"]["lado"] % n == 0
+
+
+def test_grafo_do_filme():
+    for volta in (False, True):
+        g = montar_filme(personagens.CFG["filme"], "x", 1, "a.png", volta)
+        assert ("end_image" in g["cena"]["inputs"]) == volta
+        assert {v[0] for no in g.values() for v in no["inputs"].values() if isinstance(v, list)} <= set(g)
+    assert {m for m, _ in instalar.MODELOS_PERSONAGENS} == set(personagens.modelos_do_filme())
+
+
+@pytest.mark.parametrize("corpo", ["cabecudo", "livre"])
+def test_personagem_completo(api, tmp_path, corpo):
+    p = api.post("/api/projetos", json={"nome": "Jogo", "estilo": "rpg-16-bits"}).json()["id"]
+    b = f"/api/p/{p}/personagens"
+    assert api.post(b, json={"texto": "heroína de capa", "corpo": corpo, "px": 48, "quantas": 2}).status_code == 200
+    esperar(api)
+    fichas = api.get(b).json()
+    assert len(fichas) == 2 and fichas[0]["direcoes"] == ["baixo"]
+    i = fichas[0]["id"]
+    assert api.post(f"{b}/{i}/movimento", json={"movimento": "andar", "direcoes": ["cima"]}).status_code == 400
+    api.post(f"{b}/{i}/direcoes", json={"direcoes": ["esquerda", "direita", "cima"]})
+    esperar(api)
+    f = personagens.ler(p, i)
+    assert f["direcoes"] == ["baixo", "esquerda", "direita", "cima"] and f["versao"] == 3
+    api.post(f"{b}/{i}/movimento", json={"movimento": "andar", "direcoes": ["baixo", "esquerda", "cima"]})
+    api.post(f"{b}/{i}/movimento", json={"movimento": "Dançar", "texto": "dances", "direcoes": ["baixo"]})
+    esperar(api)
+    f = personagens.ler(p, i)
+    assert f["movimentos"]["andar"]["direcoes"] == ["baixo", "esquerda", "direita", "cima"]
+    assert f["movimentos"]["dancar"]["direcoes"] == ["baixo"]
+    assert api.get(f"{b}/{i}/andar-direita.png").status_code == 200 and api.get(f"{b}/{i}/ficha.png").status_code == 404
+    e, d = (np.asarray(Image.open(tmp_path / p / "personagens" / i / f"{x}.png")) for x in ("esquerda", "direita"))
+    assert (e[:, ::-1] == d).all()
+    f = api.post(f"{b}/{i}/salvar", json={"nome": "Heroína"}).json()
+    assert f["salvo"] == "heroina-v1"
+    s = tmp_path / p / "salvos"
+    info = json.loads((s / "heroina-v1.json").read_text(encoding="utf-8"))
+    assert set(info["folhas"]) == {"parado", "andar", "dancar"}
+    assert Image.open(s / "heroina-v1-andar.png").size == (info["largura"] * 8, info["altura"] * 4)
+    assert (s / "heroina-v1-andar.gif").exists()
+    api.post(f"{b}/{i}/direcoes", json={"direcoes": ["esquerda"]})
+    esperar(api)
+    assert personagens.ler(p, i)["movimentos"]["andar"]["direcoes"] == ["baixo", "cima"]
+
+
+def test_sem_modelo_de_video_avisa(api, tmp_path):
+    p = api.post("/api/projetos", json={"nome": "Jogo", "estilo": "fofo"}).json()["id"]
+    b = f"/api/p/{p}/personagens"
+    api.post(b, json={"texto": "gato", "corpo": "livre", "px": 32, "quantas": 1})
+    esperar(api)
+    (tmp_path / "motor" / "models" / personagens.modelos_do_filme()[0]).unlink()
+    assert api.get("/api/personagens").json()["video_pronto"] is False
+    r = api.post(f"{b}/{api.get(b).json()[0]['id']}/movimento", json={"movimento": "andar", "direcoes": ["baixo"]})
+    assert r.status_code == 409 and "Instalar personagens" in r.json()["detail"]

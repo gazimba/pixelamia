@@ -1,0 +1,223 @@
+"""Personagens: um desenho por direção e os movimentos feitos a partir deles.
+
+Cada personagem é uma pasta em dados/projetos/<projeto>/personagens/<id>/:
+  ficha.json              o que é, tamanho, direções e movimentos prontos
+  <direção>-bruto.png     desenho grande, como saiu do motor
+  <direção>.png           sprite parado, em uma tela quadrada comum a todas as direções
+  <movimento>-<direção>.png   quadros lado a lado, na mesma tela
+"""
+import io
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageOps
+
+from . import bonecos, projetos
+from .animar import folha, gif
+from .ciclo import cores_de, sprites_do_filme
+from .reduzir import reduzir_serie
+
+CFG = json.loads((Path(__file__).resolve().parent / "config.json").read_text(encoding="utf-8"))["personagens"]
+CORPOS = {c["id"]: c for c in CFG["corpos"]}
+DIRECOES = {d["id"]: d for d in CFG["direcoes"]}
+DESENHADAS = [d for d, v in DIRECOES.items() if "espelho" not in v]
+MOVIMENTOS = {m["id"]: m for m in CFG["movimentos"]}
+
+
+def modelos_do_filme():
+    """Arquivos de vídeo que precisam existir na pasta models do motor."""
+    f = CFG["filme"]
+    return ["text_encoders/" + f["leitor_de_texto"], "vae/" + f["vae"]] + [
+        p + f[k][i] for k in ("comeco", "fim") for i, p in ((0, "diffusion_models/"), (1, "loras/"))]
+
+
+def tela_de(px):
+    """Lado da tela do sprite: sobra espaço para o movimento e divide certo o quadro do vídeo."""
+    lado = CFG["filme"]["lado"]
+    return next(n for n in range(int(px * 1.25), lado + 1) if lado % n == 0)
+
+
+# ---------- pedidos ----------
+def boneco(corpo, direcao):
+    c = CORPOS[corpo]
+    if not c["boneco"]:
+        return None
+    m = getattr(bonecos, c["boneco"])
+    return bonecos.desenhar(bonecos.pose(m, 0, True), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
+
+
+def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
+    c = CORPOS[ficha["corpo"]]
+    qual = ("primeiro" if primeiro else "direcao") + ("" if c["boneco"] else "_livre")
+    return (CFG["pedidos"][qual].replace("{vista}", DIRECOES[direcao]["desenho"]).replace("{corpo}", c["texto"])
+            .replace("{estilo}", f"{estilo}, {CFG['acabamento']}").replace("{texto}", ficha["texto"]))
+
+
+def fundo_do_filme(sprite):
+    """Branco, a não ser que o personagem tenha branco: aí usa a cor mais longe das dele."""
+    cores = cores_de(sprite).astype(float)
+    longe = lambda f: np.abs(cores - np.array(f["cor"])).max(-1).min()
+    fundos = CFG["fundos_do_filme"]
+    return fundos[0] if longe(fundos[0]) >= 75 else max(fundos, key=longe)
+
+
+def comeco_do_filme(sprite, fundo):
+    t = Image.new("RGB", sprite.size, tuple(fundo["cor"]))
+    t.paste(sprite, (0, 0), sprite)
+    k = CFG["filme"]["lado"] // sprite.width
+    return t.resize((sprite.width * k, sprite.height * k), Image.NEAREST)
+
+
+def pedido_de_filme(ficha, direcao, texto, fundo):
+    return (CFG["pedidos"]["filme"].replace("{vista}", DIRECOES[direcao]["filme"]).replace("{movimento}", texto)
+            .replace("{fundo}", fundo["texto"]).replace("{texto}", ficha["texto"]))
+
+
+# ---------- arquivos ----------
+def raiz(proj):
+    return projetos.pasta(proj) / "personagens"
+
+
+def pasta(proj, ident):
+    p = raiz(proj) / ident
+    if not projetos.NOME.match(ident) or not (p / "ficha.json").exists():
+        raise KeyError(ident)
+    return p
+
+
+def ler(proj, ident):
+    return projetos.ler_json(pasta(proj, ident) / "ficha.json")
+
+
+def gravar(proj, ficha):
+    projetos.gravar_json(raiz(proj) / ficha["id"] / "ficha.json", ficha)
+
+
+def listar(proj):
+    itens = []
+    for p in raiz(proj).glob("*/ficha.json"):
+        try:
+            f = projetos.ler_json(p)
+        except (OSError, ValueError):
+            continue
+        if not f.get("descartado"):
+            itens.append(f)
+    return sorted(itens, key=lambda f: f["criado"], reverse=True)
+
+
+def _na_tela(sprite, n):
+    """Pés perto do fundo e corpo no meio, igual em todas as direções."""
+    a = np.asarray(sprite)
+    y, x = np.nonzero(a[..., 3])
+    s = sprite.crop((x.min(), y.min(), x.max() + 1, y.max() + 1))
+    t = Image.new("RGBA", (n, n))
+    t.paste(s, ((n - s.width) // 2, n - s.height - max(1, n // 12)))
+    return t
+
+
+def _refazer_sprites(proj, ficha):
+    """Reduz todas as direções juntas, para terem o mesmo tamanho e as mesmas cores."""
+    d, j = raiz(proj) / ficha["id"], projetos.ler(proj)
+    tem = [x for x in DESENHADAS if (d / f"{x}-bruto.png").exists()]
+    contorno = tuple(int(j["contorno"][i:i + 2], 16) for i in (1, 3, 5)) if j["contorno"] else None
+    brutos = [Image.open(d / f"{x}-bruto.png").convert("RGB") for x in tem]
+    for x, s in zip(tem, reduzir_serie(brutos, ficha["px"], j["cores"], contorno)):
+        s = _na_tela(s, ficha["tela"])
+        s.save(d / f"{x}.png")
+        for outra, v in DIRECOES.items():
+            if v.get("espelho") == x:
+                ImageOps.mirror(s).save(d / f"{outra}.png")
+    ficha["direcoes"] = [x for x, v in DIRECOES.items() if v.get("espelho", x) in tem]
+
+
+def novo(proj, ident, texto, corpo, px, dado):
+    """Cria o personagem com o desenho de frente."""
+    d = raiz(proj) / ident
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "baixo-bruto.png").write_bytes(dado)
+    ficha = {"id": ident, "texto": texto, "corpo": corpo, "px": px, "tela": tela_de(px), "criado": time.time(),
+             "versao": 1, "direcoes": [], "movimentos": {}, "salvo": None}
+    _refazer_sprites(proj, ficha)
+    gravar(proj, ficha)
+    return ficha
+
+
+def por_direcao(proj, ident, direcao, dado):
+    """Guarda o desenho novo de uma direção. Os movimentos feitos com o antigo saem."""
+    ficha, d = ler(proj, ident), pasta(proj, ident)
+    (d / f"{direcao}-bruto.png").write_bytes(dado)
+    _refazer_sprites(proj, ficha)
+    for m in list(ficha["movimentos"].values()):
+        m["direcoes"] = [x for x in m["direcoes"] if DIRECOES[x].get("espelho", x) != direcao]
+    ficha["movimentos"] = {k: m for k, m in ficha["movimentos"].items() if m["direcoes"]}
+    ficha.update(versao=ficha["versao"] + 1, salvo=None)
+    gravar(proj, ficha)
+
+
+def por_movimento(proj, ident, direcao, mov, quadros):
+    """Transforma o vídeo em sprites. `mov` traz id, nome, repete, quadros, ms e texto."""
+    ficha, d = ler(proj, ident), pasta(proj, ident)
+    parado = Image.open(d / f"{direcao}.png").convert("RGBA")
+    s = sprites_do_filme([Image.open(io.BytesIO(q)).convert("RGB") for q in quadros], parado, mov["quadros"], mov["repete"])
+    folha(s).save(d / f"{mov['id']}-{direcao}.png")
+    prontas = {direcao}
+    for outra, v in DIRECOES.items():
+        if v.get("espelho") == direcao:
+            folha([ImageOps.mirror(q) for q in s]).save(d / f"{mov['id']}-{outra}.png")
+            prontas.add(outra)
+    velho = ficha["movimentos"].get(mov["id"], {})
+    prontas |= set(velho.get("direcoes", ())) if velho.get("quadros") == mov["quadros"] else set()
+    ficha["movimentos"][mov["id"]] = {k: mov[k] for k in ("nome", "quadros", "ms", "texto", "repete")} | {
+        "direcoes": [x for x in DIRECOES if x in prontas]}
+    ficha.update(versao=ficha["versao"] + 1, salvo=None)
+    gravar(proj, ficha)
+
+
+def _tiras(d, ficha, mov):
+    n, tiras = ficha["tela"], {}
+    for x in ficha["movimentos"][mov]["direcoes"]:
+        t = Image.open(d / f"{mov}-{x}.png").convert("RGBA")
+        tiras[x] = [t.crop((i * n, 0, (i + 1) * n, n)) for i in range(t.width // n)]
+    return tiras
+
+
+def salvar(proj, ident, nome):
+    """Folhas prontas para o jogo: uma linha por direção, todas com o mesmo corte e os pés no mesmo lugar."""
+    ficha, d, s = ler(proj, ident), pasta(proj, ident), projetos.pasta(proj) / "salvos"
+    s.mkdir(exist_ok=True)
+    base, v = projetos.apelido(nome, "personagem"), 1
+    while any(s.glob(f"{base}-v{v}.*")) or any(s.glob(f"{base}-v{v}-*")):
+        v += 1
+    base = f"{base}-v{v}"
+    conjuntos = {"parado": {x: [Image.open(d / f"{x}.png").convert("RGBA")] for x in ficha["direcoes"]}}
+    conjuntos |= {m: _tiras(d, ficha, m) for m in ficha["movimentos"]}
+    usado = np.any([np.asarray(q)[..., 3] > 0 for c in conjuntos.values() for t in c.values() for q in t], axis=0)
+    y, x = np.nonzero(usado)
+    n = ficha["tela"]
+    borda = min(x.min(), n - 1 - x.max())  # corte igual dos dois lados, para o centro não mudar ao virar
+    caixa = (int(borda), int(y.min()), int(n - borda), int(y.max()) + 1)
+    larg, alt = caixa[2] - caixa[0], caixa[3] - caixa[1]
+    info = {"largura": larg, "altura": alt, "folhas": {}}
+    for m, linhas in conjuntos.items():
+        colunas = max(len(t) for t in linhas.values())
+        f = Image.new("RGBA", (larg * colunas, alt * len(linhas)))
+        for j, t in enumerate(linhas.values()):
+            for i, q in enumerate(t):
+                f.paste(q.crop(caixa), (i * larg, j * alt))
+        f.save(s / f"{base}-{m}.png")
+        mov = ficha["movimentos"].get(m)
+        info["folhas"][m] = {"imagem": f"{base}-{m}.png", "linhas": list(linhas), "quadros": colunas,
+                             "ms_por_quadro": mov["ms"] if mov else 0, "repete": bool(mov and mov["repete"])}
+        if mov:
+            lado = [Image.new("RGBA", (larg * len(linhas), alt)) for _ in range(colunas)]
+            for j, t in enumerate(linhas.values()):
+                for i, q in enumerate(t):
+                    lado[i].paste(q.crop(caixa), (j * larg, 0))
+            partes, opcoes = gif(lado, mov["ms"], projetos.ler(proj)["fundo"])
+            partes[0].save(s / f"{base}-{m}.gif", **opcoes)
+    projetos.gravar_json(s / f"{base}.json", info)
+    ficha["salvo"] = base
+    gravar(proj, ficha)
+    return ficha
