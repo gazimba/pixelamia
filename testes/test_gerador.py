@@ -12,9 +12,9 @@ from PIL import Image
 
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent.parent)]
 import motor_falso
-from gerador import animar, projetos, servidor
+from gerador import animar, bonecos, projetos, servidor
 from gerador.motor import montar_grafo
-from gerador.reduzir import reduzir
+from gerador.reduzir import reduzir, reduzir_serie
 
 
 @pytest.fixture
@@ -137,3 +137,20 @@ def test_recusas(api):
     p = api.post("/api/projetos", json={"nome": "x", "estilo": "fofo"}).json()["id"]
     assert api.post(f"/api/p/{p}/ajustes", json={"fundo": "red;x"}).status_code == 422
     assert api.post(f"/api/p/{p}/gerar", json={"texto": "ab", "px": 32, "quantas": 1, "imagem": "lixo"}).status_code == 400
+
+
+def test_serie_mantem_tamanho_e_paleta():
+    qs = reduzir_serie([motor_falso.desenho(n) for n in (1, 2, 3)], 48, 16)
+    assert len({q.size for q in qs}) == 1
+    cores = {tuple(c) for q in qs for c in np.asarray(q).reshape(-1, 4) if c[3]}
+    assert len(cores) <= 17
+
+
+@pytest.mark.parametrize("modelo", [bonecos.BIPEDE, bonecos.QUADRUPEDE])
+def test_boneco_anda_em_laco(modelo):
+    for d in bonecos.DIRECOES:
+        qs = [np.asarray(c) for c, _ in bonecos.andar(modelo, d, 4, lado=256, altura_px=180, chao_px=225)]
+        assert all((q[0] == 255).all() and (q < 250).any() for q in qs)
+        assert not (qs[0] == qs[1]).all()
+    fim, comeco = bonecos.pose(modelo, 1.0), bonecos.pose(modelo, 0.0)
+    assert all(np.allclose(a[0], b[0]) and np.allclose(a[1], b[1]) for a, b in zip(fim, comeco))

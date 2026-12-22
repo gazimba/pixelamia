@@ -51,29 +51,15 @@ def recortar(img, tol=42):
     return a.astype(np.uint8), ~fundo
 
 
-def reduzir(img, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34):
-    """Imagem grande em fundo claro -> sprite RGBA com `maior` px no lado maior.
-
-    contorno: cor RGB do traço em volta do objeto, ou None para não desenhar.
-    """
-    rgb, m = recortar(img)
-    if not m.any():
-        raise ValueError("A imagem saiu vazia. Gere de novo.")
-    ys, xs = np.where(m.sum(1) > 3)[0], np.where(m.sum(0) > 3)[0]
-    if not len(ys) or not len(xs):
-        raise ValueError("A imagem saiu vazia. Gere de novo.")
-    y0, y1, x0, x1 = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1
-    passo = max(y1 - y0, x1 - x0) / (maior - 2)
+def _celulas(rgb, m, caixa, passo, pal, cores_de, peso_escuro, contorno):
+    """Desenha um sprite: cada célula de `passo` px vira a cor que mais aparece nela."""
+    y0, y1, x0, x1 = caixa
     h, w = int(np.ceil((y1 - y0) / passo)) + 2, int(np.ceil((x1 - x0) / passo)) + 2
-    # paleta única tirada do desenho grande, antes de misturar cores
-    vis = Image.fromarray(rgb[m][None])
-    q = vis.quantize(cores, method=Image.Quantize.MEDIANCUT, kmeans=3)
-    pal = np.array(q.getpalette()[: cores * 3]).reshape(-1, 3)
-    pal = pal[: len(q.getcolors())]
-    ind = np.full(m.shape, -1); ind[m] = np.asarray(q)[0]
-    luz = pal @ [0.299, 0.587, 0.114]
-    escura = luz < 48
-    fora = np.zeros((h, w), bool); idx = np.full((h, w), -1)
+    ind = np.full(m.shape, -1)
+    if m.any():
+        ind[m] = cores_de(rgb[m])
+    escura = pal @ [0.299, 0.587, 0.114] < 48
+    idx = np.full((h, w), -1)
     for j in range(h):
         for i in range(w):
             b = ind[int(max(0, y0 + (j - 1) * passo)):int(max(0, y0 + j * passo)), int(max(0, x0 + (i - 1) * passo)):int(max(0, x0 + i * passo))].ravel()
@@ -82,23 +68,51 @@ def reduzir(img, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34):
             c = np.bincount(b[b >= 0], minlength=len(pal))
             esc = np.where(escura, c, 0)
             idx[j, i] = esc.argmax() if esc.sum() >= peso_escuro * c.sum() else c.argmax()
-    op = idx >= 0
     # ilhas pequenas soltas saem
-    resto, melhor = op.copy(), np.zeros_like(op)
+    resto, op = idx >= 0, np.zeros(idx.shape, bool)
     while resto.any():
         s = np.zeros_like(op); s[tuple(np.argwhere(resto)[0])] = True
         c = _espalhar(s, resto); resto &= ~c
         if c.sum() >= 12:
-            melhor |= c
-    op = melhor
+            op |= c
     out = np.zeros((h, w, 4), np.uint8)
     out[op, :3] = pal[idx[op]]; out[op, 3] = 255
     if contorno is not None:
         p = np.pad(op, 1)
         viz = p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
-        borda = op & ~viz
         cor = out[..., :3].astype(int)
         brilho = (cor.max(-1) > 170) & (cor.max(-1) - cor.min(-1) > 90)  # luz ciano/fogo não ganha contorno
-        out[borda & ~brilho, :3] = contorno
+        out[op & ~viz & ~brilho, :3] = contorno
     return Image.fromarray(out)
 
+
+def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34):
+    """Quadros de uma animação: mesma escala, mesma paleta e mesma caixa, para nada pular entre eles."""
+    partes = [recortar(i) for i in imagens]
+    m = np.any([p[1] for p in partes], axis=0)
+    ys, xs = np.where(m.sum(1) > 3)[0], np.where(m.sum(0) > 3)[0]
+    if not len(ys) or not len(xs):
+        raise ValueError("A imagem saiu vazia. Gere de novo.")
+    caixa = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1
+    # escala pelo quadro mais alto ou largo, para o personagem parado e andando terem o mesmo tamanho
+    lados = []
+    for _, p in partes:
+        y, x = np.where(p.sum(1) > 3)[0], np.where(p.sum(0) > 3)[0]
+        lados.append(max(np.ptp(y), np.ptp(x)) + 1 if len(y) and len(x) else 0)
+    passo = max(lados) / (maior - 2)
+    # paleta única tirada dos desenhos grandes, antes de misturar cores
+    vis = Image.fromarray(np.concatenate([rgb[p] for rgb, p in partes])[None])
+    if vis.width > 400_000:
+        vis = vis.resize((400_000, 1), Image.NEAREST)
+    q = vis.quantize(cores, method=Image.Quantize.MEDIANCUT, kmeans=3)
+    pal = np.array(q.getpalette()[: len(q.getcolors()) * 3]).reshape(-1, 3)
+    cores_de = lambda px: np.asarray(Image.fromarray(px[None]).quantize(palette=q, dither=Image.Dither.NONE))[0]
+    return [_celulas(rgb, p, caixa, passo, pal, cores_de, peso_escuro, contorno) for rgb, p in partes]
+
+
+def reduzir(img, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34):
+    """Imagem grande em fundo claro -> sprite RGBA com `maior` px no lado maior.
+
+    contorno: cor RGB do traço em volta do objeto, ou None para não desenhar.
+    """
+    return reduzir_serie([img], maior, cores, contorno, peso_escuro)[0]

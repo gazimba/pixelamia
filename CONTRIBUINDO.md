@@ -28,6 +28,7 @@ Antes do pull request, rode `python -m pytest`. Se mudou a tela, rode também `n
 | `gerador/motor.py` | Conversa com o ComfyUI |
 | `gerador/reduzir.py` | Tira o fundo e reduz para pixel art |
 | `gerador/animar.py` | Luz animada |
+| `gerador/bonecos.py` | Bonecos 3D que fazem os movimentos (base para personagens, em teste) |
 | `gerador/projetos.py` | Projetos e estilos |
 | `gerador/servidor.py` | Rotas da tela e fila de geração |
 | `gerador/web/index.html` | A tela |

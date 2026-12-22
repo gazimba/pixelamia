@@ -26,7 +26,11 @@ def pasta_do_motor():
 
 
 def montar_grafo(cfg, pedido, semente, referencias=()):
-    """Pedido no formato da API do ComfyUI para o FLUX.2 Klein (versão rápida, cfg 1)."""
+    """Pedido no formato da API do ComfyUI para o FLUX.2 Klein.
+
+    A versão rápida usa cfg 1 e poucos passos. Para a completa, cfg traz "cfg" e "passos_referencia" maiores.
+    "complemento" é opcional: [arquivo, força].
+    """
     lado = cfg["lado"]
     passos = cfg["passos_referencia"] if referencias else cfg["passos_texto"]
     no = lambda tipo, **entradas: {"class_type": tipo, "inputs": entradas}
@@ -37,6 +41,13 @@ def montar_grafo(cfg, pedido, semente, referencias=()):
         "sim": no("CLIPTextEncode", clip=["leitor", 0], text=pedido),
         "nao": no("ConditioningZeroOut", conditioning=["sim", 0]),
     }
+    forca, modelo = cfg.get("cfg", 1.0), ["modelo", 0]
+    if forca > 1:
+        g["nao"] = no("CLIPTextEncode", clip=["leitor", 0], text="")
+    if cfg.get("complemento"):
+        arquivo, peso = cfg["complemento"]
+        g["complemento"] = no("LoraLoaderModelOnly", model=modelo, lora_name=arquivo, strength_model=peso)
+        modelo = ["complemento", 0]
     sim, nao = ["sim", 0], ["nao", 0]
     for i, nome in enumerate(referencias):
         g[f"img{i}"] = no("LoadImage", image=nome)
@@ -49,7 +60,7 @@ def montar_grafo(cfg, pedido, semente, referencias=()):
         "metodo": no("KSamplerSelect", sampler_name="euler"),
         "passos": no("Flux2Scheduler", steps=passos, width=lado, height=lado),
         "tela": no("EmptyFlux2LatentImage", width=lado, height=lado, batch_size=1),
-        "guia": no("CFGGuider", model=["modelo", 0], positive=sim, negative=nao, cfg=1.0),
+        "guia": no("CFGGuider", model=modelo, positive=sim, negative=nao, cfg=forca),
         "desenho": no("SamplerCustomAdvanced", noise=["ruido", 0], guider=["guia", 0], sampler=["metodo", 0],
                       sigmas=["passos", 0], latent_image=["tela", 0]),
         "imagem": no("VAEDecode", samples=["desenho", 0], vae=["vae", 0]),
