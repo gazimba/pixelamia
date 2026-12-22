@@ -17,7 +17,7 @@ python -m venv .venv
 .venv/bin/python -m gerador                                             # em outro
 ```
 
-Antes do pull request, rode `python -m pytest`. Se mudou a tela, rode também `node testes/tela.js` (precisa do Playwright).
+Antes do pull request, rode `python -m pytest`. Se mudou a tela, rode também `node testes/tela.js` e depois `node testes/tela-personagens.js` (precisa do Playwright).
 
 ## Onde fica cada coisa
 
@@ -28,10 +28,13 @@ Antes do pull request, rode `python -m pytest`. Se mudou a tela, rode também `n
 | `gerador/motor.py` | Conversa com o ComfyUI |
 | `gerador/reduzir.py` | Tira o fundo e reduz para pixel art |
 | `gerador/animar.py` | Luz animada |
-| `gerador/bonecos.py` | Bonecos 3D que fazem os movimentos (base para personagens, em teste) |
+| `gerador/bonecos.py` | Bonecos 3D que fixam a pose e a direção dos personagens |
+| `gerador/personagens.py` | Direções, movimentos e folhas dos personagens |
+| `gerador/ciclo.py` | Transforma o vídeo em sprites que se repetem sem salto |
+| `gerador/dicionario.json` | Palavras em português que o modelo entende errado |
 | `gerador/projetos.py` | Projetos e estilos |
 | `gerador/servidor.py` | Rotas da tela e fila de geração |
-| `gerador/web/index.html` | A tela |
+| `gerador/web/` | As telas |
 
 ## Combinados
 

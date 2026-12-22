@@ -41,8 +41,13 @@ def para_pixels(quadro, celula, paleta, parecido=62):
         tam = ndimage.sum(figura, r, range(1, q + 1))
         corpo = ndimage.binary_dilation(r == 1 + int(tam.argmax()), iterations=4)
         for i, t in enumerate(tam):
-            if i != tam.argmax() and (t < 3 or not (corpo & (r == i + 1)).any()):
-                figura[r == i + 1] = False
+            if i == tam.argmax():
+                continue
+            parte = r == i + 1
+            alt, larg = parte.any(1).sum(), parte.any(0).sum()
+            linha_do_chao = alt <= 2 and larg >= 6
+            if t < 3 or linha_do_chao or not (corpo & parte).any():
+                figura[parte] = False
     s = np.zeros((n, m, 4), np.uint8)
     s[figura, :3] = paleta[_perto(g[figura], paleta)]
     s[figura, 3] = 255
@@ -95,6 +100,16 @@ def achar_volta(sprites, menor=8, maior=30, pular=3):
     return melhor[1], melhor[2]
 
 
+def _agitado(sprites, minimo=0.22):
+    """Começo e fim da parte com movimento, para não gastar quadros com o personagem parado."""
+    v = np.stack([s.astype(np.float32) for s in sprites]).reshape(len(sprites), -1)
+    d = np.sqrt(((v - v[0]) ** 2).mean(-1))
+    mexe = np.nonzero(d > d.max() * minimo)[0]
+    if d.max() < 1 or not len(mexe):
+        return 0, len(sprites) - 1
+    return max(0, int(mexe[0]) - 1), min(len(sprites) - 1, int(mexe[-1]) + 1)
+
+
 def sprites_do_filme(quadros, parado, quantos=8, repete=True, **limites):
     """Quadros do vídeo -> `quantos` sprites do tamanho de `parado`, o desenho que deu início ao vídeo.
 
@@ -110,5 +125,6 @@ def sprites_do_filme(quadros, parado, quantos=8, repete=True, **limites):
         i, p = achar_volta(s, **limites)
         s = [s[i + round(k * p / quantos)] for k in range(quantos)]
     else:
-        s = [s[round(k * (len(s) - 1) / quantos)] for k in range(quantos)]
+        i, f = _agitado(s)
+        s = [s[i + round(k * (f - i) / quantos)] for k in range(quantos)]
     return [Image.fromarray(q) for q in s]

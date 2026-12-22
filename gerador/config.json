@@ -46,10 +46,10 @@
       {"px": 32, "nome": "Pequeno"}, {"px": 48, "nome": "Médio"}, {"px": 64, "nome": "Grande"}, {"px": 96, "nome": "Enorme"}
     ],
     "corpos": [
-      {"id": "cabecudo", "nome": "Pessoa cabeçuda", "boneco": "BIPEDE", "texto": "cute chibi proportions with a big head, standing on two legs"},
-      {"id": "adulto", "nome": "Pessoa adulta", "boneco": "ADULTO", "texto": "adult proportions, standing on two legs"},
-      {"id": "quatro-patas", "nome": "Quatro patas", "boneco": "QUADRUPEDE", "escala": 0.82, "giro": {"baixo": -30, "cima": -30, "esquerda": -20}, "texto": "standing on four legs"},
-      {"id": "livre", "nome": "Outro formato", "boneco": null, "texto": "full body"}
+      {"id": "cabecudo", "nome": "Pessoa cabeçuda", "boneco": "BIPEDE", "tipo": "character", "modelo": "mannequin", "texto": "cute chibi proportions with a big head, standing on two legs"},
+      {"id": "adulto", "nome": "Pessoa adulta", "boneco": "ADULTO", "tipo": "character", "modelo": "mannequin", "texto": "adult proportions, standing on two legs"},
+      {"id": "quatro-patas", "nome": "Quatro patas", "boneco": "QUADRUPEDE", "escala": 0.82, "giro": {"baixo": -30, "cima": -30, "esquerda": -20}, "tipo": "four-legged animal", "modelo": "four-legged animal model", "texto": "a quadruped walking on all fours like a dog, horizontal back, belly parallel to the ground, four paws on the ground, no arms, no hands, not standing upright"},
+      {"id": "livre", "nome": "Outro formato", "boneco": null, "tipo": "creature", "modelo": "", "texto": "a non-human game creature with exactly the body shape described and nothing more, no human body, no human arms, no human legs"}
     ],
     "direcoes": [
       {"id": "baixo", "nome": "Frente", "desenho": "front view, facing the viewer", "filme": "seen from the front, facing the viewer"},
@@ -58,16 +58,18 @@
       {"id": "cima", "nome": "Costas", "desenho": "back view, seen from behind, face not visible", "filme": "seen from behind, facing away from the viewer"}
     ],
     "pedidos": {
-      "primeiro": "Turn this gray mannequin into {texto}. Keep the same pose, position, size and facing direction. {vista}, {corpo}. {estilo}",
-      "primeiro_livre": "{texto}, {corpo}, {vista}, slightly from above, {estilo}",
-      "direcao": "Redraw the character from image 1 in the exact pose, size, position and facing direction of the gray mannequin in image 2. Same character, same colors, same markings, same clothes, same proportions as image 1. {vista}, {corpo}. {estilo}",
-      "direcao_livre": "Redraw the same character from image 1 turned around: {vista}. Same character, same colors, same markings, same clothes, same size, {corpo}. {estilo}",
-      "filme": "Pixel art game sprite animation of {texto}, {vista}. The character {movimento}. Steady rhythm, the body stays in the center of the frame and keeps facing the same way. Static camera. The background is completely empty, plain solid {fundo}, no floor, no ground line, no shadow. Crisp pixels, flat colors."
+      "primeiro": "Turn this gray {modelo} into {texto}, {corpo}. Keep the same pose, position, size and facing direction as the {modelo}. {vista}. {estilo}",
+      "primeiro_livre": "{texto}. {corpo}. {vista}, slightly from above, {estilo}",
+      "direcao": "Redraw the {tipo} from image 1 in the exact pose, size, position and facing direction of the gray {modelo} in image 2. Same {tipo}, same colors, same markings, same clothes, same proportions as image 1. {texto}, {corpo}. {vista}. {estilo}",
+      "direcao_livre": "Redraw the same {tipo} from image 1 turned around: {vista}. Same body shape, same colors, same markings, same size. {corpo}. {estilo}",
+      "filme": "Pixel art game sprite animation of {texto}, {vista}. The {tipo} {movimento}. Steady rhythm, the body stays in the center of the frame and keeps facing the same way. Static camera. The background is completely empty, plain solid {fundo}, no floor, no ground line, no shadow. Crisp pixels, flat colors."
     },
-    "acabamento": "single character, full body, centered, plain solid white background, no shadow",
+    "acabamento": "single {tipo}, full body, centered, the background is flat pure white with no glow, no light rays, no floor and no shadow",
     "movimentos": [
-      {"id": "andar", "nome": "Andar", "repete": true, "quadros": 8, "ms": 100, "texto": "walks in place at a steady pace, lifting each leg in turn"},
-      {"id": "correr", "nome": "Correr", "repete": true, "quadros": 8, "ms": 70, "texto": "runs in place fast with long energetic strides"},
+      {"id": "andar", "nome": "Andar", "repete": true, "quadros": 8, "ms": 100, "texto": "walks in place at a steady pace, lifting each leg in turn",
+        "por_corpo": {"quatro-patas": "walks in place on all four legs like a dog, lifting one paw after another", "livre": "moves forward in place in its own natural way, bouncing softly"}},
+      {"id": "correr", "nome": "Correr", "repete": true, "quadros": 8, "ms": 70, "texto": "runs in place fast with long energetic strides",
+        "por_corpo": {"quatro-patas": "gallops in place on all four legs like a dog", "livre": "moves forward in place very fast, bouncing"}},
       {"id": "respirar", "nome": "Respirar", "repete": true, "quadros": 6, "ms": 160, "texto": "stands still and breathes gently, the chest and head moving slightly up and down, feet not moving"},
       {"id": "atacar", "nome": "Atacar", "repete": false, "quadros": 8, "ms": 80, "texto": "does one quick attack forward and returns to the starting pose"},
       {"id": "pular", "nome": "Pular", "repete": false, "quadros": 8, "ms": 90, "texto": "crouches, jumps straight up once and lands back in the starting pose"}

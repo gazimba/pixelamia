@@ -1,10 +1,12 @@
 # Pixelamia
 
-Crie objetos em pixel art para o seu jogo descrevendo o que quer, em português. Roda no seu computador, sem assinatura, sem créditos e sem enviar nada para fora.
+Crie objetos e personagens animados em pixel art para o seu jogo descrevendo o que quer, em português. Roda no seu computador, sem assinatura, sem créditos e sem enviar nada para fora.
 
 ![Objetos gerados: lanterna e cristais pulsando, caixa com circuitos, banco, placa e vaso](docs/exemplo.gif)
 
-*Create pixel art game props from a text prompt, 100% locally (FLUX.2 Klein 4B on ComfyUI). The interface is in Brazilian Portuguese; translations are welcome.*
+![Personagens gerados: aventureira e cavaleiro andando nas quatro direções, pulando e atacando](docs/personagens.gif)
+
+*Create pixel art game props and animated 4-direction characters from a text prompt, 100% locally (FLUX.2 Klein 4B and Wan 2.2 on ComfyUI). The interface is in Brazilian Portuguese; translations are welcome.*
 
 ## O que ele faz
 
@@ -15,14 +17,21 @@ Crie objetos em pixel art para o seu jogo descrevendo o que quer, em português.
 - **Usa um molde ou uma imagem sua** para fixar o formato.
 - **Mostra o objeto ao lado do personagem** do jogo, para acertar o tamanho.
 
-Ainda não faz personagens andando. É a próxima etapa em estudo, junto com imagem de referência de estilo e correção de um pedaço do desenho.
+### Personagens
+
+- **Desenha as quatro direções** a partir de uma frase ou de uma imagem sua. A direita é a esquerda espelhada.
+- **Faz andar, correr, respirar, atacar e pular**, ou um movimento que você descrever.
+- **Fecha o ciclo sozinho**, sem salto entre o último quadro e o primeiro, com as mesmas cores do desenho parado.
+- **Salva uma folha por movimento**, com uma linha por direção e os pés sempre no mesmo lugar.
+
+Saiu ruim em uma direção? Dá para refazer só ela. Em estudo: imagem de referência de estilo e correção de um pedaço do desenho.
 
 ## Do que você precisa
 
 - Windows 10 ou 11
 - Placa NVIDIA com driver atualizado. Testado em uma RTX 5070 de 12 GB; placas de 8 GB devem funcionar, mas ainda não testamos.
-- 32 GB de memória é o que testamos
-- 25 GB livres no disco
+- 32 GB de memória é o que testamos. Para animar personagens, feche o navegador e outros programas pesados: a memória fica no limite.
+- 25 GB livres no disco, e mais 42 GB para animar personagens
 - [Python 3.13](https://www.python.org/downloads/) (3.12 e 3.14 também servem) e [Git](https://git-scm.com)
 
 ## Instalar
@@ -31,9 +40,13 @@ Ainda não faz personagens andando. É a próxima etapa em estudo, junto com ima
 2. Dê dois cliques em **Instalar.bat**. Ele baixa cerca de 15 GB. Se a internet cair, abra de novo que ele continua.
 3. Dê dois cliques em **Abrir.bat**. A tela abre no navegador.
 
+Para animar personagens, abra também **Instalar personagens.bat**. São mais 38 GB.
+
+Baixou uma versão nova? Abra o **Instalar.bat** de novo antes de usar.
+
 Já tem o ComfyUI? Rode `Instalar.bat --comfyui D:\caminho\ComfyUI` para aproveitar o seu. Ele precisa ter um ambiente `.venv` dentro da pasta.
 
-A primeira imagem demora cerca de 1 minuto, porque o motor precisa abrir. As seguintes levaram de 4 a 18 segundos na RTX 5070. Feche jogos antes: o motor usa quase toda a memória da placa.
+A primeira imagem demora cerca de 1 minuto, porque o motor precisa abrir. As seguintes levaram de 4 a 30 segundos na RTX 5070, e cada direção de um movimento levou cerca de 1 min 15 s. Feche jogos antes: o motor usa quase toda a memória da placa.
 
 ## Onde ficam os arquivos
 
@@ -45,11 +58,14 @@ Tudo o que é seu fica em `dados/projetos/<projeto>/`. A pasta `salvos` tem os a
 | `lanterna-v1-folha.png` | Os quadros da animação, lado a lado |
 | `lanterna-v1-folha.json` | Quantidade, tamanho e tempo dos quadros |
 | `lanterna-v1.gif` | Prévia da animação |
+| `heroi-v1-andar.png` | Um movimento do personagem: uma linha por direção, um quadro por coluna |
+| `heroi-v1.json` | Tamanho do quadro, ordem das direções e tempo de cada movimento |
 
 ## Deu problema?
 
 - **O motor não abre:** veja o fim do arquivo `motor.log`.
 - **O motor cai no meio:** feche outros programas que usam a placa. Se continuar, aumente `reserva_video_gb` em `gerador/config.json`.
+- **O desenho não tem nada a ver com o pedido:** algumas palavras em português confundem o modelo. Acrescente a tradução em `gerador/dicionario.json`.
 - **O brilho pegou a parte errada:** clique no desenho, na cor certa.
 
 ## Participar
@@ -58,4 +74,4 @@ Leia [CONTRIBUINDO.md](CONTRIBUINDO.md). Um estilo novo é um arquivo de texto, 
 
 ## Licença
 
-O código é [MIT](LICENSE). As imagens que você gera são suas: o modelo usado (FLUX.2 Klein 4B) é Apache 2.0 e permite uso comercial. Veja [CREDITOS.md](CREDITOS.md).
+O código é [MIT](LICENSE). As imagens que você gera são suas: os modelos usados (FLUX.2 Klein 4B e Wan 2.2) são Apache 2.0 e permitem uso comercial. Veja [CREDITOS.md](CREDITOS.md).

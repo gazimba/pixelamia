@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 from . import animar as luz
 from . import personagens as gente
 from . import projetos
+from .dicionario import traduzir
 from .motor import ErroMotor, Motor, pasta_do_motor
 from .reduzir import reduzir
 
@@ -385,7 +386,7 @@ def gerar(proj: str, p: Pedido):
     angulo = ANGULOS[j["angulo"]]
     if p.molde not in MOLDES or any(not 0 <= t < len(j["toques"]) for t in p.toques):
         raise HTTPException(400, "Opção desconhecida.")
-    texto = ", ".join([p.texto.strip()] + [j["toques"][t]["texto"] for t in p.toques])
+    texto = ", ".join([traduzir(p.texto.strip())] + [j["toques"][t]["texto"] for t in p.toques])
     ref, tipo = None, "texto"
     if p.imagem:
         ref, tipo = centralizar(abrir_enviada(p.imagem)), "imagem"
@@ -402,7 +403,7 @@ def mudar(proj: str, ident: str, p: Mudanca):
     m = ler(proj, ident)
     with Image.open(galeria_de(proj) / f"{ident}-bruto.png") as im:
         ref = im.convert("RGB")
-    return enfileirar([gerar_uma] * p.quantas, projeto=proj, texto=p.texto.strip(), pedido=CONFIG["pedidos"]["mudar"].replace("{texto}", p.texto.strip()),
+    return enfileirar([gerar_uma] * p.quantas, projeto=proj, texto=p.texto.strip(), pedido=CONFIG["pedidos"]["mudar"].replace("{texto}", traduzir(p.texto.strip())),
                       px=m["px"], referencia=ref, molde=m["molde"], origem=ident)
 
 
@@ -588,6 +589,7 @@ def fazer_movimento(proj: str, ident: str, p: Movimento):
     ficha = ficha_de(proj, ident)
     if p.movimento in gente.MOVIMENTOS:
         mov = dict(gente.MOVIMENTOS[p.movimento])
+        mov["texto"] = mov.get("por_corpo", {}).get(ficha["corpo"], mov["texto"])
     elif p.texto:  # movimento inventado pela pessoa: começa e termina parado
         mov = {"id": projetos.apelido(p.movimento, "movimento"), "nome": p.movimento.strip()[:40], "repete": False, "quadros": 8, "ms": 90}
         if mov["id"] in {*gente.MOVIMENTOS, "parado", "bruto"}:

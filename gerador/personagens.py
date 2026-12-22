@@ -17,6 +17,7 @@ from PIL import Image, ImageOps
 from . import bonecos, projetos
 from .animar import folha, gif
 from .ciclo import cores_de, sprites_do_filme
+from .dicionario import traduzir
 from .reduzir import reduzir_serie
 
 CFG = json.loads((Path(__file__).resolve().parent / "config.json").read_text(encoding="utf-8"))["personagens"]
@@ -40,6 +41,13 @@ def tela_de(px):
 
 
 # ---------- pedidos ----------
+def _montar(pedido, /, **partes):
+    """Preenche o pedido. O texto da pessoa entra por último, para não ser confundido com uma lacuna."""
+    for k, v in partes.items():
+        pedido = pedido.replace("{" + k + "}", v)
+    return pedido
+
+
 def boneco(corpo, direcao):
     c = CORPOS[corpo]
     if not c["boneco"]:
@@ -51,8 +59,9 @@ def boneco(corpo, direcao):
 def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
     c = CORPOS[ficha["corpo"]]
     qual = ("primeiro" if primeiro else "direcao") + ("" if c["boneco"] else "_livre")
-    return (CFG["pedidos"][qual].replace("{vista}", DIRECOES[direcao]["desenho"]).replace("{corpo}", c["texto"])
-            .replace("{estilo}", f"{estilo}, {CFG['acabamento']}").replace("{texto}", ficha["texto"]))
+    estilo = f"{estilo.replace('game prop', 'game character sprite')}, {CFG['acabamento']}"
+    return _montar(CFG["pedidos"][qual], vista=DIRECOES[direcao]["desenho"], corpo=c["texto"], modelo=c["modelo"], estilo=estilo,
+                   tipo=c["tipo"], texto=traduzir(ficha["texto"]))
 
 
 def fundo_do_filme(sprite):
@@ -71,8 +80,8 @@ def comeco_do_filme(sprite, fundo):
 
 
 def pedido_de_filme(ficha, direcao, texto, fundo):
-    return (CFG["pedidos"]["filme"].replace("{vista}", DIRECOES[direcao]["filme"]).replace("{movimento}", texto)
-            .replace("{fundo}", fundo["texto"]).replace("{texto}", ficha["texto"]))
+    return _montar(CFG["pedidos"]["filme"], vista=DIRECOES[direcao]["filme"], movimento=texto, fundo=fundo["texto"],
+                   tipo=CORPOS[ficha["corpo"]]["tipo"], texto=traduzir(ficha["texto"]))
 
 
 # ---------- arquivos ----------

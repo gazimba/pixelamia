@@ -262,3 +262,25 @@ def test_sem_modelo_de_video_avisa(api, tmp_path):
     assert api.get("/api/personagens").json()["video_pronto"] is False
     r = api.post(f"{b}/{api.get(b).json()[0]['id']}/movimento", json={"movimento": "andar", "direcoes": ["baixo"]})
     assert r.status_code == 409 and "Instalar personagens" in r.json()["detail"]
+
+
+def test_dicionario():
+    from gerador.dicionario import traduzir
+    assert traduzir("Baú de madeira, com BAU velho") == "treasure chest with a curved lid de madeira, com treasure chest with a curved lid velho"
+    assert traduzir("poste de luz e postes") == "street lamp post e postes"
+    assert traduzir("lampia\u0303o") == "old oil lantern"
+
+
+def test_pedidos_de_personagem_sem_lacunas():
+    for corpo in personagens.CORPOS:
+        ficha = {"texto": "raposa {vista}", "corpo": corpo}
+        for d in personagens.DESENHADAS:
+            for t in (personagens.pedido_de_desenho(ficha, d, "x game prop", True), personagens.pedido_de_desenho(ficha, d, "x"),
+                      personagens.pedido_de_filme(ficha, d, "walks", personagens.CFG["fundos_do_filme"][0])):
+                assert t.count("{") == t.count("{vista}") <= 1 and "game prop" not in t
+
+
+def test_acao_corta_a_parte_parada():
+    qs = [motor_falso.andando(0)] * 20 + [motor_falso.andando(n) for n in range(12)] + [motor_falso.andando(0)] * 17
+    s = sprites_do_filme(qs, _parado(), 8, repete=False)
+    assert len({q.tobytes() for q in s}) >= 6
