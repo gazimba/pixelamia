@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Gerador Pixel
+title Pixelamia
 cd /d "%~dp0"
 if not exist .venv\Scripts\python.exe (
   echo.

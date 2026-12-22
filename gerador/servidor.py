@@ -1,4 +1,4 @@
-"""Tela local do Gerador Pixel. Atende só este computador (127.0.0.1)."""
+"""Tela local da Pixelamia. Atende só este computador (127.0.0.1)."""
 import base64
 import binascii
 import io
@@ -482,7 +482,7 @@ def main():
     threading.Thread(target=trabalhar, daemon=True).start()
     if "--sem-navegador" not in sys.argv:
         threading.Timer(1.5, webbrowser.open, [url]).start()
-    print(f"\n  Gerador Pixel aberto em {url}\n  Feche esta janela para encerrar tudo.\n", flush=True)
+    print(f"\n  Pixelamia aberta em {url}\n  Feche esta janela para encerrar tudo.\n", flush=True)
     try:
         uvicorn.run(app, host="127.0.0.1", port=CONFIG["porta"], log_level="warning")
     finally:

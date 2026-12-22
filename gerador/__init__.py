@@ -1,1 +1,1 @@
-"""Gerador Pixel: objetos em pixel art, no seu computador."""
+"""Pixelamia: objetos em pixel art, no seu computador."""

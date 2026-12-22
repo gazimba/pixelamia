@@ -1,4 +1,4 @@
-# Gerador Pixel
+# Pixelamia
 
 Crie objetos em pixel art para o seu jogo descrevendo o que quer, em português. Roda no seu computador, sem assinatura, sem créditos e sem enviar nada para fora.
 
@@ -27,7 +27,7 @@ Ainda não faz personagens andando. É a próxima etapa em estudo, junto com ima
 
 ## Instalar
 
-1. Baixe este repositório em **Code > Download ZIP** e extraia em uma pasta de caminho curto, como `D:\gerador-pixel`.
+1. Baixe este repositório em **Code > Download ZIP** e extraia em uma pasta de caminho curto, como `D:\pixelamia`.
 2. Dê dois cliques em **Instalar.bat**. Ele baixa cerca de 15 GB. Se a internet cair, abra de novo que ele continua.
 3. Dê dois cliques em **Abrir.bat**. A tela abre no navegador.
 

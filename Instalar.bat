@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Instalar Gerador Pixel
+title Instalar Pixelamia
 cd /d "%~dp0"
 set "PY="
 for %%V in (3.13 3.12 3.14) do if not defined PY (py -%%V -c "" >nul 2>nul && set "PY=py -%%V")

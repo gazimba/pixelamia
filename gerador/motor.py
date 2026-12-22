@@ -112,7 +112,7 @@ class Motor:
             self.processo.wait(timeout=20)
         self.processo = None
 
-    def enviar(self, imagem, nome="gerador-pixel-referencia.png"):
+    def enviar(self, imagem, nome="pixelamia-referencia.png"):
         b = io.BytesIO()
         imagem.save(b, "PNG")
         r = requests.post(f"{self.url}/upload/image", files={"image": (nome, b.getvalue(), "image/png")},

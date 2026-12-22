@@ -1,4 +1,4 @@
-"""Instalador do Gerador Pixel. Baixa o motor (ComfyUI) e os modelos para a pasta do programa.
+"""Instalador da Pixelamia. Baixa o motor (ComfyUI) e os modelos para a pasta do programa.
 
   python instalar.py                          instala tudo
   python instalar.py --comfyui D:\\ComfyUI     usa um ComfyUI que você já tem (com .venv dentro dele)
@@ -47,7 +47,7 @@ def baixar(url, destino):
     destino.parent.mkdir(parents=True, exist_ok=True)
     parte = destino.with_name(destino.name + ".parte")
     ja = parte.stat().st_size if parte.exists() else 0
-    pedido = urllib.request.Request(url, headers={"User-Agent": "gerador-pixel"} | ({"Range": f"bytes={ja}-"} if ja else {}))
+    pedido = urllib.request.Request(url, headers={"User-Agent": "pixelamia"} | ({"Range": f"bytes={ja}-"} if ja else {}))
     try:
         with urllib.request.urlopen(pedido, timeout=60) as r:
             if ja and r.status != 206:
@@ -78,7 +78,7 @@ def faltando(motor):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Instala o motor e os modelos do Gerador Pixel.")
+    ap = argparse.ArgumentParser(description="Instala o motor e os modelos da Pixelamia.")
     ap.add_argument("--comfyui", type=Path, help="pasta de um ComfyUI já instalado")
     ap.add_argument("--conferir", action="store_true", help="só mostra o que falta")
     op = ap.parse_args()
@@ -110,7 +110,7 @@ def main():
     if not (motor / "main.py").exists():
         rodar("git", "clone", "--depth", "1", "--branch", VERSAO_MOTOR, "https://github.com/comfyanonymous/ComfyUI", motor)
     print("\n2 de 3: componentes do motor (cerca de 3 GB)")
-    pronto = motor / ".venv" / "gerador-pixel.ok"
+    pronto = motor / ".venv" / "pixelamia.ok"
     if not pronto.exists() and not op.comfyui:
         rodar(sys.executable, "-m", "venv", motor / ".venv")
         python = motor / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
