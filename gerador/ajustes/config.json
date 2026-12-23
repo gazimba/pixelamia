@@ -120,7 +120,9 @@
     "minimo": 0.83,
     "faixa": [0.5, 0.82],
     "tinta": 0.05,
-    "cor_da_frente": {"faixa": [0.62, 0.8], "beirada": [0.02, 0.09], "escuro": 0.3},
+    "barra": [0.6, 0.86],
+    "cor_da_frente": {"faixa": [0.62, 0.8], "beirada": [0.02, 0.09], "escuro": 0.42},
+    "abas": [[0.66, 0.88, 0.175], [0.88, 0.94, 0.215]],
     "claridade": 0.17,
     "contorno": [[-0.5, 0.355], [0.5, 0.355], [1, 0.42], [1.12, 0.83], [-1.12, 0.83], [-1, 0.42]]
   },
@@ -129,8 +131,8 @@
     "soltos": {"claro": 0.72, "sem_cor": 0.07, "parecido": 0.13, "diferente": 0.09, "area_lisa": 7}
   },
   "vista": {
-    "tentativas": 3,
-    "minimo": 0.04
+    "tentativas": 4,
+    "minimo": 0.12
   },
   "personagens": {
     "tentativas_padrao": 3,
@@ -200,7 +202,7 @@
       {"palavras": ["mochila", "backpack"], "de_frente": "wears a backpack, its two straps go over the shoulders", "texto": "the backpack is drawn in front of the body and covers the middle of the back"}
     ],
     "na_mao": [
-      {"palavras": ["cajado", "bastao", "lanca", "alabarda", "tridente", "staff", "spear", "halberd", "trident"], "texto": "one hand grips the long weapon firmly with the fingers wrapped around it, it stands perfectly upright away from the clothes and the boots, fully visible in one straight piece from its top to its bottom tip on the ground", "de_lado": "strict side profile, the body turned ninety degrees, only one eye visible, the nose points left; the near hand grips the long weapon upright in front of the body, fully visible from its top to its bottom tip on the ground"}
+      {"palavras": ["cajado", "bastao", "lanca", "alabarda", "tridente", "staff", "spear", "halberd", "trident"], "texto": "one hand grips the long weapon firmly with the fingers wrapped around it, it stands perfectly upright away from the clothes and the boots, fully visible in one straight piece from its top to its bottom tip on the ground", "de_lado": "the near hand grips the long weapon upright in front of the body, fully visible from its top to its bottom tip on the ground"}
     ],
     "costas_vazias": {
       "menos": ["costas", "asa", "asas", "aljava", "back", "wing", "wings", "quiver", "violao", "alaude"],
@@ -208,7 +210,7 @@
     },
     "direcoes": [
       {"id": "baixo", "nome": "Frente", "rosto": "frente", "desenho": "front view, facing the viewer", "filme": "seen from the front, facing the viewer"},
-      {"id": "esquerda", "nome": "Esquerda", "rosto": "lado", "desenho": "side view, facing left", "filme": "seen from the side, facing left"},
+      {"id": "esquerda", "nome": "Esquerda", "rosto": "lado", "desenho": "strict side profile, the whole body turned ninety degrees to the left, chest, hips and boots pointing left, only one eye and one shoulder visible", "filme": "seen from the side, facing left"},
       {"id": "direita", "nome": "Direita", "espelho": "esquerda"},
       {"id": "cima", "nome": "Costas", "rosto": "costas", "desenho": "back view, seen from behind, face not visible", "filme": "seen from behind in every frame, only the back of the head is visible, never turning around, never showing the face", "descricao": "a {tipo} walking away from the viewer", "volta": true}
     ],

@@ -108,7 +108,12 @@ def boneco(ficha, direcao, frente=None):
         return None
     m = getattr(bonecos, c["boneco"]) | c.get("ajuste", {}).get(direcao, {})
     im = bonecos.desenhar(bonecos.pose(m, 0, True), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
-    return capa.vestir(im, frente and capa.cor_na_frente(frente)) if mostra_capa(ficha, direcao) else im
+    return capa.vestir(im, frente) if mostra_capa(ficha, direcao) else im
+
+
+def quem_mostrar(ficha, direcao, frente):
+    """A imagem que diz ao modelo quem é o personagem nesta direção."""
+    return capa.sem_abas(frente) if frente and mostra_capa(ficha, direcao) else frente
 
 
 def _vista(ficha, direcao):

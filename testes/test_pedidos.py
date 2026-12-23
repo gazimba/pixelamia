@@ -79,7 +79,7 @@ def test_arma_comprida_aparece_inteira_em_todas_as_direcoes():
     for d in personagens.DESENHADAS:
         com, sem = (personagens.pedido_de_desenho({"texto": t, "corpo": "detalhado"}, d, "x") for t in ("maga com cajado", "maga"))
         assert "from its top to its bottom tip" in com and "bottom tip" not in sem
-        assert ("side profile" in com) == (d == "esquerda")
+        assert ("near hand" in com) == (d == "esquerda")
     assert "wizard staff" not in com and "gem on top" in com
 
 

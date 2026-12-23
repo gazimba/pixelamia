@@ -190,9 +190,13 @@ def test_capa_de_costas_usa_a_cor_da_frente():
     frente = bonecos.desenhar(bonecos.pose(bonecos.AVENTURA, 0, True), "baixo")[0].convert("RGB")
     ImageDraw.Draw(frente).rectangle((250, 450, 774, 860), fill=(40, 110, 200))
     cor = capa.cor_na_frente(frente)
+    larga = frente.copy()
+    ImageDraw.Draw(larga).rectangle((150, 700, 874, 860), fill=cor)
     assert np.abs(np.array(cor) - (40, 110, 200)).max() < 8
     costas = bonecos.desenhar(bonecos.pose(bonecos.AVENTURA, 0, True), "cima")[0]
-    assert capa.vestir(costas, cor).getpixel((512, 600)) == cor
+    assert capa.vestir(costas, frente).getpixel((512, 600)) == cor
+    estreita, aberta = (np.nonzero((np.asarray(capa.vestir(costas, f))[720] == cor).all(-1))[0] for f in (frente, larga))
+    assert np.ptp(aberta) > np.ptp(estreita)
 
 
 def test_vao_do_braco_e_ponto_claro_somem():
