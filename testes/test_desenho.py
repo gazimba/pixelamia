@@ -117,3 +117,16 @@ def test_capa_inteira_e_reconhecida():
     aberta = vestido.copy()
     ImageDraw.Draw(aberta).rectangle((430, 500, 594, 800), fill=(200, 60, 60))  # roupa no meio, capa só dos lados
     assert capa.inteira(vestido) > capa.CFG["inteira"] > capa.inteira(aberta)
+
+
+def test_parte_fina_nao_vira_risco_preto_e_borda_fica_mais_clara():
+    im = Image.new("RGB", (1024, 1024), "white")
+    d = ImageDraw.Draw(im)
+    d.rectangle((499, 100, 523, 800), fill=(200, 120, 60))  # poste com um ou dois pixels de largura no sprite
+    d.rectangle((300, 780, 724, 960), fill=(200, 120, 60))
+    s = reduzir(im, 64)
+    a = np.asarray(s)
+    assert (a[10:30, :, 0].max(1) > 120).all()
+    b = np.asarray(cores.pintar([s], 32, cores.intensidade("natural"))[0])
+    borda = cores.beirada(a[..., 3] > 0)
+    assert b[borda][:, :3].mean() > a[borda][:, :3].mean()

@@ -112,8 +112,9 @@ def contornar(sprites, contorno, n):
     """Pinta a borda de cada sprite: escura no corpo, e um tom mais fundo da própria cor onde há luz ou fogo."""
     k, bordas, alvos = para_lab(contorno), [], []
     for s in sprites:
-        op = np.pad(s[..., 3] > 0, 1)
-        b = op[1:-1, 1:-1] & ~(op[:-2, 1:-1] & op[2:, 1:-1] & op[1:-1, :-2] & op[1:-1, 2:])
+        op = s[..., 3] > 0
+        b = beirada(op)
+        b &= np.any(_vizinhos(op & ~b), axis=0)  # parte fina, sem miolo, fica com a própria cor: senão vira um risco preto
         t = para_lab(s[b][:, :3])
         croma, matiz = np.hypot(t[:, 1], t[:, 2]), np.arctan2(t[:, 2], t[:, 1])
         luz = (t[:, 0] > CFG["luz_clara"]) & (croma > CFG["luz_viva"])
@@ -133,6 +134,37 @@ def contornar(sprites, contorno, n):
         s[b, :3] = para_rgb(tons)[_d2(a, tons).argmin(1)]
 
 
+def _vizinhos(a):
+    """O mapa visto por cada um dos oito vizinhos."""
+    p = np.pad(a, ((1, 1), (1, 1)) + ((0, 0),) * (a.ndim - 2))
+    h, w = a.shape[:2]
+    return [p[1 + dy:1 + dy + h, 1 + dx:1 + dx + w] for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx]
+
+
+def beirada(op):
+    """Pixels do sprite que encostam no fundo por cima, por baixo ou pelos lados."""
+    p = np.pad(op, 1)
+    return op & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:])
+
+
+def suavizar_borda(rgb, op):
+    """Troca o contorno preto por um tom fundo da cor vizinha, mais claro no lado da luz (em cima e à esquerda)."""
+    c, lab = CFG["borda"], np.zeros(rgb.shape)
+    lab[op] = para_lab(rgb[op])
+    b = beirada(op)
+    dentro = op & ~b
+    peso = sum(v.astype(float) for v in _vizinhos(dentro))
+    media = sum(_vizinhos(lab * dentro[..., None])) / np.maximum(peso, 1)[..., None]
+    p = np.pad(op, 1)
+    na_luz = ~(p[:-2, 1:-1] & p[1:-1, :-2])
+    troca = b & (peso > 0) & (lab[..., 0] < c["escura"]) & (media[..., 0] > lab[..., 0])
+    quanto = np.where(na_luz, c["luz"], c["sombra"])[..., None]
+    novo = lab + (media - lab) * quanto * np.array([1, c["cor"], c["cor"]])
+    pronto = rgb.copy()
+    pronto[troca] = para_rgb(novo[troca])
+    return pronto
+
+
 def pintar(sprites, n, i=None):
     """Dá aos sprites a intensidade pedida e uma paleta só, de até `n` cores."""
     prontos = [np.array(s.convert("RGBA")) for s in sprites]
@@ -140,7 +172,7 @@ def pintar(sprites, n, i=None):
     if i:
         leve = i | {"detalhe": i["detalhe"] * CFG["detalhe_no_sprite"]}
         for a, m in zip(prontos, corpos):
-            a[..., :3] = realcar(a[..., :3], m, leve, 1)
+            a[..., :3] = suavizar_borda(realcar(a[..., :3], m, leve, 1), m)
     tons = paleta(np.concatenate([a[m][:, :3] for a, m in zip(prontos, corpos)]), n)
     for a, m in zip(prontos, corpos):
         a[m, :3] = para_rgb(tons)[mais_perto(a[m][:, :3], tons)]
