@@ -1,10 +1,10 @@
 {
   "nome": "RPG 16 bits",
   "descricao": "Contorno escuro, cores ricas e luz de cima à esquerda.",
-  "estilo": "16-bit JRPG pixel art game prop, crisp clean pixels, flat shading, dark plum outline, warm light from the upper left",
+  "estilo": "16-bit JRPG pixel art game prop, crisp clean pixels, rich shading with four tones per material, saturated colors, strong contrast, dark plum outline, soft light from the upper left",
   "angulo": "frente",
   "contorno": "#2e222f",
-  "cores": 32,
+  "cores": 40,
   "tamanhos": [
     {
       "px": 32,

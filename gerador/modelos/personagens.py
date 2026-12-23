@@ -13,14 +13,15 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from ..configuracao import CONFIG
-from ..erros import ErroDePedido, NaoExiste
+from ..erros import AgoraNao, ErroDePedido, NaoExiste
 from ..imagem import bonecos
 from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno
 from ..imagem.ciclo import cores_de, sprites_do_filme
+from ..imagem.cores import INTENSIDADES, intensidade
 from ..imagem.reduzir import reduzir_serie
 from ..textos import temas
-from ..textos.dicionario import traduzir
+from ..textos.dicionario import cita, traduzir
 from . import projetos
 
 CFG = CONFIG["personagens"]
@@ -83,17 +84,23 @@ def boneco(corpo, direcao):
     return bonecos.desenhar(bonecos.pose(m, 0, True), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
 
 
+def _vista(ficha, direcao):
+    """Como a pessoa vê o personagem. De costas, diz onde ficam a capa e a mochila, se ele tiver."""
+    vista = CORPOS[ficha["corpo"]].get("vistas", {}).get(direcao, DIRECOES[direcao]["desenho"])
+    usa = [x["texto"] for x in CFG["nas_costas"] if direcao == "cima" and cita(ficha["texto"], x["palavras"])]
+    return "; ".join([vista, *usa])
+
+
 def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
     c = CORPOS[ficha["corpo"]]
     qual = ("primeiro" if primeiro else "direcao") + ("" if c["boneco"] else "_livre")
     for de, para in CFG["trocas_no_estilo"].items():
         estilo = estilo.replace(de, para)
     estilo = f"{estilo}, {CFG['acabamento']}"
-    vista = c.get("vistas", {}).get(direcao, DIRECOES[direcao]["desenho"])
     descricao = [traduzir(ficha["texto"]), temas.frase(ficha.get("temas", ()), "personagem") if primeiro else ""]
     # "copia": o estilo de um redesenho vem da imagem; descrever outro muda o personagem
-    return _montar(CFG["pedidos"][qual], vista=vista, corpo=c["texto"], modelo=c["modelo"], estilo=estilo, copia=CFG["copia"],
-                   tipo=c["tipo"], texto=", ".join(filter(None, descricao)))
+    return _montar(CFG["pedidos"][qual], vista=_vista(ficha, direcao), corpo=c["texto"], modelo=c["modelo"], estilo=estilo,
+                   copia=CFG["copia"], tipo=c["tipo"], texto=", ".join(filter(None, descricao)))
 
 
 def fundo_do_filme(sprite):
@@ -159,7 +166,8 @@ def _refazer_sprites(proj, ficha):
     d, j = raiz(proj) / ficha["id"], projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
     tem = [x for x in DESENHADAS if (d / f"{x}-bruto.png").exists()]
     brutos = [Image.open(d / f"{x}-bruto.png").convert("RGB") for x in tem]
-    for x, s in zip(tem, reduzir_serie(brutos, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"])):
+    for x, s in zip(tem, reduzir_serie(brutos, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"],
+                                           INTENSIDADES.get(ficha.get("intensidade")))):
         s = _na_tela(s, ficha["tela"])
         s.save(d / f"{x}.png")
         for outra, v in DIRECOES.items():
@@ -175,6 +183,17 @@ def novo(proj, ident, pedido, dado):
     (d / f"{FRENTE}-bruto.png").write_bytes(dado)
     ficha = pedido | {"id": ident, "tela": tela_de(pedido["px"]), "criado": time.time(), "versao": 1, "direcoes": [], "movimentos": {},
                       "salvo": None}
+    _refazer_sprites(proj, ficha)
+    gravar(proj, ficha)
+    return ficha
+
+
+def mudar_cores(proj, ident, tom):
+    """Outra intensidade de cor, a partir dos mesmos desenhos grandes."""
+    ficha = ler(proj, ident)
+    if ficha["movimentos"]:
+        raise AgoraNao("Este personagem já tem movimentos com as cores de agora. Escolha as cores antes de animar.")
+    ficha.update(intensidade=intensidade(tom)["id"], versao=ficha["versao"] + 1, salvo=None)
     _refazer_sprites(proj, ficha)
     gravar(proj, ficha)
     return ficha

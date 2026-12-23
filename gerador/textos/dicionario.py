@@ -14,6 +14,11 @@ _TERMOS = {_sem_acento(k): v for k, v in PALAVRAS.items()}
 _BUSCA = re.compile(r"\b(" + "|".join(sorted(map(re.escape, _TERMOS), key=len, reverse=True)) + r")\b")
 
 
+def cita(texto, palavras):
+    """Diz se o texto fala de alguma das palavras, com ou sem acento."""
+    return bool(set(re.findall(r"\w+", _sem_acento(texto))) & {_sem_acento(p) for p in palavras})
+
+
 def traduzir(texto):
     """"baú de madeira" -> "treasure chest with a curved lid de madeira". O resto do texto fica como está."""
     texto = unicodedata.normalize("NFC", texto)

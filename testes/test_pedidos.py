@@ -53,7 +53,7 @@ def test_pedidos_de_personagem_sem_lacunas():
 def test_temas_misturam_com_um_principal():
     um, dois = temas.frase(["medieval"], "objeto"), temas.frase(["medieval", "futurista"], "objeto")
     assert "medieval" in um and "futuristic" not in um
-    assert dois.index("medieval") < dois.index("futuristic") and temas.frase([], "objeto") == ""
+    assert dois.index("medieval") < dois.index("futuristic") and temas.frase([], "personagem") == ""
     temas.conferir(["medieval", "futurista"])
     for ruim in (["medieval", "medieval"], ["x"], ["medieval", "atual", "mistico"]):
         with pytest.raises(ErroDePedido):
@@ -64,3 +64,12 @@ def test_outro_estilo_troca_traco_e_cores_sem_mudar_o_projeto():
     j = {"estilo": "a", "contorno": "#000000", "cores": 99, "angulo": "lado"}
     outro = projetos.com_estilo(j, "retro-8-bits")
     assert outro["cores"] == 8 and outro["angulo"] == "lado" and j["cores"] == 99 and projetos.com_estilo(j, None) is j
+
+
+def test_capa_e_mochila_so_entram_nas_costas_de_quem_usa():
+    def pedido(texto, direcao="cima"):
+        return personagens.pedido_de_desenho({"texto": texto, "corpo": "aventura"}, direcao, "estilo")
+
+    assert "the cape is one" in pedido("guerreira de capa verde") and "the backpack is" not in pedido("guerreira de capa verde")
+    assert "the backpack is" in pedido("herói com mochila") and "the cape is one" not in pedido("escapamento")
+    assert "the cape is one" not in pedido("guerreira de capa verde", "esquerda")

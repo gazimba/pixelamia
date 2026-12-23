@@ -152,6 +152,7 @@ function abrir(i) {
   pontos = a ? a.pontos : []
   $('#dMedida').textContent = `${i.largura} × ${i.altura} px, ao lado do personagem.`
   $('#dPx').value = i.px
+  $('#dIntensidade').value = i.intensidade || ''
   $('#dSalvo').textContent = i.salvo
     ? `Salvo como ${i.salvo}`
     : a
@@ -242,15 +243,17 @@ $('#mudar').onclick = tentar(async () => {
   await api(P('mudar/' + atual.id), { texto, quantas: +$('#quantas').value })
   recado('Pedido na fila. O original continua na galeria.')
 })
-$('#dPx').onchange = tentar(async () => {
-  const s = $('#dPx')
-  s.disabled = true
+const mudarAparencia = tentar(async () => {
+  const campos = [$('#dPx'), $('#dIntensidade')],
+    [px, tom] = campos
+  campos.forEach(c => (c.disabled = true))
   try {
-    trocar(await api(P('tamanho/' + atual.id), { px: +s.value }))
+    trocar(await api(P('aparencia/' + atual.id), { px: +px.value, intensidade: tom.value || null }))
   } finally {
-    s.disabled = false
+    campos.forEach(c => (c.disabled = false))
   }
 })
+$('#dPx').onchange = $('#dIntensidade').onchange = mudarAparencia
 $('#salvar').onclick = tentar(async () => {
   const nome = $('#dSalvar').value.trim()
   if (!nome) throw Error('Dê um nome ao objeto.')

@@ -144,8 +144,11 @@ def _celulas(rgb, m, caixa, passo, pal, cores_de, peso_escuro):
     return out
 
 
-def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34):
-    """Quadros de uma animação: mesma escala, mesma paleta e mesma caixa, para nada pular entre eles."""
+def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, intensidade=None):
+    """Quadros de uma animação: mesma escala, mesma paleta e mesma caixa, para nada pular entre eles.
+
+    intensidade: uma das de cores.INTENSIDADES, ou None para manter as cores do desenho.
+    """
     partes = [recortar(i) for i in imagens]
     m = np.any([p[1] for p in partes], axis=0)
     ys, xs = np.where(m.sum(1) > 3)[0], np.where(m.sum(0) > 3)[0]
@@ -158,10 +161,13 @@ def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escur
         y, x = np.where(p.sum(1) > 3)[0], np.where(p.sum(0) > 3)[0]
         lados.append(max(np.ptp(y), np.ptp(x)) + 1 if len(y) and len(x) else 0)
     passo = max(lados) / (maior - 2)
+    if intensidade:
+        partes = [(tintas.realcar(rgb, p, intensidade, passo), p) for rgb, p in partes]
     # paleta única tirada dos desenhos grandes, antes de misturar cores; parte dela fica para o contorno
     da_borda = max(1, cores // 5) if contorno is not None else 0
     tons = tintas.paleta(np.concatenate([rgb[p] for rgb, p in partes]), cores - da_borda)
-    pal = tintas.para_rgb(tons if contorno is None else tintas.abrir_escuros(tons, contorno))
+    abre = intensidade["abre_escuros"] if intensidade else 1
+    pal = tintas.para_rgb(tons if contorno is None else tintas.abrir_escuros(tons, contorno, abre))
     sprites = []
     for rgb, p in partes:
         dy, dx = _encaixe(rgb, p, caixa, passo)
@@ -172,9 +178,9 @@ def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escur
     return [Image.fromarray(s) for s in sprites]
 
 
-def reduzir(img, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34):
+def reduzir(img, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, intensidade=None):
     """Imagem grande em fundo claro -> sprite RGBA com `maior` px no lado maior.
 
     contorno: cor RGB do traço em volta do objeto, ou None para não desenhar.
     """
-    return reduzir_serie([img], maior, cores, contorno, peso_escuro)[0]
+    return reduzir_serie([img], maior, cores, contorno, peso_escuro, intensidade)[0]

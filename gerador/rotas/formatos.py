@@ -39,6 +39,7 @@ class _Desenho(BaseModel):
     temas: list[str] = []
     estilos: list[str] = Field([], max_length=20)
     imagem: Imagem = None
+    intensidade: str | None = None
 
 
 class NovoObjeto(_Desenho):
@@ -57,8 +58,13 @@ class Mudanca(BaseModel):
     quantas: Quantas
 
 
-class Tamanho(BaseModel):
+class Aparencia(BaseModel):
     px: Px
+    intensidade: str | None = None
+
+
+class Cores(BaseModel):
+    intensidade: str
 
 
 class Nome(BaseModel):

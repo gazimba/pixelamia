@@ -63,6 +63,10 @@ function montarEscolhas(cfg) {
     ...cfg.estilos.map(e => el('option', { value: e.id, textContent: e.nome })),
     el('option', { value: 'todos', textContent: 'Todos, para comparar' }),
   )
+  for (const id of ['#intensidade', '#dIntensidade']) {
+    $(id).append(...cfg.intensidades.map(i => el('option', { value: i.id, textContent: i.nome })))
+    $(id).value = cfg.intensidade_padrao
+  }
   const botoes = cfg.temas.map(t => {
     const b = el('button', { textContent: t.nome })
     b.onclick = () => {
@@ -91,6 +95,7 @@ const escolhas = () => {
   const v = $('#estilo').value
   return {
     temas,
+    intensidade: $('#intensidade').value,
     estilos: v === 'todos' ? [...$('#estilo').options].map(o => o.value).filter(x => x && x !== 'todos') : v ? [v] : [],
   }
 }

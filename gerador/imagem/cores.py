@@ -3,10 +3,13 @@
 As contas são feitas em OKLab, um espaço em que distância igual parece diferença igual para o olho.
 """
 import numpy as np
+from scipy import ndimage
 
 from ..configuracao import CONFIG
+from ..erros import ErroDePedido
 
 CFG = CONFIG["cores"]
+INTENSIDADES = {i["id"]: i for i in CFG["intensidades"]}
 _A = np.array([[.4122214708, .5363325363, .0514459929],
                [.2119034982, .6806995451, .1073969566],
                [.0883024619, .2817188376, .6299787005]])
@@ -62,7 +65,33 @@ def paleta(rgb, n):
     return _juntar(centros, np.bincount(dono, quantos, len(centros)), n, CFG["tons_iguais"])
 
 
-def abrir_escuros(tons, contorno):
+def intensidade(ident=None):
+    """Quanto as cores são puxadas: do opaco ao bem colorido. Sem escolha, vale a padrão."""
+    if (ident or CFG["intensidade_padrao"]) not in INTENSIDADES:
+        raise ErroDePedido("Essa opção de cor não existe.")
+    return INTENSIDADES[ident or CFG["intensidade_padrao"]]
+
+
+def realcar(rgb, m, i, passo):
+    """Devolve ao desenho grande a cor e o contraste que se perdem na redução. `passo`: lado do pixel final."""
+    lab = np.zeros(rgb.shape)
+    lab[m] = para_lab(rgb[m])
+    # detalhe: o que é mais escuro que a vizinhança escurece bem; o claro sobe pouco, para a pele não estourar
+    raio = passo * 1.3
+    peso = np.maximum(ndimage.gaussian_filter(m.astype(np.float32), raio), 1e-3)
+    d = lab[..., 0] - ndimage.gaussian_filter((lab[..., 0] * m).astype(np.float32), raio) / peso
+    luz = lab[..., 0] + i["detalhe"] * np.where(d < 0, d, d * .35)
+    z = luz - np.median(luz[m])
+    lab[..., 0] = np.clip(luz - z + np.where(z < 0, z * i["contraste"], z) - i["escurece"], .02, .97)
+    croma = np.hypot(lab[..., 1], lab[..., 2]) + 1e-6
+    alvo = np.minimum(croma * i["croma"], np.maximum(croma, CFG["croma_teto"]))
+    lab[..., 1:] *= (alvo / croma)[..., None]
+    novo = rgb.copy()
+    novo[m] = para_rgb(lab[m])
+    return novo
+
+
+def abrir_escuros(tons, contorno, quanto=1.0):
     """Clareia o corpo escuro um pouco acima do contorno, para a forma não virar uma mancha preta."""
     k, r = para_lab(contorno), tons.copy()
     piso, teto = k[0], CFG["escuros_ate"]
@@ -75,7 +104,7 @@ def abrir_escuros(tons, contorno):
     cinza = np.clip(1 - np.hypot(tons[e, 1], tons[e, 2]) / .05, 0, 1)
     puxa = ((1 - t) * cinza * CFG["tinta_nos_escuros"])[:, None]
     r[e, 1:] = r[e, 1:] * (1 - puxa) + k[1:] * puxa
-    return r
+    return tons + (r - tons) * quanto
 
 
 def contornar(sprites, contorno, n):

@@ -14,5 +14,5 @@ def frase(ids, para):
     """Descrição em inglês dos temas. `para`: "objeto" ou "personagem"."""
     textos = [TEMAS[i][para] for i in ids]
     if not textos:
-        return ""
+        return CFG["nenhum"] if para == "objeto" else ""
     return CFG["sozinho" if len(textos) == 1 else "misturado"].replace("{a}", textos[0]).replace("{b}", textos[-1])

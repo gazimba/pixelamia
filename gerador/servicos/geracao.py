@@ -7,6 +7,7 @@ from PIL import Image
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde
+from ..imagem.cores import intensidade
 from ..modelos import objetos, personagens, projetos
 from ..textos import temas
 from ..textos.dicionario import traduzir
@@ -38,8 +39,9 @@ def _por_objeto(proj, quantas, referencia, **ficha):
     fila.por(Trabalho(proj, ficha["texto"], [partial(_desenhar_objeto, proj=proj, referencia=referencia, ficha=ficha)] * quantas))
 
 
-def pedir_objeto(proj, texto, px, quantas, molde="livre", toques=(), temas_pedidos=(), estilos=(), imagem=None):
+def pedir_objeto(proj, texto, px, quantas, molde="livre", toques=(), temas_pedidos=(), estilos=(), imagem=None, tom=None):
     projeto = projetos.ler(proj)
+    tom = intensidade(tom)["id"]
     angulo = ANGULOS[projeto["angulo"]]
     if molde not in MOLDES or any(not 0 <= t < len(projeto["toques"]) for t in toques):
         raise ErroDePedido("Opção desconhecida.")
@@ -56,7 +58,7 @@ def pedir_objeto(proj, texto, px, quantas, molde="livre", toques=(), temas_pedid
         tracos = ", ".join([visto["estilo"], angulo["texto"], CONFIG["acabamento"]])
         pedido = CONFIG["pedidos"][tipo].replace("{estilo}", tracos).replace("{texto}", descricao)
         _por_objeto(proj, quantas, referencia, texto=texto, pedido=pedido, px=px, molde=molde, origem=None, estilo=estilo,
-                    temas=list(temas_pedidos))
+                    temas=list(temas_pedidos), intensidade=tom)
 
 
 def pedir_mudanca(proj, ident, texto, quantas):
@@ -64,7 +66,7 @@ def pedir_mudanca(proj, ident, texto, quantas):
     objeto = objetos.ler(proj, ident)
     _por_objeto(proj, quantas, objetos.abrir(proj, ident, "grande"), texto=texto,
                 pedido=CONFIG["pedidos"]["mudar"].replace("{texto}", traduzir(texto)), px=objeto["px"], molde=objeto["molde"],
-                origem=ident, estilo=objeto.get("estilo"), temas=objeto.get("temas", []))
+                origem=ident, estilo=objeto.get("estilo"), temas=objeto.get("temas", []), intensidade=objeto.get("intensidade"))
 
 
 # ---------- personagens ----------
@@ -98,13 +100,15 @@ def _filmar_direcao(_, proj, ident, direcao, movimento):
     personagens.por_movimento(proj, ident, direcao, movimento, quadros)
 
 
-def pedir_personagem(proj, texto, corpo, px, quantas, temas_pedidos=(), estilos=(), imagem=None):
+def pedir_personagem(proj, texto, corpo, px, quantas, temas_pedidos=(), estilos=(), imagem=None, tom=None):
     projeto = projetos.ler(proj)
+    tom = intensidade(tom)["id"]
     if corpo not in personagens.CORPOS:
         raise ErroDePedido("Esse tipo de corpo não existe.")
     base = centralizar(abrir_enviada(imagem)) if imagem else None
     for estilo, _ in _nos_estilos(projeto, estilos, temas_pedidos):
-        ficha = {"texto": texto, "corpo": corpo, "px": px, "estilo": estilo, "temas": list(temas_pedidos)}
+        ficha = {"texto": texto, "corpo": corpo, "px": px, "estilo": estilo, "temas": list(temas_pedidos),
+                 "intensidade": tom}
         fila.por(Trabalho(proj, texto, [partial(_desenhar_frente, proj=proj, ficha=ficha, imagem=base)] * quantas))
 
 

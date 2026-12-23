@@ -6,6 +6,7 @@ import io
 from PIL import Image, ImageColor, ImageDraw
 
 from ..erros import ErroDePedido
+from .cores import INTENSIDADES
 from .reduzir import reduzir
 
 LADO = 1024  # tamanho das imagens de referência
@@ -65,8 +66,8 @@ def cor_do_contorno(projeto):
     return ImageColor.getrgb(projeto["contorno"]) if projeto["contorno"] else None
 
 
-def encolher(bruta, px, projeto):
-    return reduzir(bruta, px, projeto["cores"], cor_do_contorno(projeto))
+def encolher(bruta, px, projeto, tom=None):
+    return reduzir(bruta, px, projeto["cores"], cor_do_contorno(projeto), intensidade=INTENSIDADES.get(tom))
 
 
 def em_png(im):

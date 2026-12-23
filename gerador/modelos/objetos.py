@@ -59,7 +59,7 @@ def _reduzir(proj, objeto):
     """Refaz o objeto pequeno a partir do desenho grande."""
     projeto = projetos.com_estilo(projetos.ler(proj), objeto.get("estilo"))
     with Image.open(pasta(proj) / f"{objeto['id']}-bruto.png") as bruta:
-        im = encolher(bruta, objeto["px"], projeto)
+        im = encolher(bruta, objeto["px"], projeto, objeto.get("intensidade"))
     im.save(pasta(proj) / f"{objeto['id']}.png")
     # os pontos clicados não valem no desenho novo
     objeto.update(largura=im.width, altura=im.height, salvo=None, animacao=None)
@@ -72,8 +72,10 @@ def novo(proj, ident, dado, **ficha):
     return _reduzir(proj, ficha | {"id": ident, "criado": time.time()})
 
 
-def mudar_tamanho(proj, ident, px):
-    return _reduzir(proj, ler(proj, ident) | {"px": px})
+def mudar_aparencia(proj, ident, px, tom=None):
+    """Outro tamanho ou outra intensidade de cor, a partir do mesmo desenho grande."""
+    objeto = ler(proj, ident)
+    return _reduzir(proj, objeto | {"px": px, "intensidade": tom or objeto.get("intensidade")})
 
 
 def animar(proj, ident, efeito, velocidade, forca, halo=True, pontos=()):

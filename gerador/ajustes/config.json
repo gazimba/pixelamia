@@ -41,7 +41,15 @@
     ]
   },
   "cores": {
-    "tons_iguais": 0.035,
+    "intensidade_padrao": "vivo",
+    "intensidades": [
+      {"id": "opaco", "nome": "Opaco", "croma": 0.75, "contraste": 1.0, "detalhe": 0.2, "escurece": 0.0, "abre_escuros": 1.0},
+      {"id": "natural", "nome": "Natural", "croma": 1.0, "contraste": 1.05, "detalhe": 0.3, "escurece": 0.02, "abre_escuros": 0.4},
+      {"id": "vivo", "nome": "Colorido", "croma": 1.2, "contraste": 1.12, "detalhe": 0.5, "escurece": 0.04, "abre_escuros": 0.0},
+      {"id": "intenso", "nome": "Bem colorido", "croma": 1.45, "contraste": 1.15, "detalhe": 0.6, "escurece": 0.04, "abre_escuros": 0.0}
+    ],
+    "croma_teto": 0.26,
+    "tons_iguais": 0.022,
     "preto": 0.19,
     "escuros_ate": 0.42,
     "tinta_nos_escuros": 0.8,
@@ -58,7 +66,8 @@
     "trocas_no_estilo": {
       "game prop": "game character sprite",
       "flat shading": "rich shading with three or four tones per material, darker tones shifted to cooler hues",
-      "warm light from the upper left": "soft even light from above"
+      "warm light from the upper left": "soft even light from above",
+      "soft light from the upper left": "soft even light from above"
     },
     "tamanhos": [
       {"px": 32, "nome": "Pequeno"}, {"px": 48, "nome": "Médio"}, {"px": 64, "nome": "Grande"}, {"px": 96, "nome": "Enorme"}
@@ -72,13 +81,13 @@
         "modelo": "mannequin",
         "texto": "stylized RPG hero proportions about three heads tall, sturdy body, slightly large head, big readable hands and boots, standing on two legs",
         "vistas": {
-          "cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels; whatever is worn on the back, like a cape or a backpack, hangs in front of the body and covers it; no face, no chest, no buttons, no belt buckle, toes hidden"
+          "cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden"
         }
       },
       {"id": "cabecudo", "nome": "Cabeçudo", "boneco": "BIPEDE", "tipo": "character", "modelo": "mannequin", "texto": "cute chibi proportions with a big head, standing on two legs",
-        "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels; whatever is worn on the back, like a cape or a backpack, hangs in front of the body and covers it; no face, no chest, no buttons, no belt buckle, toes hidden"}},
+        "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden"}},
       {"id": "adulto", "nome": "Esguio", "boneco": "ADULTO", "tipo": "character", "modelo": "mannequin", "texto": "adult proportions, standing on two legs",
-        "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels; whatever is worn on the back, like a cape or a backpack, hangs in front of the body and covers it; no face, no chest, no buttons, no belt buckle, toes hidden"}},
+        "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden"}},
       {"id": "quatro-patas", "nome": "Quatro patas", "boneco": "QUADRUPEDE", "escala": 0.82, "giro": {
           "baixo": -30,
           "cima": -20,
@@ -95,6 +104,10 @@
           "cima": "three-quarter back view, seen from behind, face not visible, the tail on the left side exactly like the gray model, legs clearly apart"
         }, "tipo": "four-legged animal", "modelo": "four-legged animal model", "texto": "a quadruped walking on all fours like a dog, horizontal back, belly parallel to the ground, four paws on the ground, no arms, no hands, not standing upright"},
       {"id": "livre", "nome": "Outro formato", "boneco": null, "tipo": "creature", "modelo": "", "texto": "a non-human game creature with exactly the body shape described and nothing more, no human body, no human arms, no human legs"}
+    ],
+    "nas_costas": [
+      {"palavras": ["capa", "manto", "cape", "cloak"], "texto": "the cape is one single piece of cloth in front of the body, it covers the whole back, both arms and both sides from the shoulders down to the calves, its two side edges are the outline of the figure, nothing hangs behind it, only the head shows above it and the boots below it"},
+      {"palavras": ["mochila", "backpack"], "texto": "the backpack is drawn in front of the body and covers the middle of the back"}
     ],
     "direcoes": [
       {"id": "baixo", "nome": "Frente", "desenho": "front view, facing the viewer", "filme": "seen from the front, facing the viewer"},

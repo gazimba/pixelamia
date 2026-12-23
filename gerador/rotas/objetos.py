@@ -4,7 +4,7 @@ from fastapi.responses import FileResponse
 
 from ..modelos import objetos
 from ..servicos import geracao
-from .formatos import Animacao, Mudanca, Nome, NovoObjeto, Tamanho
+from .formatos import Animacao, Aparencia, Mudanca, Nome, NovoObjeto
 
 rotas = APIRouter(prefix="/api/p/{proj}")
 
@@ -21,7 +21,7 @@ def imagem(proj: str, ident: str, tipo: str = ""):
 
 @rotas.post("/gerar")
 def gerar(proj: str, p: NovoObjeto):
-    geracao.pedir_objeto(proj, p.texto, p.px, p.quantas, p.molde, p.toques, p.temas, p.estilos, p.imagem)
+    geracao.pedir_objeto(proj, p.texto, p.px, p.quantas, p.molde, p.toques, p.temas, p.estilos, p.imagem, p.intensidade)
     return {"ok": True}
 
 
@@ -31,9 +31,9 @@ def mudar(proj: str, ident: str, p: Mudanca):
     return {"ok": True}
 
 
-@rotas.post("/tamanho/{ident}")
-def mudar_tamanho(proj: str, ident: str, p: Tamanho):
-    return objetos.mudar_tamanho(proj, ident, p.px)
+@rotas.post("/aparencia/{ident}")
+def mudar_aparencia(proj: str, ident: str, p: Aparencia):
+    return objetos.mudar_aparencia(proj, ident, p.px, p.intensidade)
 
 
 @rotas.post("/animar/{ident}")

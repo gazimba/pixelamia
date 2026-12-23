@@ -101,6 +101,8 @@ function abrir(i) {
     $('#dSalvar').value = i.texto.split(/[,.]/)[0].slice(0, 40)
     $('#detalhe').scrollTop = 0
   }
+  $('#dIntensidade').value = i.intensidade || ''
+  $('#dCores').hidden = Object.keys(i.movimentos).length > 0
   const falta = !feitas4(i)
   $('#criarDirecoes').hidden = !falta
   $('#refazDirecoes').hidden = falta
@@ -196,6 +198,10 @@ async function pedirMovimento(p) {
   await api(P(`/${atual.id}/movimento`), p)
   recado('Pedido na fila.')
 }
+$('#dIntensidade').onchange = tentar(async () => {
+  abrir(await api(P(`/${atual.id}/cores`), { intensidade: $('#dIntensidade').value }))
+  carregar()
+})
 $('#animar').onclick = tentar(async () => {
   const p = { movimento: mov, direcoes: desenhadas().map(d => d.id) }
   if (mov === 'outro') {

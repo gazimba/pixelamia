@@ -1,7 +1,7 @@
 {
   "nome": "Retrô 8 bits",
   "descricao": "Poucas cores e formas simples.",
-  "estilo": "8-bit retro console pixel art game sprite, very few flat colors, simple bold shapes, black outline, no gradients",
+  "estilo": "8-bit retro console pixel art game sprite, four bright flat colors, clear dark and light areas, simple bold shapes, black outline, no gradients",
   "angulo": "lado",
   "contorno": "#101018",
   "cores": 8,

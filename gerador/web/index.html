@@ -27,6 +27,10 @@
         ><select id="estilo"></select>
       </div>
       <div>
+        <label for="intensidade">Cores</label
+        ><select id="intensidade"></select>
+      </div>
+      <div>
         <span class="rotulo">Tema</span>
         <div class="toques" id="temas"></div>
         <p class="dica" id="dicaTemas"></p>
@@ -105,6 +109,8 @@
       <div>
         <label for="dPx">Tamanho no jogo</label
         ><select id="dPx"></select>
+        <label for="dIntensidade" style="margin-top: 10px">Cores</label
+        ><select id="dIntensidade"></select>
       </div>
       <div>
         <label for="dSalvar">Salvar para o jogo</label>
@@ -160,7 +166,9 @@
           <p class="dica">Em inglês funciona melhor. Entra em todos os pedidos deste projeto.</p>
         </div>
         <div class="linha">
-          <div><label for="aCores">Cores por objeto</label><input type="number" id="aCores" min="4" max="128" /></div>
+          <div>
+            <label for="aCores">Quantidade de cores</label><input type="number" id="aCores" min="4" max="128" />
+          </div>
           <div><label for="aFundo">Cor do chão</label><input type="color" id="aFundo" /></div>
           <div><label for="aContorno">Contorno</label><input type="color" id="aContorno" /></div>
         </div>

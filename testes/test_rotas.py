@@ -28,7 +28,7 @@ def test_caminho_completo(api, tmp_path):
     assert {x.name for x in salvos.iterdir()} == {f"poste-v{n}{f}" for n in (1, 2) for f in (".png", "-folha.png", "-folha.json", ".gif")}
     d = json.loads((salvos / "poste-v1-folha.json").read_text(encoding="utf-8"))
     assert Image.open(salvos / "poste-v1-folha.png").size == (d["largura"] * 8, d["altura"])
-    assert api.post(f"{b}/tamanho/{i}", json={"px": 32}).json()["animacao"] is None
+    assert api.post(f"{b}/aparencia/{i}", json={"px": 32, "intensidade": "opaco"}).json()["animacao"] is None
     api.post(f"{b}/mudar/{i}", json={"texto": "de metal", "quantas": 1})
     esperar(api)
     assert api.get(b + "/galeria").json()[0]["origem"] == i
@@ -60,11 +60,14 @@ def test_personagem_completo(api, tmp_path, corpo):
     esperar(api)
     f = personagens.ler(p, i)
     assert f["direcoes"] == ["baixo", "esquerda", "direita", "cima"] and f["versao"] == 3
+    assert api.post(f"{b}/{i}/cores", json={"intensidade": "x"}).status_code == 400
+    assert api.post(f"{b}/{i}/cores", json={"intensidade": "opaco"}).json()["intensidade"] == "opaco"
     api.post(f"{b}/{i}/movimento", json={"movimento": "andar", "direcoes": ["baixo", "esquerda", "cima"]})
     api.post(f"{b}/{i}/movimento", json={"movimento": "Dançar", "texto": "dances", "direcoes": ["baixo"]})
     esperar(api)
     f = personagens.ler(p, i)
     assert f["movimentos"]["andar"]["direcoes"] == ["baixo", "esquerda", "direita", "cima"]
+    assert api.post(f"{b}/{i}/cores", json={"intensidade": "vivo"}).status_code == 409
     assert f["movimentos"]["dancar"]["direcoes"] == ["baixo"]
     assert api.get(f"{b}/{i}/andar-direita.png").status_code == 200 and api.get(f"{b}/{i}/ficha.png").status_code == 404
     e, d = (np.asarray(Image.open(tmp_path / p / "personagens" / i / f"{x}.png")) for x in ("esquerda", "direita"))
