@@ -14,7 +14,7 @@ const pasta = process.argv[2] || '.'
   await p.fill('#nNome', 'Fazenda <b>x</b>'); await p.click('#nEstilos >> text=Fofo'); await p.click('#nCriar')
   await p.waitForSelector('.vazio'); ok('cria projeto', (await p.locator('#projeto option').innerText()).includes('Fazenda <b>x</b>'))
   await p.click('#gerar'); ok('avisa texto vazio', (await p.textContent('#recado')).includes('Escreva'))
-  await p.fill('#texto', 'poste de cristal'); await p.click('#toques >> text=Musgo'); await p.click('#moldes [data-id=poste]')
+  await p.fill('#texto', 'poste de cristal'); await p.click('#toques >> text=Musgo'); await p.click('#temas >> text=Medieval'); await p.click('#temas >> text=Futurista'); ok('mistura temas', (await p.textContent('#dicaTemas')).includes('Mais medieval, com toques de futurista')); await p.click('#moldes [data-id=poste]')
   await p.selectOption('#quantas', '3'); await p.click('#gerar')
   await p.waitForFunction(() => document.querySelectorAll('.item').length === 3); await parado(); ok('gera 3', true)
   await p.click('.item'); await p.click('#efeitos >> text=Pulsar'); await p.waitForSelector('.item.anima')

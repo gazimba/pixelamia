@@ -10,7 +10,7 @@ const pasta = process.argv[2] || '.'
   await p.goto('http://127.0.0.1:8790/'); await p.click('nav >> text=Personagens')
   await p.waitForSelector('.vazio'); ok('abre vazio', true)
   await p.click('#gerar'); ok('avisa texto vazio', (await p.textContent('#recado')).includes('Escreva'))
-  await p.fill('#texto', 'aventureira <i>ruiva</i>'); await p.click('#corpos >> text=Pessoa adulta'); await p.selectOption('#quantas', '2'); await p.click('#gerar')
+  await p.fill('#texto', 'aventureira <i>ruiva</i>'); await p.click('#corpos >> text=Esguio'); await p.selectOption('#quantas', '2'); await p.click('#gerar')
   await p.waitForFunction(() => document.querySelectorAll('.item').length === 2); ok('cria 2', true)
   await p.click('.item'); ok('3 direções faltando', await p.locator('.vistas .falta').count() === 3); await p.screenshot({ path: pasta + '/p1-frente.png' })
   await p.click('#criarDirecoes'); await p.waitForFunction(() => document.querySelectorAll('.vistas canvas').length === 4); ok('4 direções', true)

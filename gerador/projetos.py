@@ -33,6 +33,16 @@ def estilos():
     return [{"id": p.stem} | ler_json(p) for p in sorted(ESTILOS.glob("*.json"))]
 
 
+def com_estilo(projeto, estilo_id):
+    """O projeto desenhado em outro estilo: muda o traço, as cores e o contorno; o ângulo e o resto ficam."""
+    if not estilo_id:
+        return projeto
+    e = next((e for e in estilos() if e["id"] == estilo_id), None)
+    if e is None:
+        raise KeyError(estilo_id)
+    return projeto | {k: e[k] for k in ("estilo", "contorno", "cores")}
+
+
 def listar():
     itens = [ler_json(p) | {"id": p.parent.name} for p in PROJETOS.glob("*/projeto.json") if NOME.match(p.parent.name)]
     return sorted(itens, key=lambda p: p["nome"].lower())

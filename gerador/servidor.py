@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 
 from . import animar as luz
 from . import personagens as gente
-from . import projetos
+from . import projetos, temas
 from .dicionario import traduzir
 from .motor import ErroMotor, Motor, pasta_do_motor
 from .reduzir import reduzir
@@ -133,14 +133,14 @@ def gerar_uma(n, t):
     if t["referencia"] is not None and "enviada" not in t:
         t["enviada"] = [motor.enviar(t["referencia"])]
     dado = motor.gerar(t["pedido"], semente, t.get("enviada", ()))
-    projeto, g = projetos.ler(t["projeto"]), galeria_de(t["projeto"])
+    projeto, g = projetos.com_estilo(projetos.ler(t["projeto"]), t.get("estilo")), galeria_de(t["projeto"])
     ident = f"{t['id']}-{n}"
     (g / f"{ident}-bruto.png").write_bytes(dado)
     im = encolher(Image.open(io.BytesIO(dado)), t["px"], projeto)
     im.save(g / f"{ident}.png")
     gravar(t["projeto"], {
         "id": ident, "texto": t["texto"], "px": t["px"], "largura": im.width, "altura": im.height, "molde": t["molde"],
-        "origem": t["origem"], "semente": semente, "pedido": t["pedido"], "criado": time.time(), "salvo": None, "animacao": None})
+        "estilo": t.get("estilo"), "temas": t.get("temas", []), "origem": t["origem"], "semente": semente, "pedido": t["pedido"], "criado": time.time(), "salvo": None, "animacao": None})
 
 
 def trabalhar():
@@ -228,6 +228,8 @@ class Pedido(BaseModel):
     quantas: int = Quantas
     molde: str = "livre"
     toques: list[int] = []
+    temas: list[str] = []
+    estilos: list[str] = Field([], max_length=20)
     imagem: str | None = Field(None, max_length=30_000_000)
 
 
@@ -280,6 +282,7 @@ def config():
         "angulos": [{k: a[k] for k in ("id", "nome", "moldes")} for a in CONFIG["angulos"]],
         "moldes": [{"id": m["id"], "nome": m["nome"]} for m in MOLDES.values()],
         "estilos": [{k: e[k] for k in ("id", "nome", "descricao")} for e in projetos.estilos()],
+        "temas": [{k: t[k] for k in ("id", "nome")} for t in temas.CFG["temas"]], "temas_max": temas.CFG["maximo"],
         "animacao": {k: ANIM[k] for k in ("efeitos", "velocidades", "forcas")}}
 
 
@@ -379,6 +382,16 @@ def imagem(proj: str, ident: str, tipo: str = ""):
     return FileResponse(p)
 
 
+def nos_estilos(j, p):
+    """O projeto visto em cada estilo pedido; sem nenhum, no estilo dele mesmo. Confere também os temas."""
+    if not temas.validos(p.temas):
+        raise HTTPException(400, f"Escolha até {temas.CFG['maximo']} temas da lista.")
+    try:
+        return [(e, projetos.com_estilo(j, e)) for e in dict.fromkeys(p.estilos)] or [(None, j)]
+    except KeyError:
+        raise HTTPException(400, "Esse estilo não existe.")
+
+
 @app.post("/api/p/{proj}/gerar")
 def gerar(proj: str, p: Pedido):
     pasta(proj)
@@ -386,16 +399,20 @@ def gerar(proj: str, p: Pedido):
     angulo = ANGULOS[j["angulo"]]
     if p.molde not in MOLDES or any(not 0 <= t < len(j["toques"]) for t in p.toques):
         raise HTTPException(400, "Opção desconhecida.")
-    texto = ", ".join([traduzir(p.texto.strip())] + [j["toques"][t]["texto"] for t in p.toques])
+    vistos = nos_estilos(j, p)
+    partes = [traduzir(p.texto.strip()), temas.frase(p.temas, "objeto")] + [j["toques"][t]["texto"] for t in p.toques]
+    texto = ", ".join(x for x in partes if x)
     ref, tipo = None, "texto"
     if p.imagem:
         ref, tipo = centralizar(abrir_enviada(p.imagem)), "imagem"
     elif MOLDES[p.molde]["formas"] and angulo["moldes"]:
         ref, tipo = desenhar_molde(MOLDES[p.molde]), "molde"
-    estilo = ", ".join([j["estilo"], angulo["texto"], CONFIG["acabamento"]])
-    pedido = CONFIG["pedidos"][tipo].replace("{estilo}", estilo).replace("{texto}", texto)
-    return enfileirar([gerar_uma] * p.quantas, projeto=proj, texto=p.texto.strip(), pedido=pedido, px=p.px, referencia=ref,
-                      molde="imagem" if p.imagem else p.molde, origem=None)
+    for qual, visto in vistos:
+        estilo = ", ".join([visto["estilo"], angulo["texto"], CONFIG["acabamento"]])
+        pedido = CONFIG["pedidos"][tipo].replace("{estilo}", estilo).replace("{texto}", texto)
+        enfileirar([gerar_uma] * p.quantas, projeto=proj, texto=p.texto.strip(), pedido=pedido, px=p.px, referencia=ref,
+                   molde="imagem" if p.imagem else p.molde, origem=None, estilo=qual, temas=p.temas)
+    return {"ok": True}
 
 
 @app.post("/api/p/{proj}/mudar/{ident}")
@@ -404,13 +421,13 @@ def mudar(proj: str, ident: str, p: Mudanca):
     with Image.open(galeria_de(proj) / f"{ident}-bruto.png") as im:
         ref = im.convert("RGB")
     return enfileirar([gerar_uma] * p.quantas, projeto=proj, texto=p.texto.strip(), pedido=CONFIG["pedidos"]["mudar"].replace("{texto}", traduzir(p.texto.strip())),
-                      px=m["px"], referencia=ref, molde=m["molde"], origem=ident)
+                      px=m["px"], referencia=ref, molde=m["molde"], origem=ident, estilo=m.get("estilo"), temas=m.get("temas", []))
 
 
 @app.post("/api/p/{proj}/tamanho/{ident}")
 def tamanho(proj: str, ident: str, p: Tamanho):
     m, g = ler(proj, ident), galeria_de(proj)
-    im = encolher(Image.open(g / f"{ident}-bruto.png"), p.px, projetos.ler(proj))
+    im = encolher(Image.open(g / f"{ident}-bruto.png"), p.px, projetos.com_estilo(projetos.ler(proj), m.get("estilo")))
     im.save(g / f"{ident}.png")
     # os pontos clicados não valem no tamanho novo
     m.update(px=p.px, largura=im.width, altura=im.height, salvo=None, animacao=None)
@@ -486,6 +503,8 @@ class NovoPersonagem(BaseModel):
     corpo: str
     px: int = Field(ge=16, le=128)
     quantas: int = Quantas
+    temas: list[str] = []
+    estilos: list[str] = Field([], max_length=20)
     imagem: str | None = Field(None, max_length=30_000_000)
 
 
@@ -513,12 +532,12 @@ def desenhar_direcao(n, t, direcao=None):
         base = Image.open(gente.pasta(t["projeto"], ficha["id"]) / "baixo-bruto.png").convert("RGB")
     refs = [i for i in (base, gente.boneco(ficha["corpo"], alvo)) if i is not None]
     nomes = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(refs)]
-    pedido = gente.pedido_de_desenho(ficha, alvo, projetos.ler(t["projeto"])["estilo"], primeiro=base is None)
+    pedido = gente.pedido_de_desenho(ficha, alvo, projetos.com_estilo(projetos.ler(t["projeto"]), ficha.get("estilo"))["estilo"], primeiro=base is None)
     dado = motor.gerar(pedido, random.randrange(2**31), nomes)
     if direcao:
         gente.por_direcao(t["projeto"], ficha["id"], direcao, dado)
     else:
-        gente.novo(t["projeto"], f"{t['id']}-{n}", ficha["texto"], ficha["corpo"], ficha["px"], dado)
+        gente.novo(t["projeto"], f"{t['id']}-{n}", ficha["texto"], ficha["corpo"], ficha["px"], dado, ficha.get("estilo"), ficha.get("temas", ()))
 
 
 def filmar_direcao(n, t, direcao):
@@ -561,8 +580,10 @@ def novo_personagem(proj: str, p: NovoPersonagem):
         raise HTTPException(400, "Esse tipo de corpo não existe.")
     imagem = centralizar(abrir_enviada(p.imagem)) if p.imagem else None
     texto = p.texto.strip()
-    return enfileirar([desenhar_direcao] * p.quantas, projeto=proj, texto=texto, imagem=imagem,
-                      ficha={"texto": texto, "corpo": p.corpo, "px": p.px})
+    for qual, _ in nos_estilos(projetos.ler(proj), p):
+        enfileirar([desenhar_direcao] * p.quantas, projeto=proj, texto=texto, imagem=imagem,
+                   ficha={"texto": texto, "corpo": p.corpo, "px": p.px, "estilo": qual, "temas": p.temas})
+    return {"ok": True}
 
 
 @app.get("/api/p/{proj}/personagens/{ident}/{arquivo}.png")

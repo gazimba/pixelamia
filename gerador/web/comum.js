@@ -13,6 +13,17 @@ const tentar=f=>async(...a)=>{try{await f(...a)}catch(e){recado(e.message)}};
 const el=(t,p={},...f)=>{const e=Object.assign(document.createElement(t),p);e.append(...f);return e};
 const marcar=(b,s)=>b.setAttribute('aria-pressed',!!s);
 const lerArquivo=f=>new Promise((ok,no)=>{if(f.size>2e7)return no(Error('Essa imagem é grande demais. Use uma de até 20 MB.'));const l=new FileReader;l.onload=()=>ok(l.result);l.onerror=()=>no(Error('Não consegui ler esse arquivo.'));l.readAsDataURL(f)});
+// Estilo do desenho e temas. O primeiro tema clicado é o principal; o segundo entra como detalhe.
+const temas=[];
+function montarEscolhas(cfg){
+  $('#estilo').append(el('option',{value:'',textContent:'O do projeto'}),...cfg.estilos.map(e=>el('option',{value:e.id,textContent:e.nome})),el('option',{value:'todos',textContent:'Todos, para comparar'}));
+  const botoes=cfg.temas.map(t=>{const b=el('button',{textContent:t.nome});b.onclick=()=>{const k=temas.indexOf(t.id);
+    if(k>=0)temas.splice(k,1);else{if(temas.length===cfg.temas_max)temas.pop();temas.push(t.id)}mostrar()};return b});
+  const nome=id=>cfg.temas.find(t=>t.id===id).nome.toLowerCase();
+  const mostrar=()=>{botoes.forEach((b,i)=>marcar(b,temas.includes(cfg.temas[i].id)));
+    $('#dicaTemas').textContent=temas.length>1?`Mais ${nome(temas[0])}, com toques de ${nome(temas[1])}.`:`Opcional. Escolha ${cfg.temas_max} para misturar; o primeiro é o principal.`};
+  $('#temas').replaceChildren(...botoes);mostrar()}
+const escolhas=()=>{const v=$('#estilo').value;return{temas,estilos:v==='todos'?[...$('#estilo').options].map(o=>o.value).filter(x=>x&&x!=='todos'):v?[v]:[]}};
 // Barra do motor e andamento. Usa proj e carregar() de cada tela.
 async function olhar(){
   try{const s=await api('estado'),t=s.trabalho,m=$('#motor');m.className='motor '+s.motor;

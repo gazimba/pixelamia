@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent.parent)]
 import instalar
 import motor_falso
-from gerador import animar, bonecos, ciclo, personagens, projetos, servidor
+from gerador import animar, bonecos, ciclo, personagens, projetos, servidor, temas
 from gerador.ciclo import para_pixels, sprites_do_filme
 from gerador.motor import montar_filme, montar_grafo
 from gerador.reduzir import reduzir, reduzir_serie
@@ -319,3 +319,27 @@ def test_ciclo_tapa_cisco_claro_que_o_desenho_nao_tem():
     s[14:16, 12] = (250, 250, 250, 255)
     limpo = ciclo.tapar_ciscos(s, base)
     assert (limpo == base).all()
+
+
+def test_temas_misturam_com_um_principal():
+    um, dois = temas.frase(["medieval"], "objeto"), temas.frase(["medieval", "futurista"], "objeto")
+    assert "medieval" in um and "futuristic" not in um
+    assert dois.index("medieval") < dois.index("futuristic") and temas.frase([], "objeto") == ""
+    assert temas.validos(["medieval", "futurista"]) and not temas.validos(["medieval", "medieval"]) and not temas.validos(["x"])
+
+
+def test_outro_estilo_troca_traco_e_cores_sem_mudar_o_projeto():
+    j = {"estilo": "a", "contorno": "#000000", "cores": 99, "angulo": "lado"}
+    outro = projetos.com_estilo(j, "retro-8-bits")
+    assert outro["cores"] == 8 and outro["angulo"] == "lado" and j["cores"] == 99 and projetos.com_estilo(j, None) is j
+
+
+def test_gera_em_varios_estilos_com_temas(api):
+    b = f"/api/p/{api.post('/api/projetos', json={'nome': 'Estilos', 'estilo': 'fofo'}).json()['id']}"
+    pedido = {"texto": "banco", "px": 48, "quantas": 1, "temas": ["medieval", "futurista"], "estilos": ["sombrio", "retro-8-bits"]}
+    assert api.post(b + "/gerar", json=pedido).status_code == 200
+    esperar(api)
+    itens = api.get(b + "/galeria").json()
+    assert {i["estilo"] for i in itens} == {"sombrio", "retro-8-bits"} and all("futuristic" in i["pedido"] for i in itens)
+    assert api.post(b + "/gerar", json=pedido | {"estilos": ["nada"]}).status_code == 400
+    assert api.post(b + "/gerar", json=pedido | {"temas": ["medieval", "atual", "mistico"]}).status_code == 400

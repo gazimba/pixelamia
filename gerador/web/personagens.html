@@ -14,6 +14,8 @@
     <textarea id="texto" maxlength="600" placeholder="Ex.: aventureira de cabelo ruivo, capa verde e botas marrons"></textarea>
     <p class="dica">Diga as roupas e as cores. Isso ajuda a manter o personagem igual em todas as direções.</p></div>
   <div><span class="rotulo">Corpo</span><div class="opcoes" id="corpos"></div></div>
+  <div><label for="estilo">Estilo do desenho</label><select id="estilo"></select></div>
+  <div><span class="rotulo">Tema</span><div class="toques" id="temas"></div><p class="dica" id="dicaTemas"></p></div>
   <div><span class="rotulo">Partir de uma imagem</span><div class="linha"><button id="escolher">Escolher imagem</button><button id="tirar" hidden>Tirar</button></div>
     <p class="dica" id="dicaImagem">Opcional. Serve um desenho seu, visto de frente.</p><input type="file" id="arquivo" accept="image/png,image/jpeg,image/webp" hidden></div>
   <div class="linha"><div style="flex:1.6"><label for="px">Tamanho</label><select id="px"></select></div>
@@ -53,7 +55,7 @@ function movimentosDe(i){const m=[...cfg.movimentos];for(const [id,x] of Object.
 function abrirProjeto(id){proj=projetos.find(p=>p.id===id)||projetos[0];fechar();
   try{localStorage.projeto=proj.id}catch{}
   document.documentElement.style.setProperty('--chao',proj.fundo);
-  $('#projeto').replaceChildren(...projetos.map(p=>el('option',{value:p.id,textContent:p.nome})));$('#projeto').value=proj.id;
+  $('#projeto').replaceChildren(...projetos.map(p=>el('option',{value:p.id,textContent:p.nome})));$('#projeto').value=proj.id;$('#estilo').value='';
   itens=[];mostrar();return carregar()}
 async function carregar(){const de=proj.id,n=await api(P(''));if(proj.id!==de)return;itens=n;
   if(atual){const m=itens.find(i=>i.id===atual.id);if(!m)fechar();else if(m.versao!==atual.versao||m.salvo!==atual.salvo)abrir(m)}mostrar()}
@@ -93,7 +95,7 @@ $('#animar').onclick=tentar(async()=>{const p={movimento:mov,direcoes:desenhadas
 const pedirDirecoes=d=>api(P(`/${atual.id}/direcoes`),{direcoes:d}).then(()=>recado('Pedido na fila.'));
 $('#criarDirecoes').onclick=tentar(()=>pedirDirecoes(desenhadas().map(d=>d.id).filter(d=>!atual.direcoes.includes(d))));
 $('#gerar').onclick=tentar(async()=>{const texto=$('#texto').value.trim();if(texto.length<2){$('#texto').focus();throw Error('Escreva quem você quer criar.')}
-  await api(P(''),{texto,corpo,px:+$('#px').value,quantas:+$('#quantas').value,imagem});recado('Pedido na fila.')});
+  await api(P(''),{texto,corpo,px:+$('#px').value,quantas:+$('#quantas').value,...escolhas(),imagem});recado('Pedido na fila.')});
 $('#texto').onkeydown=e=>{if(e.key==='Enter'&&e.ctrlKey)$('#gerar').click()};
 $('#escolher').onclick=()=>$('#arquivo').click();
 $('#arquivo').onchange=tentar(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;imagem=await lerArquivo(f);$('#tirar').hidden=false;$('#dicaImagem').textContent=`Usando ${f.name}. O personagem será redesenhado a partir dela.`});
@@ -104,6 +106,7 @@ $('#fechar').onclick=fechar;$('#projeto').onchange=tentar(()=>abrirProjeto($('#p
 $('#pasta').onclick=tentar(async()=>recado('Os salvos ficam em '+(await api(`p/${proj.id}/abrir-pasta`,{})).pasta));
 (async()=>{const geral=await api('config');cfg=await api('personagens');projetos=await api('projetos');
   if(!projetos.length){location.href='/';return}
+  montarEscolhas(geral);
   $('#corpos').append(...cfg.corpos.map(c=>{const b=el('button',{textContent:c.nome});b.onclick=()=>{corpo=c.id;$('#corpos').childNodes.forEach(x=>marcar(x,x===b))};return b}));$('#corpos').firstChild.click();
   $('#px').append(...cfg.tamanhos.map(t=>el('option',{value:t.px,textContent:`${t.nome}, ${t.px} px`})));$('#px').value=64;
   for(let n=1;n<=geral.tentativas_max;n++)$('#quantas').append(el('option',{value:n,textContent:n}));$('#quantas').value=cfg.tentativas_padrao;

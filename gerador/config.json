@@ -62,7 +62,7 @@
     "corpos": [
       {
         "id": "aventura",
-        "nome": "Pessoa de aventura",
+        "nome": "Proporcional",
         "boneco": "AVENTURA",
         "tipo": "character",
         "modelo": "mannequin",
@@ -71,8 +71,10 @@
           "cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels; whatever is worn on the back, like a cape or a backpack, hangs in front of the body and covers it; no face, no chest, no buttons, no belt buckle, toes hidden"
         }
       },
-      {"id": "cabecudo", "nome": "Pessoa cabeçuda", "boneco": "BIPEDE", "tipo": "character", "modelo": "mannequin", "texto": "cute chibi proportions with a big head, standing on two legs"},
-      {"id": "adulto", "nome": "Pessoa adulta", "boneco": "ADULTO", "tipo": "character", "modelo": "mannequin", "texto": "adult proportions, standing on two legs"},
+      {"id": "cabecudo", "nome": "Cabeçudo", "boneco": "BIPEDE", "tipo": "character", "modelo": "mannequin", "texto": "cute chibi proportions with a big head, standing on two legs",
+        "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels; whatever is worn on the back, like a cape or a backpack, hangs in front of the body and covers it; no face, no chest, no buttons, no belt buckle, toes hidden"}},
+      {"id": "adulto", "nome": "Esguio", "boneco": "ADULTO", "tipo": "character", "modelo": "mannequin", "texto": "adult proportions, standing on two legs",
+        "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels; whatever is worn on the back, like a cape or a backpack, hangs in front of the body and covers it; no face, no chest, no buttons, no belt buckle, toes hidden"}},
       {"id": "quatro-patas", "nome": "Quatro patas", "boneco": "QUADRUPEDE", "escala": 0.82, "giro": {
           "baixo": -30,
           "cima": -20,

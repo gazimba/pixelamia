@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
-from . import bonecos, projetos
+from . import bonecos, projetos, temas
 from .animar import folha, gif
 from .ciclo import cores_de, sprites_do_filme
 from .dicionario import traduzir
@@ -64,7 +64,7 @@ def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
     estilo = f"{estilo}, {CFG['acabamento']}"
     return _montar(CFG["pedidos"][qual], vista=c.get("vistas", {}).get(direcao, DIRECOES[direcao]["desenho"]), corpo=c["texto"], modelo=c["modelo"], estilo=estilo,
                    copia=CFG["copia"],  # o estilo de um redesenho vem da imagem; descrever outro muda o personagem
-                   tipo=c["tipo"], texto=traduzir(ficha["texto"]))
+                   tipo=c["tipo"], texto=", ".join(x for x in (traduzir(ficha["texto"]), temas.frase(ficha.get("temas", ()), "personagem") if primeiro else "") if x))
 
 
 def fundo_do_filme(sprite):
@@ -131,7 +131,7 @@ def _na_tela(sprite, n):
 
 def _refazer_sprites(proj, ficha):
     """Reduz todas as direções juntas, para terem o mesmo tamanho e as mesmas cores."""
-    d, j = raiz(proj) / ficha["id"], projetos.ler(proj)
+    d, j = raiz(proj) / ficha["id"], projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
     tem = [x for x in DESENHADAS if (d / f"{x}-bruto.png").exists()]
     contorno = tuple(int(j["contorno"][i:i + 2], 16) for i in (1, 3, 5)) if j["contorno"] else None
     brutos = [Image.open(d / f"{x}-bruto.png").convert("RGB") for x in tem]
@@ -144,13 +144,13 @@ def _refazer_sprites(proj, ficha):
     ficha["direcoes"] = [x for x, v in DIRECOES.items() if v.get("espelho", x) in tem]
 
 
-def novo(proj, ident, texto, corpo, px, dado):
+def novo(proj, ident, texto, corpo, px, dado, estilo=None, temas=()):
     """Cria o personagem com o desenho de frente."""
     d = raiz(proj) / ident
     d.mkdir(parents=True, exist_ok=True)
     (d / "baixo-bruto.png").write_bytes(dado)
     ficha = {"id": ident, "texto": texto, "corpo": corpo, "px": px, "tela": tela_de(px), "criado": time.time(),
-             "versao": 1, "direcoes": [], "movimentos": {}, "salvo": None}
+             "estilo": estilo, "temas": list(temas), "versao": 1, "direcoes": [], "movimentos": {}, "salvo": None}
     _refazer_sprites(proj, ficha)
     gravar(proj, ficha)
     return ficha

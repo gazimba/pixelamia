@@ -13,7 +13,9 @@
   <div><label for="texto">O que você quer criar?</label>
     <textarea id="texto" maxlength="600" placeholder="Ex.: banco de madeira com pés de pedra"></textarea>
     <p class="dica">Um objeto por vez. Diga o material e a forma.</p></div>
-  <div><span class="rotulo">Misturar com</span><div class="toques" id="toques"></div></div>
+  <div><label for="estilo">Estilo do desenho</label><select id="estilo"></select></div>
+  <div><span class="rotulo">Tema</span><div class="toques" id="temas"></div><p class="dica" id="dicaTemas"></p></div>
+  <div><span class="rotulo">Detalhes</span><div class="toques" id="toques"></div></div>
   <div><span class="rotulo">Formato</span><div class="moldes" id="moldes"></div>
     <p class="dica" id="dicaMolde"></p>
     <input type="file" id="arquivo" accept="image/png,image/jpeg,image/webp" hidden></div>
@@ -54,7 +56,7 @@
   <div><label for="aEstilo">Estilo do desenho</label><textarea id="aEstilo" maxlength="1500"></textarea><p class="dica">Em inglês funciona melhor. Entra em todos os pedidos deste projeto.</p></div>
   <div class="linha"><div><label for="aCores">Cores por objeto</label><input type="number" id="aCores" min="4" max="128"></div><div><label for="aFundo">Cor do chão</label><input type="color" id="aFundo"></div><div><label for="aContorno">Contorno</label><input type="color" id="aContorno"></div></div>
   <label class="marca"><input type="checkbox" id="aSem"> Sem contorno</label>
-  <div><label for="aToques">Botões de "Misturar com"</label><textarea id="aToques"></textarea><p class="dica">Um por linha: nome = descrição em inglês.</p></div>
+  <div><label for="aToques">Botões de "Detalhes"</label><textarea id="aToques"></textarea><p class="dica">Um por linha: nome = descrição em inglês.</p></div>
   <div><span class="rotulo">Personagem de comparação</span><div class="linha"><button type="button" id="aPers">Escolher imagem</button><button type="button" id="aPersTirar">Usar boneco neutro</button></div><p class="dica">PNG no tamanho real do jogo.</p><input type="file" id="aArquivo" accept="image/png,image/webp" hidden></div>
   <div class="linha fim"><button type="button" id="aFechar">Cancelar</button><button type="button" class="principal" id="aSalvar">Salvar ajustes</button></div></form></dialog>
 <div id="recado" role="status"><span></span><button hidden>Desfazer</button></div>
@@ -70,7 +72,7 @@ function abrirProjeto(id){proj=projetos.find(p=>p.id===id)||projetos[0];fechar()
   try{localStorage.projeto=proj.id}catch{}
   document.documentElement.style.setProperty('--chao',proj.fundo);
   $('#projeto').replaceChildren(...projetos.map(p=>el('option',{value:p.id,textContent:p.nome})));$('#projeto').value=proj.id;
-  toques.clear();
+  toques.clear();$('#estilo').value='';
   $('#toques').replaceChildren(...proj.toques.map((t,i)=>{const b=el('button',{textContent:t.nome,title:t.texto});marcar(b,false);b.onclick=()=>{toques.has(i)?toques.delete(i):toques.add(i);marcar(b,toques.has(i))};return b}));
   const ops=()=>proj.tamanhos.map(t=>el('option',{value:t.px,textContent:`${t.nome}, ${t.px} px (${t.uso})`}));
   $('#px').replaceChildren(...ops());$('#dPx').replaceChildren(...ops());$('#px').value=proj.tamanhos[Math.min(2,proj.tamanhos.length-1)].px;
@@ -120,7 +122,7 @@ $('#dTela').onclick=tentar(async e=>{if(!atual?.animacao)return recado('Escolha 
 $('#limpar').onclick=tentar(()=>{pontos=[];return animar()});
 for(const s of ['#velocidade','#forca','#halo'])$(s).onchange=tentar(()=>animar());
 $('#gerar').onclick=tentar(async()=>{const texto=$('#texto').value.trim();if(texto.length<2){$('#texto').focus();throw Error('Escreva o que você quer criar.')}
-  await api(P('gerar'),{texto,px:+$('#px').value,quantas:+$('#quantas').value,molde:molde==='imagem'?'livre':molde,toques:[...toques],imagem});recado('Pedido na fila.')});
+  await api(P('gerar'),{texto,px:+$('#px').value,quantas:+$('#quantas').value,molde:molde==='imagem'?'livre':molde,toques:[...toques],...escolhas(),imagem});recado('Pedido na fila.')});
 $('#mudar').onclick=tentar(async()=>{const texto=$('#dMudar').value.trim();if(texto.length<2){$('#dMudar').focus();throw Error('Escreva o que deve mudar.')}
   await api(P('mudar/'+atual.id),{texto,quantas:+$('#quantas').value});recado('Pedido na fila. O original continua na galeria.')});
 $('#dPx').onchange=tentar(async()=>{const s=$('#dPx');s.disabled=true;try{trocar(await api(P('tamanho/'+atual.id),{px:+s.value}))}finally{s.disabled=false}});
@@ -149,6 +151,7 @@ $('#aPers').onclick=()=>$('#aArquivo').click();
 $('#aArquivo').onchange=tentar(async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;await api(P('personagem'),{imagem:await lerArquivo(f)});$('#dBoneco').src=`/api/p/${proj.id}/personagem.png?v=${Date.now()}`;recado('Personagem trocado.')});
 $('#aPersTirar').onclick=tentar(async()=>{await api(P('personagem'),{imagem:null});$('#dBoneco').src=`/api/p/${proj.id}/personagem.png?v=${Date.now()}`;recado('Usando o boneco neutro.')});
 (async()=>{cfg=await api('config');projetos=await api('projetos');
+  montarEscolhas(cfg);
   $('#moldes').append(...cfg.moldes.map(m=>{const b=el('button',{},m.id==='livre'?el('span',{className:'livre',textContent:'✦'}):el('img',{src:`/api/molde/${m.id}.png`,alt:''}),m.nome);b.dataset.id=m.id;b.onclick=()=>escolherMolde(m.id);return b}));
   const b=el('button',{},el('span',{className:'livre',textContent:'+'}),'Imagem');b.dataset.id='imagem';b.onclick=()=>$('#arquivo').click();$('#moldes').append(b);
   for(let n=1;n<=cfg.tentativas_max;n++)$('#quantas').append(el('option',{value:n,textContent:n}));$('#quantas').value=cfg.tentativas_padrao;
