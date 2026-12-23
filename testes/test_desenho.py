@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from gerador.imagem import animar, bonecos, capa, cores, grade
+from gerador.imagem import animar, bonecos, capa, cores, grade, rosto
 from gerador.imagem.reduzir import recortar, reduzir, reduzir_serie
 
 
@@ -135,3 +135,26 @@ def test_parte_fina_nao_vira_risco_preto_e_borda_fica_mais_clara():
     b = np.asarray(cores.pintar([s], 32, cores.intensidade("natural"))[0])
     borda = cores.beirada(a[..., 3] > 0)
     assert b[borda][:, :3].mean() > a[borda][:, :3].mean()
+
+
+def _retrato(olhos=True):
+    im = Image.new("RGB", (1024, 1024), "white")
+    d = ImageDraw.Draw(im)
+    d.rectangle((400, 400, 624, 916), fill=(40, 90, 140), outline="black", width=12)
+    d.rectangle((400, 100, 624, 400), fill=(245, 200, 170), outline="black", width=12)
+    for x, brilho in ((452, 452), (538, 562)) if olhos else ():
+        d.rectangle((x, 215, x + 34, 248), fill=(20, 24, 40))
+        d.rectangle((brilho, 224, brilho + 10, 248), fill="white")
+    return im
+
+
+def test_olhos_saem_limpos_e_iguais_dos_dois_lados():
+    s = np.asarray(reduzir(_retrato(), 64, com_rosto=True)).astype(int)
+    branco = [tuple(p) for p in np.argwhere((s[..., :3] == rosto.CFG["branco"]).all(-1) & (s[..., 3] > 0))]
+    assert len(branco) == 2 and branco[0][0] == branco[1][0]
+    (y, a), (_, b) = branco
+    assert (s[y - 1, a] == s[y - 1, b]).all() and s[y, a + 1].sum() < 500 and s[y, b - 1].sum() < 500
+
+
+def test_sem_olhos_o_desenho_fica_como_estava():
+    assert reduzir(_retrato(False), 64, com_rosto=True).tobytes() == reduzir(_retrato(False), 64).tobytes()

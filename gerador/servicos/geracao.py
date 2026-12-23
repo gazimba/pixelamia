@@ -119,11 +119,11 @@ def _desenhar(proj, ficha, direcao, base):
         return motor.gerar(pedido, _semente(), enviadas)
 
     dado = _capa_inteira(gerar) if personagens.mostra_capa(ficha, direcao) else gerar()
-    pequeno = personagens.pequeno(proj, ficha, dado)
+    pequeno = personagens.pequeno(proj, ficha, direcao, dado)
     if direcao == personagens.FRENTE and personagens.CORPOS[ficha["corpo"]].get("mais_detalhe"):
         dado = _detalhar(ficha, pequeno)
         ficha.pop("passo")  # o desenho é outro: a escala sai dele
-        pequeno = personagens.pequeno(proj, ficha, dado)
+        pequeno = personagens.pequeno(proj, ficha, direcao, dado)
     if personagens.CORPOS[ficha["corpo"]].get("retoque", True):
         pequeno = _retocar(pequeno, "de_costas" if direcao == "cima" else "personagem", projeto["cores"])
     return dado, pequeno

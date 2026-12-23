@@ -3,6 +3,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 from . import cores as tintas
+from . import rosto
 
 
 def _varrer(r, livre):
@@ -181,10 +182,11 @@ def passo_para(img, maior):
     return float(_lado(recortar(img)[1]) / (maior - 2)) or None
 
 
-def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, passo=None):
+def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, passo=None, com_rosto=False):
     """Quadros de uma animação: mesma escala, mesma paleta e mesma caixa, para nada pular entre eles.
 
     passo: quantos pixels do desenho viram um do sprite; sem ele, é o que faz caber em `maior`.
+    com_rosto: refaz olhos e boca de quem olha para a frente.
     """
     partes = [recortar(i) for i in imagens]
     m = np.any([p[1] for p in partes], axis=0)
@@ -198,19 +200,23 @@ def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escur
     da_borda = max(1, cores // 5) if contorno is not None else 0
     tons = tintas.paleta(np.concatenate([rgb[p] for rgb, p in partes]), cores - da_borda)
     pal = tintas.para_rgb(tons if contorno is None else tintas.abrir_escuros(tons, contorno))
-    sprites = []
+    sprites, origens = [], []
     for rgb, p in partes:
         dy, dx = _encaixe(rgb, p, caixa, passo)
         movida = caixa[0] + dy, caixa[1] + dy, caixa[2] + dx, caixa[3] + dx
+        origens.append((movida[0], movida[2]))
         sprites.append(_celulas(rgb, p, movida, passo, pal, lambda px: tintas.mais_perto(px, tons), peso_escuro))
     if contorno is not None:
         tintas.contornar(sprites, contorno, da_borda)
-    return [Image.fromarray(s) for s in sprites]
+    prontos = [Image.fromarray(s) for s in sprites]
+    if com_rosto:
+        prontos = [rosto.desenhar(s, *parte, origem, passo) for s, parte, origem in zip(prontos, partes, origens)]
+    return prontos
 
 
-def reduzir(img, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, passo=None):
+def reduzir(img, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, passo=None, com_rosto=False):
     """Imagem grande em fundo claro -> sprite RGBA com `maior` px no lado maior.
 
     contorno: cor RGB do traço em volta do objeto, ou None para não desenhar.
     """
-    return reduzir_serie([img], maior, cores, contorno, peso_escuro, passo)[0]
+    return reduzir_serie([img], maior, cores, contorno, peso_escuro, passo, com_rosto)[0]

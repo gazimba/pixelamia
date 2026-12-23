@@ -80,9 +80,28 @@
     "sombra_desbotada": 0.1,
     "encaixes": 5
   },
+  "rosto": {
+    "cabeca": 0.36,
+    "pontos": 4,
+    "janela": [9, 11],
+    "distancia": [15, 33],
+    "escuro": 0.42,
+    "escuro_minimo": 0.2,
+    "escuro_maximo": 0.85,
+    "pele_embaixo": 0.6,
+    "pele_entre": 0.5,
+    "nota_minima": 1.2,
+    "pesos": {"escuro": 1.6, "branco": 0.8, "embaixo": 0.4, "diferenca": 2.5},
+    "perto_da_pele": 45,
+    "vao_minimo": 4,
+    "branco": [250, 248, 244],
+    "branco_na_sombra": [205, 208, 222],
+    "brilho_da_iris": 1.35,
+    "boca": {"de": 3, "ate": 9, "risco": 45, "largura": 0.45, "tom": [0.78, 0.6, 0.6]}
+  },
   "capa": {
     "tentativas": 4,
-    "inteira": 0.72,
+    "inteira": 0.8,
     "faixa": [0.5, 0.74],
     "tinta": 0.05,
     "claridade": 0.17,
@@ -107,6 +126,7 @@
         "boneco": "AVENTURA",
         "mais_detalhe": true,
         "retoque": false,
+        "rosto": true,
         "tipo": "character",
         "modelo": "mannequin",
         "texto": "stylized RPG hero proportions about three heads tall, sturdy body, slightly large head, big readable face with large expressive eyes, big hands and boots, standing on two legs",
@@ -116,7 +136,7 @@
       },
       {"id": "cabecudo", "nome": "Cabeçudo", "boneco": "BIPEDE", "tipo": "character", "modelo": "mannequin", "texto": "cute chibi proportions with a big head, standing on two legs",
         "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden"}},
-      {"id": "adulto", "nome": "Esguio", "boneco": "ADULTO", "mais_detalhe": true, "retoque": false, "tipo": "character", "modelo": "mannequin", "texto": "adult proportions, standing on two legs",
+      {"id": "adulto", "nome": "Esguio", "boneco": "ADULTO", "mais_detalhe": true, "retoque": false, "rosto": true, "tipo": "character", "modelo": "mannequin", "texto": "adult proportions, standing on two legs",
         "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden"}},
       {"id": "quatro-patas", "nome": "Quatro patas", "boneco": "QUADRUPEDE", "escala": 0.82, "giro": {
           "baixo": -30,
@@ -148,7 +168,7 @@
     "pedidos": {
       "primeiro": "Turn this gray {modelo} into {texto}, {corpo}. Keep the same pose, position, size and facing direction as the {modelo}. {vista}. {estilo}",
       "primeiro_livre": "{texto}. {corpo}. {vista}, slightly from above, {estilo}",
-      "direcao": "Redraw the {tipo} from image 1 in the exact pose, size, position and facing direction of the gray {modelo} in image 2. Same {tipo}, same colors, same markings, same clothes, same eyes and expression, same proportions as image 1. {texto}. {vista}. {copia}",
+      "direcao": "Redraw the {tipo} from image 1 in the exact pose, size, position and facing direction of the gray {modelo} in image 2. Same {tipo}, same colors, same markings, same clothes, same eyes and expression, same proportions as image 1. Every weapon or tool of image 1 appears exactly once, never duplicated. {texto}. {vista}. {copia}",
       "mais_detalhe": "This pixel art game sprite is {texto}. Add detail to it. Keep the same pixel grid, big square pixels, same pose, same size, same outline and same colors. Keep every garment, armor plate and accessory, with the same color and material. Do not change the head, the hair or the face. Add deep cloth folds, pockets, seams, straps, laces and buckles where they fit, shiny highlights and strong dark shadows between the parts. Clear readable face with two eyes. Crisp 16-bit pixel art, dark outline, plain solid flat white background, no floor, no shadow",
       "direcao_livre": "Redraw the same {tipo} from image 1 turned around: {vista}. Same body shape, same colors, same markings, same size. {corpo}. {copia}",
       "filme": "Pixel art game sprite animation of {texto}, {vista}. The {tipo} {movimento}. Steady rhythm, the body stays in the center of the frame and keeps facing the same way. Static camera. The background is completely empty, plain solid {fundo}, no floor, no ground line, no shadow. Crisp pixels, flat colors."

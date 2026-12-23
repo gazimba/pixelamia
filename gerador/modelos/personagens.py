@@ -184,12 +184,13 @@ def _na_tela(sprite, n):
     return t
 
 
-def pequeno(proj, ficha, dado):
+def pequeno(proj, ficha, direcao, dado):
     """Reduz o desenho de uma direção. Todas usam a escala da frente, guardada na ficha."""
     j = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
     bruto = Image.open(io.BytesIO(dado)).convert("RGB")
     ficha["passo"] = ficha.get("passo") or passo_para(bruto, ficha["px"])
-    return reduzir(bruto, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"], ficha["passo"])
+    com_rosto = direcao == FRENTE and CORPOS[ficha["corpo"]].get("rosto", False)
+    return reduzir(bruto, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"], ficha["passo"], com_rosto)
 
 
 def _completar_pequenos(proj, ficha, d, tem):
