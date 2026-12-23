@@ -31,16 +31,34 @@ def _nos_estilos(projeto, estilos, temas_pedidos):
     return [(e, projetos.com_estilo(projeto, e)) for e in dict.fromkeys(estilos)] or [(None, projeto)]
 
 
+def _na_grade(sprite, pedido, folga=RETOQUE["folga"]):
+    """Pede ao modelo uma versão melhor do sprite, pixel por pixel. Se nenhuma tentativa servir, devolve o próprio sprite."""
+    grande = motor.enviar(grade.ampliar(sprite, folga), "pixelamia-retoque.png")
+    for _ in range(RETOQUE["tentativas"]):
+        novo = grade.ler(Image.open(io.BytesIO(motor.gerar(pedido, _semente(), [grande]))), sprite, folga)
+        if novo is not sprite:
+            return novo
+    return sprite
+
+
 def _retocar(sprite, pedido, cores):
     """Segundo passo: o modelo melhora o sprite já pequeno. É o que faz olhos e detalhes ficarem nítidos."""
     if not RETOQUE["ligado"] or cores < RETOQUE["cores_minimas"]:
         return sprite
-    grande = motor.enviar(grade.ampliar(sprite), "pixelamia-retoque.png")
-    for _ in range(RETOQUE["tentativas"]):
-        novo = grade.ler(Image.open(io.BytesIO(motor.gerar(RETOQUE[pedido], _semente(), [grande]))), sprite)
-        if novo is not sprite:
-            return novo
-    return sprite
+    return _na_grade(sprite, RETOQUE[pedido])
+
+
+def _retocar_cabeca(sprite, ficha, direcao, cores):
+    """Terceiro passo, nos corpos de cabeça pequena: o rosto sozinho, bem maior, para os olhos aparecerem."""
+    parte, regras = personagens.CORPOS[ficha["corpo"]].get("cabeca"), RETOQUE["cabeca"]
+    if not (RETOQUE["ligado"] and parte) or direcao == "cima" or cores < RETOQUE["cores_minimas"]:
+        return sprite
+    caixa = grade.caixa_da_cabeca(sprite, parte)
+    if caixa[3] < regras["altura_minima"]:
+        return sprite
+    pronto = sprite.copy()
+    pronto.paste(_na_grade(sprite.crop(caixa), personagens.pedido_da_cabeca(ficha, direcao), regras["folga"]), caixa[:2])
+    return pronto
 
 
 # ---------- objetos ----------
@@ -124,7 +142,8 @@ def _desenhar(proj, ficha, direcao, base):
         dado = _detalhar(ficha, pequeno)
         ficha.pop("passo")  # o desenho é outro: a escala sai dele
         pequeno = personagens.pequeno(proj, ficha, dado)
-    return dado, _retocar(pequeno, "de_costas" if direcao == "cima" else "personagem", projeto["cores"])
+    pequeno = _retocar(pequeno, "de_costas" if direcao == "cima" else "personagem", projeto["cores"])
+    return dado, _retocar_cabeca(pequeno, ficha, direcao, projeto["cores"])
 
 
 def _desenhar_frente(ident, proj, ficha, imagem):

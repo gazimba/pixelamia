@@ -134,6 +134,25 @@ def contornar(sprites, contorno, n):
         s[b, :3] = para_rgb(tons)[_d2(a, tons).argmin(1)]
 
 
+def quanto_mudou(agora, antes):
+    """Que parte dos pixels trocou de cor de verdade. Ficar mais claro ou mais escuro não conta."""
+    d = para_lab(agora) - para_lab(antes)
+    return float((np.hypot(d[:, 1], d[:, 2]) > CFG["cor_trocada"]).mean())
+
+
+def igualar_claridade(rgb, amostra, modelo):
+    """Clareia ou escurece `rgb` até a média de `amostra` chegar na de `modelo`. Preto e branco ficam no lugar."""
+    lab, luz, alvo = para_lab(rgb), np.clip(para_lab(amostra)[:, 0], 0, 1), para_lab(modelo)[:, 0].mean()
+    menor, maior = .3, 3.
+    for _ in range(20):
+        curva = (menor + maior) / 2
+        menor, maior = (curva, maior) if (luz ** curva).mean() > alvo else (menor, curva)
+    antes = np.clip(lab[:, 0], 0, 1)
+    lab[:, 0] = antes ** curva
+    lab[:, 1:] *= np.clip(lab[:, 0] / np.maximum(antes, .05), 0, CFG["croma_ao_clarear"])[:, None]
+    return para_rgb(lab)
+
+
 def _vizinhos(a):
     """O mapa visto por cada um dos oito vizinhos."""
     p = np.pad(a, ((1, 1), (1, 1)) + ((0, 0),) * (a.ndim - 2))

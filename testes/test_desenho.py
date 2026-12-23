@@ -96,9 +96,21 @@ def test_retoque_le_cada_pixel_no_lugar_e_recusa_outra_silhueta():
     assert grade.ler(motor_falso.andando(3, 1024), s) is s
 
 
-def test_retoque_que_escurece_e_recusado():
+def test_retoque_escuro_e_clareado_e_troca_de_cor_e_recusada():
     s = reduzir(motor_falso.desenho(1), 64)
-    assert grade.ler(grade.ampliar(s).point(lambda v: v if v > 238 else v // 3), s) is s
+    grande = grade.ampliar(s)
+    escuro = grade.ler(grande.point(lambda v: v if v > 238 else v // 2), s)
+    corpo = np.asarray(s)[..., 3] > 0
+    luz = [cores.para_lab(np.asarray(x)[corpo][:, :3])[:, 0].mean() for x in (s, escuro)]
+    assert escuro is not s and abs(luz[0] - luz[1]) < 0.03
+    assert grade.ler(Image.merge("RGB", grande.split()[::-1]), s) is s
+
+
+def test_caixa_da_cabeca_fica_no_topo():
+    boneco = bonecos.desenhar(bonecos.pose(bonecos.AVENTURA, 0, True), "baixo")[0]
+    s = reduzir(boneco, 64)
+    x0, y0, x1, y1 = grade.caixa_da_cabeca(s, 0.39)
+    assert y0 == 0 and y1 == 25 and x0 >= 0 and x1 <= s.width and abs((x0 + x1) / 2 - s.width / 2) <= 2
 
 
 def test_bota_branca_nao_some_e_vao_da_alca_some():
