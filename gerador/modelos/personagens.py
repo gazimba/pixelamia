@@ -82,6 +82,15 @@ def _nas_costas(ficha, direcao):
     return [x for x in CFG["nas_costas"] if direcao == "cima" and cita(ficha["texto"], x["palavras"])]
 
 
+def _carrega(ficha, direcao):
+    """Mochila e capa iguais em todas as direções: o que ele leva aparece e, se não leva nada, as costas ficam lisas."""
+    c, leva = CFG["costas_vazias"], [x for x in CFG["nas_costas"] if cita(ficha["texto"], x["palavras"])]
+    if leva:
+        return [x["texto"] if direcao == "cima" else x["de_frente"] for x in leva if direcao == "cima" or "de_frente" in x]
+    vazias = CORPOS[ficha["corpo"]]["tipo"] == "character" and not cita(ficha["texto"], c["menos"])
+    return [c["texto"][direcao]] if vazias else []
+
+
 def _na_mao(ficha, direcao):
     """Como a arma comprida aparece inteira nesta direção, se ele tiver uma."""
     de_lado = DIRECOES[direcao].get("rosto") == "lado"
@@ -105,7 +114,7 @@ def boneco(ficha, direcao, frente=None):
 def _vista(ficha, direcao):
     """Como a pessoa vê o personagem: arma comprida inteira e, de costas, onde ficam a capa e a mochila, se ele tiver."""
     vista = CORPOS[ficha["corpo"]].get("vistas", {}).get(direcao, DIRECOES[direcao]["desenho"])
-    return "; ".join([vista, *(x["texto"] for x in _nas_costas(ficha, direcao)), *_na_mao(ficha, direcao)])
+    return "; ".join([vista, *_carrega(ficha, direcao), *_na_mao(ficha, direcao)])
 
 
 def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
@@ -194,8 +203,8 @@ def pequeno(proj, ficha, direcao, dado):
     j = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
     bruto = Image.open(io.BytesIO(dado)).convert("RGB")
     ficha["passo"] = ficha.get("passo") or passo_para(bruto, ficha["px"])
-    rosto_de = DIRECOES[direcao].get("rosto") if CORPOS[ficha["corpo"]].get("rosto") else None
-    return reduzir(bruto, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"], ficha["passo"], rosto_de)
+    vista = DIRECOES[direcao].get("rosto") if CORPOS[ficha["corpo"]].get("rosto") else None
+    return reduzir(bruto, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"], ficha["passo"], vista)
 
 
 def _completar_pequenos(proj, ficha, d, tem):

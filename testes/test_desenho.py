@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from gerador.imagem import animar, bonecos, capa, cores, grade, rosto, vista
+from gerador.imagem import animar, bonecos, capa, cores, grade, limpeza, rosto, vista
 from gerador.imagem.reduzir import recortar, reduzir, reduzir_serie
 
 
@@ -148,25 +148,25 @@ def _retrato(olhos=True):
     return im
 
 
-@pytest.mark.parametrize("px, linhas", [(48, 1), (64, 1), (104, 2)])
-def test_olhos_saem_limpos_e_iguais_dos_dois_lados(px, linhas):
-    s = np.asarray(reduzir(_retrato(), px, rosto_de="frente")).astype(int)
+@pytest.mark.parametrize("px, linhas, por_olho", [(48, 1, 1), (64, 1, 1), (104, 2, 2)])
+def test_olhos_saem_limpos_e_iguais_dos_dois_lados(px, linhas, por_olho):
+    s = np.asarray(reduzir(_retrato(), px, vista="frente")).astype(int)
     ys, xs = np.nonzero((s[..., :3] == rosto.CFG["branco"]).all(-1) & (s[..., 3] > 0))
-    assert len(ys) == 2 * linhas and len(set(ys)) == linhas
+    assert len(ys) == 2 * linhas * por_olho and len(set(ys)) == linhas
     a, b = xs.min(), xs.max()
     for y in set(ys):
         assert (s[y, a:a + 3] == s[y, b - 2:b + 1][::-1]).all() and s[y, a + 1].sum() < 600
 
 
 def test_sem_olhos_o_desenho_fica_como_estava():
-    assert reduzir(_retrato(False), 64, rosto_de="frente").tobytes() == reduzir(_retrato(False), 64).tobytes()
+    assert reduzir(_retrato(False), 64, vista="frente").tobytes() == reduzir(_retrato(False), 64).tobytes()
 
 
 def test_olho_de_lado_sai_limpo_e_perto_da_frente_do_rosto():
     im = _retrato(False)
     ImageDraw.Draw(im).rectangle((440, 215, 474, 248), fill=(20, 24, 40))
     ImageDraw.Draw(im).rectangle((464, 226, 474, 248), fill="white")
-    s = np.asarray(reduzir(im, 64, rosto_de="lado")).astype(int)
+    s = np.asarray(reduzir(im, 64, vista="lado")).astype(int)
     ys, xs = np.nonzero((s[..., :3] == rosto.CFG["branco"]).all(-1) & (s[..., 3] > 0))
     assert len(ys) == 1 and xs[0] < s.shape[1] / 2
     assert s[ys[0] - 1, xs[0] - 1:xs[0] + 1].sum(-1).max() < 400 and s[ys[0] + 1, xs[0], :3].sum() > 550
@@ -181,8 +181,9 @@ def test_lado_igual_a_frente_e_reconhecido():
 def test_olhos_em_pele_escura():
     a = np.asarray(_retrato()).copy()
     a[(a == (245, 200, 170)).all(-1)] = (100, 62, 48)
-    s = np.asarray(reduzir(Image.fromarray(a), 64, rosto_de="frente")).astype(int)
-    assert (s[..., :3] == rosto.CFG["branco"]).all(-1).sum() == 2
+    s = np.asarray(reduzir(Image.fromarray(a), 64, vista="frente")).astype(int)
+    branco = np.multiply(rosto.CFG["branco"], rosto.CFG["tons_de_pele"][1]["tom_do_branco"]).astype(int)
+    assert (s[..., :3] == branco).all(-1).sum() == 2
 
 
 def test_capa_de_costas_usa_a_cor_da_frente():
@@ -192,3 +193,15 @@ def test_capa_de_costas_usa_a_cor_da_frente():
     assert np.abs(np.array(cor) - (40, 110, 200)).max() < 8
     costas = bonecos.desenhar(bonecos.pose(bonecos.AVENTURA, 0, True), "cima")[0]
     assert capa.vestir(costas, cor).getpixel((512, 600)) == cor
+
+
+def test_vao_do_braco_e_ponto_claro_somem():
+    im = Image.new("RGB", (1024, 1024), "white")
+    d = ImageDraw.Draw(im)
+    d.rectangle((300, 100, 724, 960), fill=(90, 60, 150), outline="black", width=12)
+    d.rectangle((400, 600, 430, 616), fill="white", outline="black", width=6)  # vão pequeno entre o braço e o corpo
+    s = np.asarray(reduzir(im, 104, vista="costas")).astype(int)
+    assert not (s[..., :3].min(-1) > 150).any()
+    solto = Image.new("RGBA", (9, 9), (90, 60, 150, 255))
+    solto.putpixel((4, 4), (240, 240, 240, 255))
+    assert limpeza.tirar_soltos(solto).getpixel((4, 4)) == (90, 60, 150, 255)

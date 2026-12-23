@@ -3,7 +3,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 from . import cores as tintas
-from . import rosto
+from . import limpeza, rosto
 
 
 def _varrer(r, livre):
@@ -182,13 +182,15 @@ def passo_para(img, maior):
     return float(_lado(recortar(img)[1]) / (maior - 2)) or None
 
 
-def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, passo=None, rosto_de=None):
+def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, passo=None, vista=None):
     """Quadros de uma animação: mesma escala, mesma paleta e mesma caixa, para nada pular entre eles.
 
     passo: quantos pixels do desenho viram um do sprite; sem ele, é o que faz caber em `maior`.
-    rosto_de: "frente" ou "lado" refaz os olhos de quem está virado assim.
+    vista: "frente", "lado" ou "costas" limpa pontos brancos de uma pessoa virada assim e refaz os olhos dela.
     """
     partes = [recortar(i) for i in imagens]
+    if vista:
+        partes = [(limpeza.fechar_vaos(rgb, p, _manchas), p) for rgb, p in partes]
     m = np.any([p[1] for p in partes], axis=0)
     ys, xs = np.where(m.sum(1) > 3)[0], np.where(m.sum(0) > 3)[0]
     if not len(ys) or not len(xs):
@@ -209,14 +211,15 @@ def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escur
     if contorno is not None:
         tintas.contornar(sprites, contorno, da_borda)
     prontos = [Image.fromarray(s) for s in sprites]
-    if rosto_de:
-        prontos = [rosto.desenhar(s, *parte, origem, passo, rosto_de) for s, parte, origem in zip(prontos, partes, origens)]
+    if vista:
+        prontos = [rosto.desenhar(limpeza.tirar_soltos(s), *parte, origem, passo, vista)
+                   for s, parte, origem in zip(prontos, partes, origens)]
     return prontos
 
 
-def reduzir(img, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, passo=None, rosto_de=None):
+def reduzir(img, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, passo=None, vista=None):
     """Imagem grande em fundo claro -> sprite RGBA com `maior` px no lado maior.
 
     contorno: cor RGB do traço em volta do objeto, ou None para não desenhar.
     """
-    return reduzir_serie([img], maior, cores, contorno, peso_escuro, passo, rosto_de)[0]
+    return reduzir_serie([img], maior, cores, contorno, peso_escuro, passo, vista)[0]

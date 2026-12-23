@@ -114,11 +114,14 @@ def _tintas(rgb, o, passo, tom):
     escuro = olho[lab[:, 0] < tom["escuro"] + 0.03]
     vermelho = (np.abs(matiz) < CFG["iris_vermelha"]["matiz"]) & (np.hypot(lab[:, 1], lab[:, 2]) > CFG["iris_vermelha"]["croma"])
     # o vermelho que aparece no olho é sombra da pele ou cabelo ruivo na frente
-    quais = (lab[:, 0] > 0.2) & (lab[:, 0] < 0.6) & (np.abs(matiz - np.arctan2(lab_pele[2], lab_pele[1])) > 0.6) & ~vermelho
+    if not tom["sem_vermelho"]:
+        vermelho[:] = False
+    outro_tom = np.abs(matiz - np.arctan2(lab_pele[2], lab_pele[1])) > 0.6
+    quais = (lab[:, 0] > tom["iris"][0]) & (lab[:, 0] < tom["iris"][1]) & outro_tom & ~vermelho
     iris, croma = olho[quais], np.hypot(lab[quais, 1], lab[quais, 2])
     # a parte mais viva: a média puxaria para o preto da pupila
     iris = np.median(iris[croma >= np.quantile(croma, CFG["iris_viva"])] if len(iris) > 40 else escuro, 0)
-    return pele, np.percentile(escuro, 15, axis=0), np.clip(iris * CFG["brilho_da_iris"] + 12, 0, 255)
+    return pele, np.percentile(escuro, 15, axis=0), np.clip(iris * tom["brilho_da_iris"] + 12, 0, 255)
 
 
 def _boca(rgb, o, passo, pele, linha_do_sprite):
@@ -167,6 +170,13 @@ class _Grade:
             if self.pixels[j, i, 3] and np.abs(np.median(pedaco, 0) - pele).max() < CFG["perto_da_pele"]:
                 self.pixels[j, i, :3] = pele
 
+    def tirar_claros(self, quais, pele):
+        """Sobra do branco do olho em volta do que foi desenhado vira pele."""
+        luz = para_lab(pele[None])[0, 0] + CFG["sobra_do_branco"]
+        for j, i in quais:
+            if self.pixels[j, i, 3] and para_lab(self.pixels[j, i, :3][None])[0, 0] > luz:
+                self.pixels[j, i, :3] = pele
+
 
 def _de_frente(g, o, molde, cores, medida):
     linhas, pele = molde["linhas"], cores["pele"]
@@ -179,6 +189,7 @@ def _de_frente(g, o, molde, cores, medida):
         return
     g.limpar([(j, i) for j in range(topo, topo + alto) for i in range(esquerdo + largo, direito)]
              + [(topo + alto, i) for i in range(esquerdo - 1, direito + largo + 1)], pele)
+    g.tirar_claros([(j, i) for j in range(topo, topo + alto + 2) for a in (esquerdo, direito) for i in range(a - 1, a + largo + 1)], pele)
     for j, linha in enumerate(linhas):
         for i, letra in enumerate(linha):
             g.pixels[topo + j, [esquerdo + i, direito + largo - 1 - i], :3] = cores[letra]
@@ -209,6 +220,8 @@ def desenhar(sprite, rgb, m, origem, passo, vista="frente"):
 
     `origem`: (y, x) do desenho grande que caiu no pixel (1, 1) do sprite.
     """
+    if vista not in VISTAS:  # de costas não há rosto
+        return sprite
     achar, pintar = VISTAS[vista]
     altura = np.ptp(np.nonzero(m)[0])
     medida = altura / CFG["altura_de_medida"]  # os olhos são achados na mesma escala em qualquer tamanho de sprite
@@ -217,7 +230,8 @@ def desenhar(sprite, rgb, m, origem, passo, vista="frente"):
     if o is None:
         return sprite
     pele, traco, iris = _tintas(rgb, o, medida, tom)
-    cores = {"pele": pele, "T": traco, "I": iris, "B": CFG["branco"], "S": CFG["branco_na_sombra"]}
+    cores = {"pele": pele, "P": pele, "T": traco, "I": iris, "B": np.multiply(CFG["branco"], tom["tom_do_branco"]),
+             "S": np.multiply(CFG["branco_na_sombra"], tom["tom_do_branco"])}
     g = _Grade(sprite, rgb, origem, passo)
     pintar(g, o, _molde(altura / passo), cores, medida)
     return Image.fromarray(g.pixels)

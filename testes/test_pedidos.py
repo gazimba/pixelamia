@@ -81,3 +81,11 @@ def test_arma_comprida_aparece_inteira_em_todas_as_direcoes():
         assert "from its top to its bottom tip" in com and "bottom tip" not in sem
         assert ("side profile" in com) == (d == "esquerda")
     assert "wizard staff" not in com and "gem on top" in com
+
+
+def test_costas_combinam_com_a_frente():
+    def pedido(texto, d):
+        return personagens.pedido_de_desenho({"texto": texto, "corpo": "detalhado"}, d, "x", d == "baixo")
+    assert "two straps" in pedido("menino com mochila", "baixo") and "backpack is drawn" in pedido("menino com mochila", "cima")
+    assert "shoulders are free" in pedido("menino", "baixo") and "plain back" in pedido("menino", "cima")
+    assert "plain back" not in pedido("anjo de asas brancas", "cima") and "back is flat" not in pedido("menino com capa", "esquerda")
