@@ -148,12 +148,14 @@ def _retrato(olhos=True):
     return im
 
 
-def test_olhos_saem_limpos_e_iguais_dos_dois_lados():
-    s = np.asarray(reduzir(_retrato(), 64, com_rosto=True)).astype(int)
-    branco = [tuple(p) for p in np.argwhere((s[..., :3] == rosto.CFG["branco"]).all(-1) & (s[..., 3] > 0))]
-    assert len(branco) == 2 and branco[0][0] == branco[1][0]
-    (y, a), (_, b) = branco
-    assert (s[y - 1, a] == s[y - 1, b]).all() and s[y, a + 1].sum() < 500 and s[y, b - 1].sum() < 500
+@pytest.mark.parametrize("px, linhas", [(48, 1), (64, 1), (104, 2)])
+def test_olhos_saem_limpos_e_iguais_dos_dois_lados(px, linhas):
+    s = np.asarray(reduzir(_retrato(), px, com_rosto=True)).astype(int)
+    ys, xs = np.nonzero((s[..., :3] == rosto.CFG["branco"]).all(-1) & (s[..., 3] > 0))
+    assert len(ys) == 2 * linhas and len(set(ys)) == linhas
+    a, b = xs.min(), xs.max()
+    for y in set(ys):
+        assert (s[y, a:a + 3] == s[y, b - 2:b + 1][::-1]).all() and s[y, a + 1].sum() < 600
 
 
 def test_sem_olhos_o_desenho_fica_como_estava():

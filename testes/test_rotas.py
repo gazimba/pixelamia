@@ -107,7 +107,7 @@ def test_gera_em_varios_estilos_com_temas(api):
     assert api.post(b + "/gerar", json=pedido | {"temas": ["medieval", "atual", "mistico"]}).status_code == 400
 
 
-@pytest.mark.parametrize("corpo, retocado", [("aventura", False), ("adulto", False), ("cabecudo", True)])
+@pytest.mark.parametrize("corpo, retocado", [("aventura", False), ("adulto", False), ("detalhado", False), ("cabecudo", True)])
 def test_humanos_detalhados_nao_passam_pelo_retoque(api, monkeypatch, corpo, retocado):
     pedidos, gerar = [], geracao.motor.gerar
 

@@ -279,19 +279,19 @@ $('#pasta').onclick = tentar(async () =>
     return
   }
   montarEscolhas(geral)
+  $('#px').append(...cfg.tamanhos.map(t => el('option', { value: t.px, textContent: `${t.nome}, ${t.px} px` })))
   $('#corpos').append(
     ...cfg.corpos.map(c => {
       const b = el('button', { textContent: c.nome })
       b.onclick = () => {
         corpo = c.id
+        $('#px').value = c.px
         $('#corpos').childNodes.forEach(x => marcar(x, x === b))
       }
       return b
     }),
   )
   $('#corpos').firstChild.click()
-  $('#px').append(...cfg.tamanhos.map(t => el('option', { value: t.px, textContent: `${t.nome}, ${t.px} px` })))
-  $('#px').value = 64
   for (let n = 1; n <= geral.tentativas_max; n++) $('#quantas').append(el('option', { value: n, textContent: n }))
   $('#quantas').value = cfg.tentativas_padrao
   for (const d of desenhadas().filter(d => d.id !== 'baixo')) {

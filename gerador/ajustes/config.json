@@ -93,9 +93,15 @@
     "nota_minima": 1.2,
     "pesos": {"escuro": 1.6, "branco": 0.8, "embaixo": 0.4, "diferenca": 2.5},
     "perto_da_pele": 45,
-    "vao_minimo": 4,
+    "altura_de_medida": 62,
+    "moldes": [
+      {"ate": 52, "linhas": ["TT", "BI"], "boca": 1},
+      {"ate": 80, "linhas": ["TT", "BT", "SI"], "boca": 2},
+      {"ate": 999, "linhas": ["TTT", "BTI", "BII", "SII"], "boca": 3}
+    ],
     "branco": [250, 248, 244],
     "branco_na_sombra": [205, 208, 222],
+    "iris_viva": 0.6,
     "brilho_da_iris": 1.35,
     "boca": {"de": 3, "ate": 9, "risco": 45, "largura": 0.45, "tom": [0.78, 0.6, 0.6]}
   },
@@ -116,8 +122,9 @@
       "warm light from the upper left": "soft even light from above",
       "soft light from the upper left": "soft even light from above"
     },
+    "px_padrao": 64,
     "tamanhos": [
-      {"px": 32, "nome": "Pequeno"}, {"px": 48, "nome": "Médio"}, {"px": 64, "nome": "Grande"}, {"px": 96, "nome": "Enorme"}
+      {"px": 32, "nome": "Pequeno"}, {"px": 48, "nome": "Médio"}, {"px": 64, "nome": "Grande"}, {"px": 96, "nome": "Enorme"}, {"px": 104, "nome": "Detalhado"}
     ],
     "corpos": [
       {
@@ -130,6 +137,21 @@
         "tipo": "character",
         "modelo": "mannequin",
         "texto": "stylized RPG hero proportions about three heads tall, sturdy body, slightly large head, big readable face with large expressive eyes, big hands and boots, standing on two legs",
+        "vistas": {
+          "cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden"
+        }
+      },
+      {
+        "id": "detalhado",
+        "nome": "Detalhado",
+        "px": 104,
+        "boneco": "AVENTURA",
+        "mais_detalhe": true,
+        "retoque": false,
+        "rosto": true,
+        "tipo": "character",
+        "modelo": "mannequin",
+        "texto": "stylized RPG hero proportions about three heads tall, readable face with expressive eyes and colored irises, clothing built in layers with collar, belt, pouches, buckles, seams, patches and folds where they fit the outfit, sturdy boots, standing on two legs",
         "vistas": {
           "cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden"
         }

@@ -1,6 +1,6 @@
 """Olhos e boca de quem olha para a frente, desenhados de propósito no tamanho do sprite.
 
-No desenho grande o olho é bonito, mas só tem uns três pixels do sprite: a redução comum corta ele no meio. Aqui o programa
+No desenho grande o olho é bonito, mas só tem uns poucos pixels do sprite: a redução comum corta ele no meio. Aqui o programa
 acha o par de olhos no desenho grande e desenha cada um limpo, no lugar certo e com as cores dele.
 """
 from dataclasses import dataclass
@@ -82,8 +82,10 @@ def _tintas(rgb, o, passo):
     lab, lab_pele = para_lab(olho), para_lab(pele[None])[0]
     tom = np.arctan2(lab[:, 2], lab[:, 1]) - np.arctan2(lab_pele[2], lab_pele[1])
     escuro = olho[lab[:, 0] < CFG["escuro"] + 0.03]
-    iris = olho[(lab[:, 0] > 0.2) & (lab[:, 0] < 0.6) & (np.abs(tom) > 0.6)]
-    iris = np.median(iris if len(iris) > 40 else escuro, 0)
+    quais = (lab[:, 0] > 0.2) & (lab[:, 0] < 0.6) & (np.abs(tom) > 0.6)
+    iris, croma = olho[quais], np.hypot(lab[quais, 1], lab[quais, 2])
+    # a parte mais viva: a média puxaria para o preto da pupila
+    iris = np.median(iris[croma >= np.quantile(croma, CFG["iris_viva"])] if len(iris) > 40 else escuro, 0)
     return pele, np.percentile(escuro, 15, axis=0), np.clip(iris * CFG["brilho_da_iris"] + 12, 0, 255)
 
 
@@ -101,16 +103,27 @@ def _boca(rgb, o, passo, pele, celula):
     return None
 
 
+def _molde(altura):
+    """Desenho do olho para um personagem com `altura` pixels, de fora para dentro do rosto."""
+    return next(x for x in CFG["moldes"] if altura <= x["ate"])
+
+
 def desenhar(sprite, rgb, m, origem, passo):
     """O sprite com os olhos e a boca refeitos, ou o próprio sprite se não achar o par de olhos.
 
     `origem`: (y, x) do desenho grande que caiu no pixel (1, 1) do sprite.
     """
-    o = achar_olhos(rgb, m, passo)
+    altura = np.ptp(np.nonzero(m)[0])
+    medida = altura / CFG["altura_de_medida"]  # os olhos são achados na mesma escala em qualquer tamanho de sprite
+    o = achar_olhos(rgb, m, medida)
     if o is None:
         return sprite
     a = np.asarray(sprite).copy()
-    pele, traco, iris = _tintas(rgb, o, passo)
+    pele, traco, iris = _tintas(rgb, o, medida)
+    tintas = {"T": traco, "I": iris, "B": CFG["branco"], "S": CFG["branco_na_sombra"]}
+    molde = _molde(altura / passo)
+    linhas, largo = molde["linhas"], len(molde["linhas"][0])
+    alto = len(linhas)
 
     def pedaco(j, i):
         y, x = origem[0] + (j - 1) * passo, origem[1] + (i - 1) * passo
@@ -118,23 +131,22 @@ def desenhar(sprite, rgb, m, origem, passo):
 
     centro_y = (o.y + o.altura / 2 - origem[0]) / passo + 1
     centros = [(x + o.largura / 2 - origem[1]) / passo + 1 for x in (o.esquerdo, o.direito)]
-    vao = max(CFG["vao_minimo"], round(centros[1] - centros[0]))
-    topo, esquerdo = round(centro_y - 1.5), round((sum(centros) - vao) / 2 - 1)
+    vao = max(largo + 1, round(centros[1] - centros[0]))
+    topo, esquerdo = round(centro_y - alto / 2), round((sum(centros) - vao - largo) / 2)
     direito = esquerdo + vao
-    if topo < 1 or esquerdo < 1 or direito + 2 >= a.shape[1]:
+    if topo < 1 or esquerdo < 1 or direito + largo >= a.shape[1]:
         return sprite
     # o que era pele no desenho e a redução deixou escuro ou branco volta a ser pele
-    limpar = [(j, i) for j in range(topo, topo + 3) for i in range(esquerdo + 2, direito)]
-    limpar += [(topo + 3, i) for i in range(esquerdo - 1, direito + 3)]
+    limpar = [(j, i) for j in range(topo, topo + alto) for i in range(esquerdo + largo, direito)]
+    limpar += [(topo + alto, i) for i in range(esquerdo - 1, direito + largo + 1)]
     for j, i in limpar:
         if a[j, i, 3] and np.abs(np.median(pedaco(j, i), 0) - pele).max() < CFG["perto_da_pele"]:
             a[j, i, :3] = pele
-    for fora, dentro in ((esquerdo, esquerdo + 1), (direito + 1, direito)):
-        a[topo, [fora, dentro], :3] = traco
-        a[topo + 1, fora, :3], a[topo + 1, dentro, :3] = CFG["branco"], traco
-        a[topo + 2, fora, :3], a[topo + 2, dentro, :3] = CFG["branco_na_sombra"], iris
-    boca = _boca(rgb, o, passo, pele, lambda y: (y - origem[0]) / passo + 1)
-    if boca is not None and boca > topo + 3:
-        x = round(sum(centros) / 2) - 1
-        a[boca, x:x + 2, :3] = pele * CFG["boca"]["tom"]
+    for j, linha in enumerate(linhas):
+        for i, letra in enumerate(linha):
+            a[topo + j, [esquerdo + i, direito + largo - 1 - i], :3] = tintas[letra]
+    boca = _boca(rgb, o, medida, pele, lambda y: (y - origem[0]) / passo + 1)
+    if boca is not None and boca > topo + alto:
+        x = round((sum(centros) - molde["boca"]) / 2)
+        a[boca, x:x + molde["boca"], :3] = pele * CFG["boca"]["tom"]
     return Image.fromarray(a)
