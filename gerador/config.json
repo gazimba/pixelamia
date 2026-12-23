@@ -60,15 +60,18 @@
       {"px": 32, "nome": "Pequeno"}, {"px": 48, "nome": "Médio"}, {"px": 64, "nome": "Grande"}, {"px": 96, "nome": "Enorme"}
     ],
     "corpos": [
-      {"id": "cabecudo", "nome": "Pessoa cabeçuda", "boneco": "BIPEDE", "tipo": "character", "modelo": "mannequin", "texto": "cute chibi proportions with a big head, standing on two legs"},
       {
         "id": "aventura",
         "nome": "Pessoa de aventura",
         "boneco": "AVENTURA",
         "tipo": "character",
         "modelo": "mannequin",
-        "texto": "stylized RPG hero proportions about three heads tall, sturdy body, slightly large head, big readable hands and boots, standing on two legs"
+        "texto": "stylized RPG hero proportions about three heads tall, sturdy body, slightly large head, big readable hands and boots, standing on two legs",
+        "vistas": {
+          "cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels; whatever is worn on the back, like a cape or a backpack, hangs in front of the body and covers it; no face, no chest, no buttons, no belt buckle, toes hidden"
+        }
       },
+      {"id": "cabecudo", "nome": "Pessoa cabeçuda", "boneco": "BIPEDE", "tipo": "character", "modelo": "mannequin", "texto": "cute chibi proportions with a big head, standing on two legs"},
       {"id": "adulto", "nome": "Pessoa adulta", "boneco": "ADULTO", "tipo": "character", "modelo": "mannequin", "texto": "adult proportions, standing on two legs"},
       {"id": "quatro-patas", "nome": "Quatro patas", "boneco": "QUADRUPEDE", "escala": 0.82, "giro": {
           "baixo": -30,
