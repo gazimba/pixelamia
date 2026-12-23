@@ -100,7 +100,7 @@
       {"id": "baixo", "nome": "Frente", "desenho": "front view, facing the viewer", "filme": "seen from the front, facing the viewer"},
       {"id": "esquerda", "nome": "Esquerda", "desenho": "side view, facing left", "filme": "seen from the side, facing left"},
       {"id": "direita", "nome": "Direita", "espelho": "esquerda"},
-      {"id": "cima", "nome": "Costas", "desenho": "back view, seen from behind, face not visible", "filme": "seen from behind, facing away from the viewer"}
+      {"id": "cima", "nome": "Costas", "desenho": "back view, seen from behind, face not visible", "filme": "seen from behind in every frame, only the back of the head is visible, never turning around, never showing the face"}
     ],
     "pedidos": {
       "primeiro": "Turn this gray {modelo} into {texto}, {corpo}. Keep the same pose, position, size and facing direction as the {modelo}. {vista}. {estilo}",
