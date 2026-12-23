@@ -35,8 +35,12 @@ def _retocar(sprite, pedido, cores):
     """Segundo passo: o modelo melhora o sprite já pequeno. É o que faz olhos e detalhes ficarem nítidos."""
     if not RETOQUE["ligado"] or cores < RETOQUE["cores_minimas"]:
         return sprite
-    dado = motor.gerar(RETOQUE[pedido], _semente(), [motor.enviar(grade.ampliar(sprite), "pixelamia-retoque.png")])
-    return grade.ler(Image.open(io.BytesIO(dado)), sprite)
+    grande = motor.enviar(grade.ampliar(sprite), "pixelamia-retoque.png")
+    for _ in range(RETOQUE["tentativas"]):
+        novo = grade.ler(Image.open(io.BytesIO(motor.gerar(RETOQUE[pedido], _semente(), [grande]))), sprite)
+        if novo is not sprite:
+            return novo
+    return sprite
 
 
 # ---------- objetos ----------
@@ -84,6 +88,12 @@ def pedir_mudanca(proj, ident, texto, quantas):
 
 
 # ---------- personagens ----------
+def _vestir(pequeno):
+    """Redesenha a frente com dobras, bolsos e costuras do tamanho certo para o sprite. As outras direções copiam deste desenho."""
+    grande = motor.enviar(grade.ampliar(pequeno), "pixelamia-roupa.png")
+    return motor.gerar(personagens.CFG["pedidos"]["mais_detalhe"], _semente(), [grande])
+
+
 def _desenhar(proj, ficha, direcao, base):
     """Desenho grande e sprite de uma direção, sobre o boneco cinza que fixa a pose. `base` é a imagem que mostra quem é o personagem."""
     projeto = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
@@ -92,6 +102,10 @@ def _desenhar(proj, ficha, direcao, base):
     enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(referencias)]
     dado = motor.gerar(personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None), _semente(), enviadas)
     pequeno = personagens.pequeno(proj, ficha, dado)
+    if direcao == personagens.FRENTE and personagens.CORPOS[ficha["corpo"]].get("mais_detalhe"):
+        dado = _vestir(pequeno)
+        ficha.pop("passo")  # o desenho é outro: a escala sai dele
+        pequeno = personagens.pequeno(proj, ficha, dado)
     return dado, _retocar(pequeno, "de_costas" if direcao == "cima" else "personagem", projeto["cores"])
 
 

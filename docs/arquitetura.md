@@ -45,7 +45,7 @@ flowchart LR
 5. O **motor** devolve um desenho grande ou um vídeo.
 6. **`modelos/objetos.py`** ou **`modelos/personagens.py`** guarda o original e a ficha.
 
-Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho pedido, amplia sem borrar, o modelo melhora e cada pixel é lido de volta no lugar exato. Se o resultado sair da grade ou mudar a silhueta, vale o anterior.
+Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho pedido, amplia sem borrar, o modelo melhora e cada pixel é lido de volta no lugar exato. Se o resultado sair da grade, mudar a silhueta ou escurecer, ele tenta de novo e, por fim, fica com o anterior. Nos corpos marcados com `mais_detalhe`, a frente é antes redesenhada com dobras, bolsos e costuras, e as outras direções copiam dela.
 
 ## Onde mexer
 

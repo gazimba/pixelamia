@@ -26,6 +26,46 @@ def espalhar(sementes, livre):
         r = g
 
 
+def _encostado(fundo, traco, alcance):
+    """O que fica até `alcance` px do fundo sem atravessar o traço escuro: do outro lado dele já é o personagem."""
+    vizinhos = np.asarray(Image.fromarray(fundo.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(alcance * 2 + 1))) > 0
+    return espalhar(fundo, vizinhos & ~traco)
+
+
+def _manchas(livre):
+    """Dá um número a cada mancha separada de `livre` (0 fora delas)."""
+    r = np.where(livre, np.arange(1, livre.size + 1).reshape(livre.shape), 0)
+
+    def por_linha(r, livre):
+        # a coluna falsa separa o fim de uma linha do começo da outra
+        solto = np.pad(livre, ((0, 0), (0, 1))).ravel()
+        inicios = np.r_[0, np.flatnonzero(np.diff(solto)) + 1]
+        maior = np.maximum.reduceat(np.pad(r, ((0, 0), (0, 1))).ravel(), inicios)
+        return np.repeat(maior, np.diff(np.r_[inicios, solto.size])).reshape(livre.shape[0], -1)[:, :-1]
+
+    while True:
+        g = por_linha(por_linha(r, livre).T, livre.T).T
+        if (g == r).all():
+            return r
+        r = g
+
+
+def _vaos(dist, tol, traco, fundo):
+    """Buracos com a cor do fundo (alça, espaço entre cabos). Só vale o que é todo cercado de traço: branco ao lado de outra cor
+    é parte do desenho, como uma bota clara ou um brilho."""
+    livre = (dist < tol) & ~fundo
+    manchas, vaos = _manchas(livre), np.zeros_like(fundo)
+    quais, tamanhos = np.unique(manchas[livre & (dist < 14)], return_counts=True)
+    for n in quais[tamanhos > 300]:
+        ys, xs = np.nonzero(manchas == n)
+        perto = np.s_[max(0, ys.min() - 5):ys.max() + 6, max(0, xs.min() - 5):xs.max() + 6]
+        c = manchas[perto] == n
+        volta = (np.asarray(Image.fromarray(c.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(9))) > 0) & ~c
+        if traco[perto][volta].mean() > tintas.CFG["vao_cercado"]:
+            vaos[perto] |= c
+    return vaos
+
+
 def recortar(img, tol=42):
     """Fundo claro e liso ligado à borda vira transparente, sem comer cor clara de dentro."""
     a = np.asarray(img.convert("RGB")).astype(int)
@@ -34,31 +74,18 @@ def recortar(img, tol=42):
     s = np.zeros(dist.shape, bool)
     s[0] = s[-1] = s[:, 0] = s[:, -1] = True
     fundo = espalhar(s, dist < tol)
-    # vãos fechados (entre cabos, por exemplo) com exatamente a cor do fundo também saem
-    resto = (dist < 14) & ~fundo
-    miolo = np.asarray(Image.fromarray(resto.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(7))) > 0  # ignora pontinhos
-    while miolo.any():
-        s = np.zeros(dist.shape, bool)
-        s[np.unravel_index(miolo.argmax(), miolo.shape)] = True
-        c = espalhar(s, resto)
-        miolo &= ~c
-        if c.sum() > 300:
-            c = espalhar(c, (dist < tol) & ~fundo)
-            # só é vão se em volta houver traço escuro; em volta de luz é brilho, e fica
-            g = (np.asarray(Image.fromarray(c.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(21))) > 0) & ~c
-            if np.median(a[g] @ [0.299, 0.587, 0.114]) < 110:
-                fundo |= c
     # sombra no chão: cinza claro e neutro encostado no fundo, sem traço escuro no meio
     sombra = (np.ptp(a, axis=-1) < 9) & (a.min(-1) > 200) & ~fundo
-    perto = np.asarray(Image.fromarray(fundo.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(5))) > 0
-    s = espalhar(perto & sombra, sombra)
+    traco = a @ [0.299, 0.587, 0.114] < tintas.CFG["traco_escuro"]
+    s = espalhar(_encostado(fundo, traco, 2) & sombra, sombra)
     if s.sum() > 300:
         fundo |= s
-    fundo |= _sombra_do_chao(a, fundo)
-    return a.astype(np.uint8), ~fundo
+    fundo |= _sombra_do_chao(a, fundo, traco)
+    fundo = espalhar(fundo, fundo | (dist < tol))  # sem a sombra, o vão entre as pernas se liga ao resto
+    return a.astype(np.uint8), ~(fundo | _vaos(dist, tol, traco, fundo))
 
 
-def _sombra_do_chao(a, fundo):
+def _sombra_do_chao(a, fundo, traco):
     """Mancha clara e desbotada nos pés, encostada no fundo sem traço escuro no meio."""
     linhas = np.nonzero((~fundo).sum(1) > 3)[0]
     if not len(linhas):
@@ -69,7 +96,7 @@ def _sombra_do_chao(a, fundo):
     onde = pes & ~fundo
     lab[onde] = tintas.para_lab(a[onde])
     clara = onde & (lab[..., 0] > tintas.CFG["sombra_clara"]) & (np.hypot(lab[..., 1], lab[..., 2]) < tintas.CFG["sombra_desbotada"])
-    perto = np.asarray(Image.fromarray(fundo.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(9))) > 0
+    perto = _encostado(fundo, traco, 4)
 
     def filtro(x, f):
         return np.asarray(Image.fromarray(x.astype(np.uint8) * 255).filter(f)) > 0
@@ -79,8 +106,7 @@ def _sombra_do_chao(a, fundo):
     if s.sum() < 300:
         return np.zeros_like(fundo)
     # leva junto a beirada borrada da mancha, sem entrar no traço
-    larga = np.asarray(Image.fromarray(s.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(7))) > 0
-    return s | (larga & onde & (lab[..., 0] > tintas.CFG["sombra_clara"] - 0.12))
+    return s | (_encostado(s, traco, 3) & onde & (lab[..., 0] > tintas.CFG["sombra_clara"] - 0.12))
 
 
 def _encaixe(rgb, m, caixa, passo):

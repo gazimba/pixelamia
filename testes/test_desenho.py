@@ -6,7 +6,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from gerador.imagem import animar, cores, grade
-from gerador.imagem.reduzir import reduzir, reduzir_serie
+from gerador.imagem.reduzir import recortar, reduzir, reduzir_serie
 
 
 def test_reduzir_tamanho_fundo_e_contorno():
@@ -94,3 +94,18 @@ def test_retoque_le_cada_pixel_no_lugar_e_recusa_outra_silhueta():
     assert (antes[..., 3] == depois[..., 3]).mean() > 0.99
     assert np.abs(antes.astype(int) - depois).max(-1).mean() < 1
     assert grade.ler(motor_falso.andando(3, 1024), s) is s
+
+
+def test_retoque_que_escurece_e_recusado():
+    s = reduzir(motor_falso.desenho(1), 64)
+    assert grade.ler(grade.ampliar(s).point(lambda v: v if v > 238 else v // 3), s) is s
+
+
+def test_bota_branca_nao_some_e_vao_da_alca_some():
+    im = Image.new("RGB", (1024, 1024), "white")
+    d = ImageDraw.Draw(im)
+    d.ellipse((300, 100, 700, 500), outline="black", width=24)  # alça: branco todo cercado de traço
+    d.rectangle((300, 400, 700, 900), fill=(230, 160, 90), outline="black", width=24)
+    d.rectangle((324, 700, 500, 876), fill="white")  # bota: branco encostado em outra cor
+    _, m = recortar(im)
+    assert m[800, 400] and not m[250, 500]
