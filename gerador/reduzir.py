@@ -50,7 +50,50 @@ def recortar(img, tol=42):
     s = _espalhar(perto & sombra, sombra)
     if s.sum() > 300:
         fundo |= s
+    fundo |= _sombra_do_chao(a, fundo)
     return a.astype(np.uint8), ~fundo
+
+
+def _sombra_do_chao(a, fundo):
+    """Mancha clara e desbotada nos pés, encostada no fundo sem traço escuro no meio."""
+    linhas = np.nonzero((~fundo).sum(1) > 3)[0]
+    if not len(linhas):
+        return np.zeros_like(fundo)
+    pes = np.zeros_like(fundo)
+    pes[int(linhas[-1] - (linhas[-1] - linhas[0]) * tintas.CFG["sombra_altura"]):] = True
+    lab = np.zeros(a.shape)
+    onde = pes & ~fundo
+    lab[onde] = tintas.para_lab(a[onde])
+    clara = onde & (lab[..., 0] > tintas.CFG["sombra_clara"]) & (np.hypot(lab[..., 1], lab[..., 2]) < tintas.CFG["sombra_desbotada"])
+    perto = np.asarray(Image.fromarray(fundo.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(9))) > 0
+    filtro = lambda x, f: np.asarray(Image.fromarray(x.astype(np.uint8) * 255).filter(f)) > 0
+    # fina a mancha antes de espalhar, para não vazar para a roupa por uma falha do traço
+    s = _espalhar(perto & clara, filtro(clara, ImageFilter.MinFilter(7)) | (perto & clara))
+    if s.sum() < 300:
+        return np.zeros_like(fundo)
+    # leva junto a beirada borrada da mancha, sem entrar no traço
+    larga = np.asarray(Image.fromarray(s.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(7))) > 0
+    return s | (larga & onde & (lab[..., 0] > tintas.CFG["sombra_clara"] - 0.12))
+
+
+def _encaixe(rgb, m, caixa, passo):
+    """Quanto deslocar a grade para as células misturarem menos cores: traço fino e olho saem nítidos."""
+    rgb, m, passo = rgb[::2, ::2], m[::2, ::2], passo / 2  # metade dos pontos basta para medir
+    y0, y1, x0, x1 = (c / 2 for c in caixa)
+    lab = np.zeros(rgb.shape)
+    lab[m] = tintas.para_lab(rgb[m])
+    v = np.concatenate([lab, (lab ** 2).sum(-1, keepdims=True), m[..., None]], -1) * m[..., None]
+    n, melhor = tintas.CFG["encaixes"], (np.inf, 0, 0)
+    for dy in range(n):
+        for dx in range(n):
+            oy, ox = (dy / n - 0.5) * passo, (dx / n - 0.5) * passo
+            ys, xs = [np.unique(np.clip(np.arange(i0 + o - passo, i1 + 2 * passo, passo).astype(int), 0, t - 1))
+                      for i0, i1, o, t in ((y0, y1, oy, m.shape[0]), (x0, x1, ox, m.shape[1]))]
+            s = np.add.reduceat(np.add.reduceat(v, ys, 0), xs, 1)
+            q = np.maximum(s[..., 4], 1)
+            erro = (s[..., 3] - (s[..., :3] ** 2).sum(-1) / q).sum()
+            melhor = min(melhor, (erro, oy, ox))
+    return melhor[1] * 2, melhor[2] * 2
 
 
 def _celulas(rgb, m, caixa, passo, pal, cores_de, peso_escuro):
@@ -105,7 +148,11 @@ def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escur
     da_borda = max(1, cores // 5) if contorno is not None else 0
     tons = tintas.paleta(np.concatenate([rgb[p] for rgb, p in partes]), cores - da_borda)
     pal = tintas.para_rgb(tons if contorno is None else tintas.abrir_escuros(tons, contorno))
-    sprites = [_celulas(rgb, p, caixa, passo, pal, lambda px: tintas.mais_perto(px, tons), peso_escuro) for rgb, p in partes]
+    sprites = []
+    for rgb, p in partes:
+        dy, dx = _encaixe(rgb, p, caixa, passo)
+        movida = caixa[0] + dy, caixa[1] + dy, caixa[2] + dx, caixa[3] + dx
+        sprites.append(_celulas(rgb, p, movida, passo, pal, lambda px: tintas.mais_perto(px, tons), peso_escuro))
     if contorno is not None:
         tintas.contornar(sprites, contorno, da_borda)
     return [Image.fromarray(s) for s in sprites]

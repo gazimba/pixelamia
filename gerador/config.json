@@ -46,14 +46,18 @@
     "escuros_ate": 0.42,
     "tinta_nos_escuros": 0.8,
     "luz_clara": 0.6,
-    "luz_viva": 0.13
+    "luz_viva": 0.13,
+    "sombra_altura": 0.18,
+    "sombra_clara": 0.55,
+    "sombra_desbotada": 0.1,
+    "encaixes": 5
   },
   "personagens": {
     "tentativas_padrao": 3,
-    "peso_do_traco": 0.6,
+    "peso_do_traco": 0.42,
     "trocas_no_estilo": {
       "game prop": "game character sprite",
-      "flat shading": "rich shading with three or four tones per material, shadows shifted to cooler hues",
+      "flat shading": "rich shading with three or four tones per material, darker tones shifted to cooler hues",
       "warm light from the upper left": "soft even light from above"
     },
     "tamanhos": [

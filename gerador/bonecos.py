@@ -13,7 +13,7 @@ DIRECOES = {"baixo": 0, "direita": 90, "cima": 180, "esquerda": 270}
 BIPEDE = dict(tipo="bipede", perna=0.36, quadril=0.075, passo=0.17, levanta=0.10, tronco=0.25, ombro=0.135, braco=0.30,
               cabeca=0.17, grossura=0.062, balanco=0.02)
 ADULTO = BIPEDE | dict(perna=0.45, quadril=0.07, passo=0.19, tronco=0.29, ombro=0.125, braco=0.38, cabeca=0.105, grossura=0.05)
-AVENTURA = BIPEDE | dict(perna=0.38, quadril=0.085, tronco=0.27, ombro=0.155, braco=0.33, cabeca=0.145, grossura=0.066)
+AVENTURA = BIPEDE | dict(perna=0.38, quadril=0.085, tronco=0.27, ombro=0.155, braco=0.33, cabeca=0.165, grossura=0.066)
 QUADRUPEDE = dict(tipo="quadrupede", perna=0.29, quadril=0.14, passo=0.15, levanta=0.09, tronco=0.40, cabeca=0.22,
                   grossura=0.062, balanco=0.015, focinho=0.13, focinho_desce=0.3, orelha=0.20, cauda=0.44, cauda_lado=0.0)
 
