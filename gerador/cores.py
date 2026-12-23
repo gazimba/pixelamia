@@ -2,14 +2,17 @@
 
 As contas são feitas em OKLab, um espaço em que distância igual parece diferença igual para o olho.
 """
-import json
-from pathlib import Path
-
 import numpy as np
 
-CFG = json.loads((Path(__file__).resolve().parent / "config.json").read_text(encoding="utf-8"))["cores"]
-_A = np.array([[.4122214708, .5363325363, .0514459929], [.2119034982, .6806995451, .1073969566], [.0883024619, .2817188376, .6299787005]])
-_B = np.array([[.2104542553, .7936177850, -.0040720468], [1.9779984951, -2.4285922050, .4505937099], [.0259040371, .7827717662, -.8086757660]])
+from .configuracao import CONFIG
+
+CFG = CONFIG["cores"]
+_A = np.array([[.4122214708, .5363325363, .0514459929],
+               [.2119034982, .6806995451, .1073969566],
+               [.0883024619, .2817188376, .6299787005]])
+_B = np.array([[.2104542553, .7936177850, -.0040720468],
+               [1.9779984951, -2.4285922050, .4505937099],
+               [.0259040371, .7827717662, -.8086757660]])
 _AI, _BI = np.linalg.inv(_A), np.linalg.inv(_B)
 
 

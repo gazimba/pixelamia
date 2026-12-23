@@ -1,0 +1,77 @@
+"""Do desenho grande ao pixel art: redução, paleta e luz."""
+
+import motor_falso
+import numpy as np
+import pytest
+from PIL import Image, ImageDraw
+
+from gerador import animar
+from gerador.reduzir import reduzir, reduzir_serie
+
+
+def test_reduzir_tamanho_fundo_e_contorno():
+    im = reduzir(motor_falso.desenho(1), 64, 16, (10, 20, 30))
+    a = np.asarray(im)
+    assert max(im.size) == 64
+    assert a[0, 0, 3] == 0 and set(np.unique(a[..., 3])) == {0, 255}
+    # a borda puxa de leve para a cor de dentro
+    assert ((np.abs(a[..., :3].astype(int) - (10, 20, 30)).max(-1) < 25) & (a[..., 3] > 0)).any()
+    assert len(np.unique(a[a[..., 3] > 0][:, :3], axis=0)) <= 17
+
+
+def test_reduzir_tira_sombra_e_recusa_vazio():
+    im = motor_falso.desenho(1)
+    com = im.copy()
+    com.paste((224, 224, 225), (640, 900, 900, 960))
+    assert abs(reduzir(com, 64).width - reduzir(im, 64).width) <= 1
+    with pytest.raises(ValueError):
+        reduzir(Image.new("RGB", (256, 256), "white"))
+
+
+def test_serie_mantem_tamanho_e_paleta():
+    qs = reduzir_serie([motor_falso.desenho(n) for n in (1, 2, 3)], 48, 16)
+    assert len({q.size for q in qs}) == 1
+    cores = {tuple(c) for q in qs for c in np.asarray(q).reshape(-1, 4) if c[3]}
+    assert len(cores) <= 17
+
+
+@pytest.mark.parametrize("px", [16, 24, 32, 48, 64, 80])
+def test_tamanho_exato(px):
+    for n in range(4):
+        assert max(reduzir(motor_falso.desenho(n), px).size) == px
+        assert max(reduzir(motor_falso.desenho(n).rotate(90), px).size) == px
+
+
+@pytest.mark.parametrize("efeito", ["pulsar", "tremular", "correr", "holograma"])
+def test_animar_so_mexe_na_luz(efeito):
+    im = reduzir(motor_falso.desenho(1), 64)
+    m = animar.achar_luz(im)
+    assert m.any() and m.mean() < 0.4
+    qs = animar.animar(im, efeito, m, 8, 0.8, 4, 6)
+    assert len(qs) == 8 and all(q.size == (im.width + 12, im.height + 12) for q in qs)
+    base = np.asarray(im)
+    for q in qs:
+        miolo = np.asarray(q)[6:-6, 6:-6]
+        fixo = ~m & (base[..., 3] > 0)
+        assert (miolo[fixo] == base[fixo]).all()
+    assert len({q.tobytes() for q in qs}) > 1
+
+
+def test_animar_por_cor_clicada_e_sem_area():
+    im = reduzir(motor_falso.desenho(1), 64)
+    meio = (im.width // 2, im.height // 2)
+    m = animar.achar_cores(im, [meio])
+    assert m[meio[1], meio[0]]
+    with pytest.raises(ValueError):
+        animar.animar(im, "pulsar", np.zeros_like(m))
+
+
+def test_borda_do_fogo_fica_vermelha_e_a_do_corpo_escura():
+    im = Image.new("RGB", (400, 400), "white")
+    ImageDraw.Draw(im).rectangle((60, 60, 199, 340), fill=(70, 70, 80))
+    ImageDraw.Draw(im).rectangle((200, 60, 340, 340), fill=(255, 160, 30))
+    a = np.asarray(reduzir(im, 32, 32, (46, 34, 47))).astype(int)
+    y, x = np.nonzero(a[..., 3])
+    m = (y.min() + y.max()) // 2
+    corpo, fogo = a[m, x.min(), :3], a[m, x.max(), :3]
+    assert corpo.max() < 70 and fogo[0] > 120 and fogo[0] > fogo[1] * 2

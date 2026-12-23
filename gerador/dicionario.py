@@ -1,10 +1,8 @@
 """Troca por inglês as palavras que o modelo entende errado em português. A lista fica em dicionario.json."""
-import json
 import re
 import unicodedata
-from pathlib import Path
 
-_PALAVRAS = json.loads((Path(__file__).resolve().parent / "dicionario.json").read_text(encoding="utf-8"))
+from .configuracao import PALAVRAS
 
 
 def _sem_acento(t):
@@ -12,7 +10,7 @@ def _sem_acento(t):
     return "".join(unicodedata.normalize("NFD", c)[0] for c in t).lower()
 
 
-_TERMOS = {_sem_acento(k): v for k, v in _PALAVRAS.items()}
+_TERMOS = {_sem_acento(k): v for k, v in PALAVRAS.items()}
 _BUSCA = re.compile(r"\b(" + "|".join(sorted(map(re.escape, _TERMOS), key=len, reverse=True)) + r")\b")
 
 

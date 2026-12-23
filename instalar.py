@@ -23,9 +23,12 @@ VERSAO_MOTOR = "v0.33.0"
 TORCH = "https://download.pytorch.org/whl/cu130"
 HF = "https://huggingface.co"
 MODELOS = [
-    ("diffusion_models/flux-2-klein-4b-fp8.safetensors", f"{HF}/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/main/flux-2-klein-4b-fp8.safetensors"),
-    ("text_encoders/qwen_3_4b.safetensors", f"{HF}/Comfy-Org/flux2-klein-4B/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors"),
-    ("vae/flux2-vae.safetensors", f"{HF}/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors"),
+    ("diffusion_models/flux-2-klein-4b-fp8.safetensors",
+     f"{HF}/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/main/flux-2-klein-4b-fp8.safetensors"),
+    ("text_encoders/qwen_3_4b.safetensors",
+     f"{HF}/Comfy-Org/flux2-klein-4B/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors"),
+    ("vae/flux2-vae.safetensors",
+     f"{HF}/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors"),
 ]
 ESPACO_GB = 25
 WAN1, WAN2 = (f"{HF}/Comfy-Org/{r}/resolve/main/split_files/" for r in ("Wan_2.1_ComfyUI_repackaged", "Wan_2.2_ComfyUI_Repackaged"))

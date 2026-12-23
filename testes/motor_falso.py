@@ -62,7 +62,8 @@ async def pedir(req: Request):
 def historia(ident: str):
     if time.time() - pedidos[ident][1] < pausa:
         return {}
-    return {ident: {"outputs": {"saida": {"images": [{"filename": f"{ident}-{n}"} for n in range(49 if "cena" in pedidos[ident][0] else 1)]}}}}
+    quantas = 49 if "cena" in pedidos[ident][0] else 1
+    return {ident: {"outputs": {"saida": {"images": [{"filename": f"{ident}-{n}"} for n in range(quantas)]}}}}
 
 
 @app.post("/free")

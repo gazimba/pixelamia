@@ -43,7 +43,8 @@ def pose(m, fase, parado=False):
     passo, levanta = (0, 0) if parado else (m["passo"], m["levanta"])
     g, ossos = m["grossura"], []
     sobe = 0 if parado else -m["balanco"] * math.cos(4 * math.pi * fase)
-    osso = lambda a, b, ra, rb=None, tom=0.7: ossos.append((np.array(a, float), np.array(b, float), ra, ra if rb is None else rb, tom))
+    def osso(a, b, ra, rb=None, tom=0.7):
+        ossos.append((np.array(a, float), np.array(b, float), ra, ra if rb is None else rb, tom))
 
     def perna(x, y, z, f, dobra, tom):
         dy, dz = _pe(f, passo, levanta)
@@ -76,9 +77,11 @@ def pose(m, fase, parado=False):
         cy, cz = t + c * 0.75, z + 0.10 + c * 0.95 + sobe
         osso((0, t, z + 0.08), (0, cy, cz), g * 1.8, g * 1.9, 0.74)
         osso((0, cy - 0.02, cz), (0, cy + 0.02, cz), c, c, 0.84)
-        osso((0, cy + c * 0.7, cz - c * 0.3), (0, cy + c * 0.7 + m["focinho"], cz - c * (0.3 + m["focinho_desce"])), c * 0.42, c * 0.26, 0.92)
+        fy, fz = cy + c * 0.7, cz - c * 0.3
+        osso((0, fy, fz), (0, fy + m["focinho"], fz - c * m["focinho_desce"]), c * 0.42, c * 0.26, 0.92)
+        base = cz + c * 0.6
         for lado in (-1, 1):
-            osso((lado * c * 0.62, cy - 0.02, cz + c * 0.6), (lado * c * 0.88, cy - 0.03, cz + c * 0.6 + m["orelha"]), c * 0.34, c * 0.06, 0.8)
+            osso((lado * c * 0.62, cy - 0.02, base), (lado * c * 0.88, cy - 0.03, base + m["orelha"]), c * 0.34, c * 0.06, 0.8)
         vai = 0 if parado else 0.05 * math.sin(2 * math.pi * fase)
         lado = m["cauda_lado"]
         meio = (vai + lado * 0.6, -t - m["cauda"] * 0.45, z + 0.16)
@@ -127,7 +130,8 @@ def desenhar(ossos, direcao, giro=0, inclinacao=24, lado=1024, altura_px=720, ch
     if m.any():
         lo, hi = prof[m].min(), prof[m].max()
         mapa[m] = 60 + 195 * (prof[m] - lo) / max(hi - lo, 1)
-    img = lambda x: Image.fromarray(np.clip(x, 0, 255).astype(np.uint8)).convert("RGB")
+    def img(x):
+        return Image.fromarray(np.clip(x, 0, 255).astype(np.uint8)).convert("RGB")
     return img(cor), img(mapa)
 
 

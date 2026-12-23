@@ -35,7 +35,10 @@ def achar_cores(img, pontos, tolerancia=48):
 def _crescer(m, n=1):
     for _ in range(n):
         e = m.copy()
-        e[1:] |= m[:-1]; e[:-1] |= m[1:]; e[:, 1:] |= m[:, :-1]; e[:, :-1] |= m[:, 1:]
+        e[1:] |= m[:-1]
+        e[:-1] |= m[1:]
+        e[:, 1:] |= m[:, :-1]
+        e[:, :-1] |= m[:, 1:]
         m = e
     return m
 

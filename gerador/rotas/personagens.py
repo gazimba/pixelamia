@@ -1,0 +1,57 @@
+"""Personagens: criar, desenhar as direções, animar e salvar."""
+from fastapi import APIRouter
+from fastapi.responses import FileResponse
+
+from .. import geracao, personagens
+from .formatos import Direcoes, Movimento, Nome, NovoPersonagem
+
+rotas = APIRouter()
+RAIZ = "/api/p/{proj}/personagens"
+
+
+@rotas.get("/api/personagens")
+def opcoes():
+    c = personagens.CFG
+    return {"tentativas_padrao": c["tentativas_padrao"], "tamanhos": c["tamanhos"], "movimentos": c["movimentos"],
+            "corpos": [{"id": x["id"], "nome": x["nome"]} for x in c["corpos"]],
+            "direcoes": [{"id": x["id"], "nome": x["nome"], "espelho": x.get("espelho")} for x in c["direcoes"]],
+            "video_pronto": geracao.video_pronto()}
+
+
+@rotas.get(RAIZ)
+def listar(proj: str):
+    return personagens.listar(proj)
+
+
+@rotas.post(RAIZ)
+def criar(proj: str, p: NovoPersonagem):
+    geracao.pedir_personagem(proj, p.texto, p.corpo, p.px, p.quantas, p.temas, p.estilos, p.imagem)
+    return {"ok": True}
+
+
+@rotas.get(RAIZ + "/{ident}/{arquivo}.png")
+def imagem(proj: str, ident: str, arquivo: str):
+    return FileResponse(personagens.arquivo(proj, ident, arquivo))
+
+
+@rotas.post(RAIZ + "/{ident}/direcoes")
+def desenhar_direcoes(proj: str, ident: str, p: Direcoes):
+    geracao.pedir_direcoes(proj, ident, p.direcoes)
+    return {"ok": True}
+
+
+@rotas.post(RAIZ + "/{ident}/movimento")
+def animar(proj: str, ident: str, p: Movimento):
+    geracao.pedir_movimento(proj, ident, p.movimento, p.direcoes, p.texto)
+    return {"ok": True}
+
+
+@rotas.post(RAIZ + "/{ident}/salvar")
+def salvar(proj: str, ident: str, p: Nome):
+    return personagens.salvar(proj, ident, p.nome)
+
+
+@rotas.post(RAIZ + "/{ident}/descartar")
+def descartar(proj: str, ident: str, voltar: bool = False):
+    personagens.descartar(proj, ident, voltar)
+    return {"ok": True}

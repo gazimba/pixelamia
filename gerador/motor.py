@@ -8,7 +8,7 @@ from pathlib import Path
 
 import requests
 
-RAIZ = Path(__file__).resolve().parent.parent
+from .configuracao import RAIZ
 
 
 class ErroMotor(RuntimeError):
@@ -25,6 +25,10 @@ def pasta_do_motor():
     return RAIZ / "motor"
 
 
+def _no(tipo, **entradas):
+    return {"class_type": tipo, "inputs": entradas}
+
+
 def montar_grafo(cfg, pedido, semente, referencias=()):
     """Pedido no formato da API do ComfyUI para o FLUX.2 Klein.
 
@@ -33,69 +37,67 @@ def montar_grafo(cfg, pedido, semente, referencias=()):
     """
     lado = cfg["lado"]
     passos = cfg["passos_referencia"] if referencias else cfg["passos_texto"]
-    no = lambda tipo, **entradas: {"class_type": tipo, "inputs": entradas}
     g = {
-        "modelo": no("UNETLoader", unet_name=cfg["modelo"], weight_dtype="default"),
-        "leitor": no("CLIPLoader", clip_name=cfg["leitor_de_texto"], type="flux2", device="default"),
-        "vae": no("VAELoader", vae_name=cfg["vae"]),
-        "sim": no("CLIPTextEncode", clip=["leitor", 0], text=pedido),
-        "nao": no("ConditioningZeroOut", conditioning=["sim", 0]),
+        "modelo": _no("UNETLoader", unet_name=cfg["modelo"], weight_dtype="default"),
+        "leitor": _no("CLIPLoader", clip_name=cfg["leitor_de_texto"], type="flux2", device="default"),
+        "vae": _no("VAELoader", vae_name=cfg["vae"]),
+        "sim": _no("CLIPTextEncode", clip=["leitor", 0], text=pedido),
+        "nao": _no("ConditioningZeroOut", conditioning=["sim", 0]),
     }
     forca, modelo = cfg.get("cfg", 1.0), ["modelo", 0]
     if forca > 1:
-        g["nao"] = no("CLIPTextEncode", clip=["leitor", 0], text="")
+        g["nao"] = _no("CLIPTextEncode", clip=["leitor", 0], text="")
     if cfg.get("complemento"):
         arquivo, peso = cfg["complemento"]
-        g["complemento"] = no("LoraLoaderModelOnly", model=modelo, lora_name=arquivo, strength_model=peso)
+        g["complemento"] = _no("LoraLoaderModelOnly", model=modelo, lora_name=arquivo, strength_model=peso)
         modelo = ["complemento", 0]
     sim, nao = ["sim", 0], ["nao", 0]
     for i, nome in enumerate(referencias):
-        g[f"img{i}"] = no("LoadImage", image=nome)
-        g[f"lat{i}"] = no("VAEEncode", pixels=[f"img{i}", 0], vae=["vae", 0])
-        g[f"sim{i}"] = no("ReferenceLatent", conditioning=sim, latent=[f"lat{i}", 0])
-        g[f"nao{i}"] = no("ReferenceLatent", conditioning=nao, latent=[f"lat{i}", 0])
+        g[f"img{i}"] = _no("LoadImage", image=nome)
+        g[f"lat{i}"] = _no("VAEEncode", pixels=[f"img{i}", 0], vae=["vae", 0])
+        g[f"sim{i}"] = _no("ReferenceLatent", conditioning=sim, latent=[f"lat{i}", 0])
+        g[f"nao{i}"] = _no("ReferenceLatent", conditioning=nao, latent=[f"lat{i}", 0])
         sim, nao = [f"sim{i}", 0], [f"nao{i}", 0]
     g |= {
-        "ruido": no("RandomNoise", noise_seed=semente),
-        "metodo": no("KSamplerSelect", sampler_name="euler"),
-        "passos": no("Flux2Scheduler", steps=passos, width=lado, height=lado),
-        "tela": no("EmptyFlux2LatentImage", width=lado, height=lado, batch_size=1),
-        "guia": no("CFGGuider", model=modelo, positive=sim, negative=nao, cfg=forca),
-        "desenho": no("SamplerCustomAdvanced", noise=["ruido", 0], guider=["guia", 0], sampler=["metodo", 0],
+        "ruido": _no("RandomNoise", noise_seed=semente),
+        "metodo": _no("KSamplerSelect", sampler_name="euler"),
+        "passos": _no("Flux2Scheduler", steps=passos, width=lado, height=lado),
+        "tela": _no("EmptyFlux2LatentImage", width=lado, height=lado, batch_size=1),
+        "guia": _no("CFGGuider", model=modelo, positive=sim, negative=nao, cfg=forca),
+        "desenho": _no("SamplerCustomAdvanced", noise=["ruido", 0], guider=["guia", 0], sampler=["metodo", 0],
                       sigmas=["passos", 0], latent_image=["tela", 0]),
-        "imagem": no("VAEDecode", samples=["desenho", 0], vae=["vae", 0]),
+        "imagem": _no("VAEDecode", samples=["desenho", 0], vae=["vae", 0]),
         # PreviewImage guarda na pasta temporária do ComfyUI, que ele mesmo limpa ao abrir
-        "saida": no("PreviewImage", images=["imagem", 0]),
+        "saida": _no("PreviewImage", images=["imagem", 0]),
     }
     return g
 
 
 def montar_filme(cfg, pedido, semente, inicio, volta=False):
     """Pedido para o Wan 2.2: um vídeo curto que começa no desenho `inicio`. Com volta=True, termina nele também."""
-    no = lambda tipo, **entradas: {"class_type": tipo, "inputs": entradas}
     passos, meio, lado = cfg["passos"], cfg["passos"] // 2, cfg["lado"]
     g = {
-        "leitor": no("CLIPLoader", clip_name=cfg["leitor_de_texto"], type="wan", device="default"),
-        "vae": no("VAELoader", vae_name=cfg["vae"]),
-        "sim": no("CLIPTextEncode", clip=["leitor", 0], text=pedido),
-        "nao": no("ConditioningZeroOut", conditioning=["sim", 0]),  # com cfg 1 o pedido negativo não conta
-        "img": no("LoadImage", image=inicio),
+        "leitor": _no("CLIPLoader", clip_name=cfg["leitor_de_texto"], type="wan", device="default"),
+        "vae": _no("VAELoader", vae_name=cfg["vae"]),
+        "sim": _no("CLIPTextEncode", clip=["leitor", 0], text=pedido),
+        "nao": _no("ConditioningZeroOut", conditioning=["sim", 0]),  # com cfg 1 o pedido negativo não conta
+        "img": _no("LoadImage", image=inicio),
     }
     for k in ("comeco", "fim"):
-        g[k] = no("UNETLoader", unet_name=cfg[k][0], weight_dtype="default")
-        g[k + "_rapido"] = no("LoraLoaderModelOnly", model=[k, 0], lora_name=cfg[k][1], strength_model=1.0)
-        g[k + "_pronto"] = no("ModelSamplingSD3", model=[k + "_rapido", 0], shift=5.0)
+        g[k] = _no("UNETLoader", unet_name=cfg[k][0], weight_dtype="default")
+        g[k + "_rapido"] = _no("LoraLoaderModelOnly", model=[k, 0], lora_name=cfg[k][1], strength_model=1.0)
+        g[k + "_pronto"] = _no("ModelSamplingSD3", model=[k + "_rapido", 0], shift=5.0)
     comum = dict(positive=["sim", 0], negative=["nao", 0], vae=["vae", 0], width=lado, height=lado, length=cfg["quadros"],
                  batch_size=1, start_image=["img", 0])
-    g["cena"] = no("WanFirstLastFrameToVideo", end_image=["img", 0], **comum) if volta else no("WanImageToVideo", **comum)
+    g["cena"] = _no("WanFirstLastFrameToVideo", end_image=["img", 0], **comum) if volta else _no("WanImageToVideo", **comum)
     passo = dict(steps=passos, cfg=1.0, sampler_name="euler", scheduler="simple", noise_seed=semente,
                  positive=["cena", 0], negative=["cena", 1])
-    g["parte1"] = no("KSamplerAdvanced", model=["comeco_pronto", 0], add_noise="enable", latent_image=["cena", 2],
+    g["parte1"] = _no("KSamplerAdvanced", model=["comeco_pronto", 0], add_noise="enable", latent_image=["cena", 2],
                      start_at_step=0, end_at_step=meio, return_with_leftover_noise="enable", **passo)
-    g["parte2"] = no("KSamplerAdvanced", model=["fim_pronto", 0], add_noise="disable", latent_image=["parte1", 0],
+    g["parte2"] = _no("KSamplerAdvanced", model=["fim_pronto", 0], add_noise="disable", latent_image=["parte1", 0],
                      start_at_step=meio, end_at_step=10000, return_with_leftover_noise="disable", **passo)
-    g["imagem"] = no("VAEDecode", samples=["parte2", 0], vae=["vae", 0])
-    g["saida"] = no("PreviewImage", images=["imagem", 0])
+    g["imagem"] = _no("VAEDecode", samples=["parte2", 0], vae=["vae", 0])
+    g["saida"] = _no("PreviewImage", images=["imagem", 0])
     return g
 
 

@@ -17,27 +17,25 @@ python -m venv .venv
 .venv/bin/python -m gerador                                             # em outro
 ```
 
-Antes do pull request, rode `python -m pytest`. Se mudou a tela, rode também `node testes/tela.js` e depois `node testes/tela-personagens.js` (precisa do Playwright).
+Antes do pull request, rode `ruff check .` e `python -m pytest`. Se mudou a tela, rode também `node testes/tela.js` e depois `node testes/tela-personagens.js` (precisa do Playwright).
 
 ## Onde fica cada coisa
 
-| Arquivo | O que faz |
-| --- | --- |
-| `gerador/config.json` | Ângulos, textos dos pedidos, efeitos, velocidades e limites |
-| `gerador/moldes.json` | Formas cinza que fixam a silhueta |
-| `gerador/motor.py` | Conversa com o ComfyUI |
-| `gerador/reduzir.py` | Tira o fundo e reduz para pixel art |
-| `gerador/animar.py` | Luz animada |
-| `gerador/bonecos.py` | Bonecos 3D que fixam a pose e a direção dos personagens |
-| `gerador/personagens.py` | Direções, movimentos e folhas dos personagens |
-| `gerador/ciclo.py` | Transforma o vídeo em sprites que se repetem sem salto |
-| `gerador/dicionario.json` | Palavras em português que o modelo entende errado |
-| `gerador/projetos.py` | Projetos e estilos |
-| `gerador/servidor.py` | Rotas da tela e fila de geração |
-| `gerador/web/` | As telas |
+O [mapa da arquitetura](docs/arquitetura.md) mostra as partes do programa e onde mexer para cada tipo de mudança.
+
+## Como escrevemos o código
+
+- **Português** em nomes, mensagens e comentários. Nomes dizem o que a coisa é: `quadros`, não `q2`.
+- **Cada arquivo tem um assunto**, explicado na primeira linha. Se a explicação precisar de "e também", divida.
+- **Valores ajustáveis ficam nos JSON**, não no código.
+- **Rotas são finas:** conferem o formato e chamam uma função. A regra mora fora de `rotas/`.
+- **Erro para a pessoa** é `ErroDePedido`, `NaoExiste` ou `AgoraNao`, com uma frase que diga o que fazer.
+- **Comentário explica o porquê**, não o que a linha faz.
+- **O que começa com `_`** só é usado dentro do próprio arquivo.
+- **Toda correção vem com um teste** que falharia sem ela. Os testes ficam divididos por assunto em `testes/`.
+- O formato é conferido por `ruff check .` (Python). Nas telas, use `npx prettier@3 --write gerador/web`.
 
 ## Combinados
 
-- Valores ajustáveis ficam nos JSON, não no código.
 - O programa só atende o próprio computador e não envia nada para fora. Mudança que quebre isso não entra.
 - Modelos e códigos novos precisam de licença que permita uso comercial. Código GPL não pode ser copiado para cá, porque o projeto é MIT.

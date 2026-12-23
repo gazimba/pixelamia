@@ -1,13 +1,13 @@
 """Temas (medieval, futurista...): um ou dois por pedido. Com dois, o primeiro manda e o segundo entra como detalhe."""
-import json
-from pathlib import Path
+from .configuracao import TEMAS as CFG
+from .erros import ErroDePedido
 
-CFG = json.loads((Path(__file__).resolve().parent / "temas.json").read_text(encoding="utf-8"))
 TEMAS = {t["id"]: t for t in CFG["temas"]}
 
 
-def validos(ids):
-    return len(ids) <= CFG["maximo"] and len(set(ids)) == len(ids) and all(i in TEMAS for i in ids)
+def conferir(ids):
+    if len(ids) > CFG["maximo"] or len(set(ids)) != len(ids) or any(i not in TEMAS for i in ids):
+        raise ErroDePedido(f"Escolha até {CFG['maximo']} temas da lista.")
 
 
 def frase(ids, para):

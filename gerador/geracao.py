@@ -1,0 +1,132 @@
+"""Transforma o que a pessoa pediu em trabalhos para o motor. É aqui que o pedido em inglês é montado."""
+import random
+from functools import partial
+
+from PIL import Image
+
+from . import galeria, personagens, projetos, temas
+from .configuracao import ANGULOS, CONFIG, MOLDES
+from .dicionario import traduzir
+from .erros import AgoraNao, ErroDePedido
+from .fila import Fila, Trabalho
+from .imagens import abrir_enviada, centralizar, desenhar_molde
+from .motor import Motor, pasta_do_motor
+
+motor = Motor(CONFIG["motor"])
+fila = Fila(motor)
+
+
+def _semente():
+    return random.randrange(2**31)
+
+
+def _nos_estilos(projeto, estilos, temas_pedidos):
+    """O projeto visto em cada estilo pedido; sem nenhum, no estilo dele mesmo. Confere também os temas."""
+    temas.conferir(temas_pedidos)
+    return [(e, projetos.com_estilo(projeto, e)) for e in dict.fromkeys(estilos)] or [(None, projeto)]
+
+
+# ---------- objetos ----------
+def _desenhar_objeto(ident, proj, referencia, ficha):
+    semente = _semente()
+    enviadas = [motor.enviar(referencia)] if referencia is not None else []
+    galeria.novo(proj, ident, motor.gerar(ficha["pedido"], semente, enviadas), semente=semente, **ficha)
+
+
+def _por_objeto(proj, quantas, referencia, **ficha):
+    fila.por(Trabalho(proj, ficha["texto"], [partial(_desenhar_objeto, proj=proj, referencia=referencia, ficha=ficha)] * quantas))
+
+
+def pedir_objeto(proj, texto, px, quantas, molde="livre", toques=(), temas_pedidos=(), estilos=(), imagem=None):
+    projeto = projetos.ler(proj)
+    angulo = ANGULOS[projeto["angulo"]]
+    if molde not in MOLDES or any(not 0 <= t < len(projeto["toques"]) for t in toques):
+        raise ErroDePedido("Opção desconhecida.")
+    vistos = _nos_estilos(projeto, estilos, temas_pedidos)
+    referencia, tipo = None, "texto"
+    if imagem:
+        referencia, tipo, molde = centralizar(abrir_enviada(imagem)), "imagem", "imagem"
+    elif MOLDES[molde]["formas"] and angulo["moldes"]:
+        referencia, tipo = desenhar_molde(MOLDES[molde]), "molde"
+    # o objeto escrito vem sempre primeiro; tema e detalhes só mudam a aparência dele
+    partes = [traduzir(texto), temas.frase(temas_pedidos, "objeto"), *(projeto["toques"][t]["texto"] for t in toques)]
+    descricao = ", ".join(filter(None, partes))
+    for estilo, visto in vistos:
+        tracos = ", ".join([visto["estilo"], angulo["texto"], CONFIG["acabamento"]])
+        pedido = CONFIG["pedidos"][tipo].replace("{estilo}", tracos).replace("{texto}", descricao)
+        _por_objeto(proj, quantas, referencia, texto=texto, pedido=pedido, px=px, molde=molde, origem=None, estilo=estilo,
+                    temas=list(temas_pedidos))
+
+
+def pedir_mudanca(proj, ident, texto, quantas):
+    """Versões novas de um objeto pronto, com só uma coisa diferente."""
+    objeto = galeria.ler(proj, ident)
+    _por_objeto(proj, quantas, galeria.abrir(proj, ident, "grande"), texto=texto,
+                pedido=CONFIG["pedidos"]["mudar"].replace("{texto}", traduzir(texto)), px=objeto["px"], molde=objeto["molde"],
+                origem=ident, estilo=objeto.get("estilo"), temas=objeto.get("temas", []))
+
+
+# ---------- personagens ----------
+def _desenhar(proj, ficha, direcao, base):
+    """Desenho parado, sobre o boneco cinza que fixa a pose. `base` é a imagem que mostra quem é o personagem."""
+    estilo = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))["estilo"]
+    referencias = [i for i in (base, personagens.boneco(ficha["corpo"], direcao)) if i is not None]
+    enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(referencias)]
+    return motor.gerar(personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None), _semente(), enviadas)
+
+
+def _desenhar_frente(ident, proj, ficha, imagem):
+    personagens.novo(proj, ident, ficha, _desenhar(proj, ficha, personagens.FRENTE, imagem))
+
+
+def _desenhar_direcao(_, proj, ident, direcao):
+    ficha = personagens.ler(proj, ident)
+    with Image.open(personagens.pasta(proj, ident) / f"{personagens.FRENTE}-bruto.png") as frente:
+        base = frente.convert("RGB")
+    personagens.por_direcao(proj, ident, direcao, _desenhar(proj, ficha, direcao, base))
+
+
+def _filmar_direcao(_, proj, ident, direcao, movimento):
+    ficha = personagens.ler(proj, ident)
+    with Image.open(personagens.pasta(proj, ident) / f"{direcao}.png") as im:
+        sprite = im.convert("RGBA")
+    fundo = personagens.fundo_do_filme(sprite)
+    inicio = motor.enviar(personagens.comeco_do_filme(sprite, fundo), "pixelamia-inicio.png")
+    pedido = personagens.pedido_de_filme(ficha, direcao, movimento["texto"], fundo)
+    quadros = motor.filmar(personagens.CFG["filme"], pedido, _semente(), inicio, volta=not movimento["repete"])
+    personagens.por_movimento(proj, ident, direcao, movimento, quadros)
+
+
+def pedir_personagem(proj, texto, corpo, px, quantas, temas_pedidos=(), estilos=(), imagem=None):
+    projeto = projetos.ler(proj)
+    if corpo not in personagens.CORPOS:
+        raise ErroDePedido("Esse tipo de corpo não existe.")
+    base = centralizar(abrir_enviada(imagem)) if imagem else None
+    for estilo, _ in _nos_estilos(projeto, estilos, temas_pedidos):
+        ficha = {"texto": texto, "corpo": corpo, "px": px, "estilo": estilo, "temas": list(temas_pedidos)}
+        fila.por(Trabalho(proj, texto, [partial(_desenhar_frente, proj=proj, ficha=ficha, imagem=base)] * quantas))
+
+
+def pedir_direcoes(proj, ident, direcoes):
+    ficha = personagens.ler(proj, ident)
+    quais = [d for d in personagens.desenhadas(direcoes) if d != personagens.FRENTE]
+    if not quais:
+        raise ErroDePedido("A frente é o desenho original. Para mudar, crie outro personagem.")
+    fila.por(Trabalho(proj, ficha["texto"], [partial(_desenhar_direcao, proj=proj, ident=ident, direcao=d) for d in quais]))
+
+
+def video_pronto():
+    modelos = pasta_do_motor() / "models"
+    return all((modelos / m).exists() for m in personagens.modelos_do_filme())
+
+
+def pedir_movimento(proj, ident, nome, direcoes, texto=None):
+    ficha = personagens.ler(proj, ident)
+    movimento = personagens.escolher_movimento(ficha, nome, texto)
+    quais = personagens.desenhadas(direcoes)
+    if any(d not in ficha["direcoes"] for d in quais):
+        raise ErroDePedido("Crie essa direção antes de animar.")
+    if not video_pronto():
+        raise AgoraNao('Falta o modelo que faz os movimentos. Feche o programa e abra "Instalar personagens.bat".')
+    passos = [partial(_filmar_direcao, proj=proj, ident=ident, direcao=d, movimento=movimento) for d in quais]
+    fila.por(Trabalho(proj, f"{movimento['nome']}: {ficha['texto']}", passos, filme=True))

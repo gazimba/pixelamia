@@ -30,14 +30,17 @@ def recortar(img, tol=42):
     a = np.asarray(img.convert("RGB")).astype(int)
     borda = np.concatenate([a[:4].reshape(-1, 3), a[-4:].reshape(-1, 3), a[:, :4].reshape(-1, 3), a[:, -4:].reshape(-1, 3)])
     dist = np.sqrt(((a - np.median(borda, 0)) ** 2).sum(-1))
-    s = np.zeros(dist.shape, bool); s[0] = s[-1] = s[:, 0] = s[:, -1] = True
+    s = np.zeros(dist.shape, bool)
+    s[0] = s[-1] = s[:, 0] = s[:, -1] = True
     fundo = _espalhar(s, dist < tol)
     # vãos fechados (entre cabos, por exemplo) com exatamente a cor do fundo também saem
     resto = (dist < 14) & ~fundo
     miolo = np.asarray(Image.fromarray(resto.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(7))) > 0  # ignora pontinhos
     while miolo.any():
-        s = np.zeros(dist.shape, bool); s[np.unravel_index(miolo.argmax(), miolo.shape)] = True
-        c = _espalhar(s, resto); miolo &= ~c
+        s = np.zeros(dist.shape, bool)
+        s[np.unravel_index(miolo.argmax(), miolo.shape)] = True
+        c = _espalhar(s, resto)
+        miolo &= ~c
         if c.sum() > 300:
             c = _espalhar(c, (dist < tol) & ~fundo)
             # só é vão se em volta houver traço escuro; em volta de luz é brilho, e fica
@@ -66,7 +69,10 @@ def _sombra_do_chao(a, fundo):
     lab[onde] = tintas.para_lab(a[onde])
     clara = onde & (lab[..., 0] > tintas.CFG["sombra_clara"]) & (np.hypot(lab[..., 1], lab[..., 2]) < tintas.CFG["sombra_desbotada"])
     perto = np.asarray(Image.fromarray(fundo.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(9))) > 0
-    filtro = lambda x, f: np.asarray(Image.fromarray(x.astype(np.uint8) * 255).filter(f)) > 0
+
+    def filtro(x, f):
+        return np.asarray(Image.fromarray(x.astype(np.uint8) * 255).filter(f)) > 0
+
     # fina a mancha antes de espalhar, para não vazar para a roupa por uma falha do traço
     s = _espalhar(perto & clara, filtro(clara, ImageFilter.MinFilter(7)) | (perto & clara))
     if s.sum() < 300:
@@ -96,6 +102,11 @@ def _encaixe(rgb, m, caixa, passo):
     return melhor[1] * 2, melhor[2] * 2
 
 
+def _faixa(origem, n, passo):
+    """Pedaço do desenho grande que vira o pixel `n - 1` do pequeno."""
+    return slice(int(max(0, origem + (n - 1) * passo)), int(max(0, origem + n * passo)))
+
+
 def _celulas(rgb, m, caixa, passo, pal, cores_de, peso_escuro):
     """Desenha um sprite: cada célula de `passo` px vira a cor que mais aparece nela."""
     y0, y1, x0, x1 = caixa
@@ -107,7 +118,7 @@ def _celulas(rgb, m, caixa, passo, pal, cores_de, peso_escuro):
     idx = np.full((h, w), -1)
     for j in range(h):
         for i in range(w):
-            b = ind[int(max(0, y0 + (j - 1) * passo)):int(max(0, y0 + j * passo)), int(max(0, x0 + (i - 1) * passo)):int(max(0, x0 + i * passo))].ravel()
+            b = ind[_faixa(y0, j, passo), _faixa(x0, i, passo)].ravel()
             if b.size == 0 or (b >= 0).mean() < 0.5:
                 continue
             c = np.bincount(b[b >= 0], minlength=len(pal))
@@ -116,8 +127,10 @@ def _celulas(rgb, m, caixa, passo, pal, cores_de, peso_escuro):
     # pedaços soltos: os minúsculos saem, e os pequenos só ficam perto do corpo (faísca sim, sujeira não)
     resto, op, partes = idx >= 0, np.zeros(idx.shape, bool), []
     while resto.any():
-        s = np.zeros_like(op); s[tuple(np.argwhere(resto)[0])] = True
-        c = _espalhar(s, resto); resto &= ~c
+        s = np.zeros_like(op)
+        s[tuple(np.argwhere(resto)[0])] = True
+        c = _espalhar(s, resto)
+        resto &= ~c
         partes.append(c)
     if partes:
         corpo = max(partes, key=lambda c: c.sum())
@@ -126,7 +139,8 @@ def _celulas(rgb, m, caixa, passo, pal, cores_de, peso_escuro):
             if c.sum() >= 12 and (c.sum() >= corpo.sum() * 0.06 or (c & perto).any()):
                 op |= c
     out = np.zeros((h, w, 4), np.uint8)
-    out[op, :3] = pal[idx[op]]; out[op, 3] = 255
+    out[op, :3] = pal[idx[op]]
+    out[op, 3] = 255
     return out
 
 

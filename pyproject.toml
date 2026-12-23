@@ -1,0 +1,11 @@
+[tool.ruff]
+line-length = 140
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# B904: os erros já trazem a mensagem final para a pessoa; B905: as listas pareadas nascem do mesmo tamanho
+ignore = ["B904", "B905"]
+
+[tool.pytest.ini_options]
+testpaths = ["testes"]
+pythonpath = [".", "testes"]

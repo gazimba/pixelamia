@@ -1,0 +1,17 @@
+"""Lê os arquivos de ajuste uma vez só. Quem precisa de um valor ajustável importa daqui."""
+import json
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+RAIZ = AQUI.parent
+
+
+def _ler(nome):
+    return json.loads((AQUI / nome).read_text(encoding="utf-8"))
+
+
+CONFIG = _ler("config.json")
+ANGULOS = {a["id"]: a for a in CONFIG["angulos"]}
+MOLDES = {m["id"]: m for m in _ler("moldes.json")}
+TEMAS = _ler("temas.json")
+PALAVRAS = _ler("dicionario.json")

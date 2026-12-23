@@ -1,0 +1,68 @@
+"""Páginas, opções da tela e estado do motor."""
+from fastapi import APIRouter, Response
+from fastapi.responses import FileResponse
+
+from .. import projetos, temas
+from ..configuracao import ANGULOS, AQUI, CONFIG, MOLDES
+from ..erros import NaoExiste
+from ..geracao import fila
+from ..imagens import desenhar_molde, em_png
+
+rotas = APIRouter()
+WEB = AQUI / "web"
+ARQUIVOS = {p.name for p in WEB.iterdir() if p.suffix in (".css", ".js")}
+
+
+def _so(item, *campos):
+    return {c: item[c] for c in campos}
+
+
+@rotas.get("/")
+def pagina_dos_objetos():
+    return FileResponse(WEB / "index.html")
+
+
+@rotas.get("/personagens")
+def pagina_dos_personagens():
+    return FileResponse(WEB / "personagens.html")
+
+
+@rotas.get("/web/{arquivo}")
+def arquivo_da_tela(arquivo: str):
+    if arquivo not in ARQUIVOS:
+        raise NaoExiste("Esse arquivo não existe.")
+    return FileResponse(WEB / arquivo)
+
+
+@rotas.get("/api/config")
+def opcoes():
+    return _so(CONFIG, "tentativas_padrao", "tentativas_max") | {
+        "angulos": [_so(a, "id", "nome", "moldes") for a in ANGULOS.values()],
+        "moldes": [_so(m, "id", "nome") for m in MOLDES.values()],
+        "estilos": [_so(e, "id", "nome", "descricao") for e in projetos.estilos()],
+        "temas": [_so(t, "id", "nome") for t in temas.TEMAS.values()], "temas_max": temas.CFG["maximo"],
+        "animacao": _so(CONFIG["animacao"], "efeitos", "velocidades", "forcas")}
+
+
+@rotas.get("/api/molde/{ident}.png")
+def ver_molde(ident: str):
+    if ident not in MOLDES:
+        raise NaoExiste("Esse molde não existe.")
+    return Response(em_png(desenhar_molde(MOLDES[ident]).resize((128, 128))), media_type="image/png")
+
+
+@rotas.get("/api/estado")
+def estado():
+    return fila.estado()
+
+
+@rotas.post("/api/cancelar")
+def cancelar():
+    fila.cancelar()
+    return {"ok": True}
+
+
+@rotas.post("/api/desligar")
+def desligar():
+    fila.desligar_motor()
+    return {"motor": fila.estado_do_motor}

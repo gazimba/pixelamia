@@ -1,0 +1,64 @@
+"""O que é escrito para o modelo: estilos, temas, dicionário e grafos."""
+
+import pytest
+
+import instalar
+from gerador import configuracao, personagens, projetos, temas
+from gerador.erros import ErroDePedido
+from gerador.motor import montar_filme, montar_grafo
+
+
+def test_grafo_encadeia_referencias():
+    cfg = configuracao.CONFIG["motor"]
+    g = montar_grafo(cfg, "x", 5, ["a.png", "b.png"])
+    assert g["guia"]["inputs"]["positive"] == ["sim1", 0]
+    assert g["sim1"]["inputs"]["conditioning"] == ["sim0", 0]
+    ligados = {v[0] for no in g.values() for v in no["inputs"].values() if isinstance(v, list)}
+    assert ligados <= set(g)
+
+
+def test_grafo_do_filme():
+    for volta in (False, True):
+        g = montar_filme(personagens.CFG["filme"], "x", 1, "a.png", volta)
+        assert ("end_image" in g["cena"]["inputs"]) == volta
+        assert {v[0] for no in g.values() for v in no["inputs"].values() if isinstance(v, list)} <= set(g)
+    assert {m for m, _ in instalar.MODELOS_PERSONAGENS} == set(personagens.modelos_do_filme())
+
+
+def test_estilos_completos():
+    assert len(projetos.estilos()) >= 4
+    for e in projetos.estilos():
+        assert set(projetos.CAMPOS) <= set(e) and e["angulo"] in configuracao.ANGULOS
+
+
+def test_dicionario():
+    from gerador.dicionario import traduzir
+    bau = "treasure chest with a curved lid"
+    assert traduzir("Baú de madeira, com BAU velho") == f"{bau} de madeira, com {bau} velho"
+    assert traduzir("poste de luz e postes") == "street lamp post e postes"
+    assert traduzir("lampia\u0303o") == "old oil lantern"
+
+
+def test_pedidos_de_personagem_sem_lacunas():
+    for corpo in personagens.CORPOS:
+        ficha = {"texto": "raposa {vista}", "corpo": corpo}
+        for d in personagens.DESENHADAS:
+            for t in (personagens.pedido_de_desenho(ficha, d, "x game prop", True), personagens.pedido_de_desenho(ficha, d, "x"),
+                      personagens.pedido_de_filme(ficha, d, "walks", personagens.CFG["fundos_do_filme"][0])):
+                assert t.count("{") == t.count("{vista}") <= 1 and "game prop" not in t
+
+
+def test_temas_misturam_com_um_principal():
+    um, dois = temas.frase(["medieval"], "objeto"), temas.frase(["medieval", "futurista"], "objeto")
+    assert "medieval" in um and "futuristic" not in um
+    assert dois.index("medieval") < dois.index("futuristic") and temas.frase([], "objeto") == ""
+    temas.conferir(["medieval", "futurista"])
+    for ruim in (["medieval", "medieval"], ["x"], ["medieval", "atual", "mistico"]):
+        with pytest.raises(ErroDePedido):
+            temas.conferir(ruim)
+
+
+def test_outro_estilo_troca_traco_e_cores_sem_mudar_o_projeto():
+    j = {"estilo": "a", "contorno": "#000000", "cores": 99, "angulo": "lado"}
+    outro = projetos.com_estilo(j, "retro-8-bits")
+    assert outro["cores"] == 8 and outro["angulo"] == "lado" and j["cores"] == 99 and projetos.com_estilo(j, None) is j

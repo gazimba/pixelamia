@@ -17,4 +17,5 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements.txt -r testes/requirements.txt
+      - run: ruff check .
       - run: python -m pytest -q

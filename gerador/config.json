@@ -120,6 +120,7 @@
       {"id": "atacar", "nome": "Atacar", "repete": false, "quadros": 8, "ms": 80, "texto": "does one quick attack forward and returns to the starting pose"},
       {"id": "pular", "nome": "Pular", "repete": false, "quadros": 8, "ms": 90, "texto": "crouches, jumps straight up once and lands back in the starting pose"}
     ],
+    "movimento_inventado": {"repete": false, "quadros": 8, "ms": 90},
     "fundos_do_filme": [
       {"cor": [255, 255, 255], "texto": "white background"},
       {"cor": [70, 200, 90], "texto": "green background"},

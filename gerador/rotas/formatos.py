@@ -1,0 +1,86 @@
+"""O que a tela pode mandar em cada pedido, com os limites de cada campo."""
+from typing import Annotated
+
+from pydantic import BaseModel, Field, StringConstraints
+
+from ..configuracao import CONFIG
+
+COR = r"^#[0-9a-fA-F]{6}$"
+Descricao = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=600)]
+Quantas = Annotated[int, Field(ge=1, le=CONFIG["tentativas_max"])]
+Px = Annotated[int, Field(ge=8, le=256)]
+Imagem = Annotated[str | None, Field(max_length=30_000_000)]
+
+
+class NovoProjeto(BaseModel):
+    nome: str = Field(min_length=1, max_length=60)
+    estilo: str
+
+
+class Toque(BaseModel):
+    nome: str = Field(min_length=1, max_length=40)
+    texto: str = Field(min_length=1, max_length=200)
+
+
+class Ajustes(BaseModel):
+    nome: str | None = Field(None, min_length=1, max_length=60)
+    estilo: str | None = Field(None, min_length=2, max_length=1500)
+    angulo: str | None = None
+    contorno: str | None = Field(None, pattern=r"^(#[0-9a-fA-F]{6})?$")
+    cores: int | None = Field(None, ge=4, le=128)
+    fundo: str | None = Field(None, pattern=COR)
+    toques: list[Toque] | None = Field(None, max_length=40)
+
+
+class _Desenho(BaseModel):
+    """O que objetos e personagens têm em comum."""
+    texto: Descricao
+    quantas: Quantas
+    temas: list[str] = []
+    estilos: list[str] = Field([], max_length=20)
+    imagem: Imagem = None
+
+
+class NovoObjeto(_Desenho):
+    px: Px
+    molde: str = "livre"
+    toques: list[int] = []
+
+
+class NovoPersonagem(_Desenho):
+    px: int = Field(ge=16, le=128)
+    corpo: str
+
+
+class Mudanca(BaseModel):
+    texto: Descricao
+    quantas: Quantas
+
+
+class Tamanho(BaseModel):
+    px: Px
+
+
+class Nome(BaseModel):
+    nome: str = Field(min_length=1, max_length=60)
+
+
+class Enviada(BaseModel):
+    imagem: Imagem = None
+
+
+class Animacao(BaseModel):
+    efeito: str
+    velocidade: str
+    forca: str
+    halo: bool = True
+    pontos: list[tuple[int, int]] = Field([], max_length=60)
+
+
+class Direcoes(BaseModel):
+    direcoes: list[str] = Field(min_length=1, max_length=8)
+
+
+class Movimento(Direcoes):
+    movimento: str
+    texto: str | None = Field(None, min_length=2, max_length=300)
