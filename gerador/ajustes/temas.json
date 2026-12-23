@@ -10,7 +10,7 @@
     {"id": "steampunk", "nome": "Steampunk", "objeto": "steampunk design with brass pipes, copper plates, visible gears and pressure gauges", "personagem": "steampunk clothing with brass buckles, leather straps and small gears"},
     {"id": "pos-apocaliptico", "nome": "Pós-apocalíptico", "objeto": "post-apocalyptic design patched together from scrap metal, rust, tape and worn tires", "personagem": "post-apocalyptic patched clothing with scrap armor and worn cloth"},
     {"id": "oriental", "nome": "Oriental antigo", "objeto": "ancient East Asian design with red lacquered wood, curved roof shapes, paper and golden details", "personagem": "ancient East Asian clothing with layered robes and a wide sash"},
-    {"id": "natureza", "nome": "Natureza", "objeto": "overgrown by nature, with roots, leaves, moss and small flowers", "personagem": "clothing made of leaves, bark and vines"},
-    {"id": "mistico", "nome": "Místico", "objeto": "enchanted design in deep violet with polished gold trim, one big glowing cyan rune in the center and large glowing crystals", "personagem": "mystical mage clothing with glowing runes, arcane symbols and crystal ornaments"}
+    {"id": "natureza", "nome": "Natureza", "objeto": "living design grown from warm brown wood and roots, with a few big green leaves", "acento": "a few big green leaves and vines", "personagem": "clothing made of leaves, bark and vines"},
+    {"id": "mistico", "nome": "Místico", "acento": "polished gold with one single large glowing cyan crystal in the center", "objeto": "enchanted design in deep violet with polished gold trim, one big glowing cyan rune in the center and large glowing crystals", "personagem": "mystical mage clothing with glowing runes, arcane symbols and crystal ornaments"}
   ]
 }

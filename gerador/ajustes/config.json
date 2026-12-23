@@ -70,6 +70,7 @@
     "tinta_nos_escuros": 0.8,
     "luz_clara": 0.6,
     "luz_viva": 0.13,
+    "borda": {"escura": 0.4, "luz": 0.42, "sombra": 0.18, "cor": 1.3},
     "traco_escuro": 110,
     "vao_cercado": 0.78,
     "sombra_altura": 0.18,
