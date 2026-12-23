@@ -176,3 +176,10 @@ def test_lado_igual_a_frente_e_reconhecido():
     pose = bonecos.pose(bonecos.AVENTURA, 0, True)
     frente, lado = (bonecos.desenhar(pose, d)[0] for d in ("baixo", "esquerda"))
     assert vista.virou(frente, frente) < vista.CFG["minimo"] < vista.virou(lado, frente)
+
+
+def test_olhos_em_pele_escura():
+    a = np.asarray(_retrato()).copy()
+    a[(a == (245, 200, 170)).all(-1)] = (100, 62, 48)
+    s = np.asarray(reduzir(Image.fromarray(a), 64, rosto_de="frente")).astype(int)
+    assert (s[..., :3] == rosto.CFG["branco"]).all(-1).sum() == 2

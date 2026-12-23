@@ -40,17 +40,17 @@ def _amostra(rgb, m, passo):
     return para_lab(rgb[onde].reshape(-1, 3)).reshape(len(linhas), len(colunas), 3), m[onde], y0, x0, q
 
 
-def _mapas(lab, dentro):
-    """Onde há escuro, branco do olho e pele na cabeça, como funções de `_soma`."""
+def _mapas(lab, dentro, tom):
+    """Onde há escuro, branco do olho e pele deste tom na cabeça, como funções de `_soma`."""
     luz, croma = lab[..., 0], np.hypot(lab[..., 1], lab[..., 2])
-    pele = (luz > 0.62) & (lab[..., 1] > 0.004) & (lab[..., 2] > 0.004) & (croma < 0.13)
-    return [_soma(x & dentro) for x in (luz < CFG["escuro"], (luz > 0.86) & (croma < 0.035), pele)]
+    pele = (luz > tom["pele"][0]) & (luz < tom["pele"][1]) & (lab[..., 1] > 0.004) & (lab[..., 2] > 0.004) & (croma < 0.13)
+    return [_soma(x & dentro) for x in (luz < tom["escuro"], (luz > 0.86) & (croma < 0.035), pele)]
 
 
-def achar_olhos(rgb, m, passo):
+def achar_olhos(rgb, m, passo, tom):
     """O par de olhos: duas janelas espelhadas, com escuro e branco dentro e pele embaixo e no meio. None se não houver."""
     lab, dentro, y0, x0, q = _amostra(rgb, m, passo)
-    escuro, branco, pele = _mapas(lab, dentro)
+    escuro, branco, pele = _mapas(lab, dentro, tom)
     (h, w), p = CFG["janela"], CFG["pesos"]
     alto, largo = dentro.shape
 
@@ -67,6 +67,8 @@ def achar_olhos(rgb, m, passo):
                 entre = pele(y, x + w, h, x2 - x - w)
                 if entre < CFG["pele_entre"]:
                     continue
+                if min(branco(y, x, h, w), branco(y, x2, h, w)) < tom["branco"]:
+                    continue
                 a, b = lab[y:y + h, x:x + w], lab[y:y + h, x2:x2 + w][:, ::-1]
                 agora = (p["escuro"] * min(escuro(y, x, h, w), escuro(y, x2, h, w)) + entre
                          + p["branco"] * min(0.35, branco(y, x, h, w) + branco(y, x2, h, w))
@@ -77,10 +79,10 @@ def achar_olhos(rgb, m, passo):
     return melhor
 
 
-def achar_olho_de_lado(rgb, m, passo):
+def achar_olho_de_lado(rgb, m, passo, tom):
     """O olho de quem olha para a esquerda: perto da frente do rosto, com pele embaixo e dos lados. None se não houver."""
     lab, dentro, y0, x0, q = _amostra(rgb, m, passo)
-    escuro, branco, pele = _mapas(lab, dentro)
+    escuro, branco, pele = _mapas(lab, dentro, tom)
     c, p = CFG["perfil"], CFG["perfil"]["pesos"]
     h, w = c["janela"]
     alto, largo = dentro.shape
@@ -94,23 +96,25 @@ def achar_olho_de_lado(rgb, m, passo):
     tem = escuro(y, x, h, w)
     nota = (p["escuro"] * tem + p["branco"] * np.minimum(0.3, branco(y, x, h, w)) + p["embaixo"] * embaixo + p["atras"] * atras
             + p["na_frente"] * na_frente - p["longe"] * ate_a_frente)
-    serve = ((tem > CFG["escuro_minimo"]) & (tem < CFG["escuro_maximo"]) & (embaixo > CFG["pele_embaixo"])
-             & (atras + na_frente > c["pele_dos_lados"]) & (ate_a_frente < c["ate_a_frente"]))
+    serve = ((branco(y, x, h, w) >= tom["branco"]) & (tem > CFG["escuro_minimo"]) & (tem < CFG["escuro_maximo"])
+             & (embaixo > CFG["pele_embaixo"]) & (atras + na_frente > c["pele_dos_lados"]) & (ate_a_frente < c["ate_a_frente"]))
     if not serve.any():
         return None
     j, i = np.unravel_index(np.where(serve, nota, -np.inf).argmax(), nota.shape)
     return Olhos(y0 + y[j, i] * q, (x0 + x[j, i] * q,), h * q, w * q)
 
 
-def _tintas(rgb, o, passo):
+def _tintas(rgb, o, passo, tom):
     """Cores tiradas do desenho: pele logo abaixo dos olhos, traço dos cílios e cor da íris."""
     y, fim = int(o.y), int(o.y + o.altura)
     pele = np.median(rgb[fim + 3:int(fim + passo), int(o.xs[0]):int(o.xs[-1] + o.largura)].reshape(-1, 3), 0)
     olho = np.concatenate([rgb[y:fim, int(x):int(x + o.largura)].reshape(-1, 3) for x in o.xs])
     lab, lab_pele = para_lab(olho), para_lab(pele[None])[0]
-    tom = np.arctan2(lab[:, 2], lab[:, 1]) - np.arctan2(lab_pele[2], lab_pele[1])
-    escuro = olho[lab[:, 0] < CFG["escuro"] + 0.03]
-    quais = (lab[:, 0] > 0.2) & (lab[:, 0] < 0.6) & (np.abs(tom) > 0.6)
+    matiz = np.arctan2(lab[:, 2], lab[:, 1])
+    escuro = olho[lab[:, 0] < tom["escuro"] + 0.03]
+    vermelho = (np.abs(matiz) < CFG["iris_vermelha"]["matiz"]) & (np.hypot(lab[:, 1], lab[:, 2]) > CFG["iris_vermelha"]["croma"])
+    # o vermelho que aparece no olho é sombra da pele ou cabelo ruivo na frente
+    quais = (lab[:, 0] > 0.2) & (lab[:, 0] < 0.6) & (np.abs(matiz - np.arctan2(lab_pele[2], lab_pele[1])) > 0.6) & ~vermelho
     iris, croma = olho[quais], np.hypot(lab[quais, 1], lab[quais, 2])
     # a parte mais viva: a média puxaria para o preto da pupila
     iris = np.median(iris[croma >= np.quantile(croma, CFG["iris_viva"])] if len(iris) > 40 else escuro, 0)
@@ -208,10 +212,11 @@ def desenhar(sprite, rgb, m, origem, passo, vista="frente"):
     achar, pintar = VISTAS[vista]
     altura = np.ptp(np.nonzero(m)[0])
     medida = altura / CFG["altura_de_medida"]  # os olhos são achados na mesma escala em qualquer tamanho de sprite
-    o = achar(rgb, m, medida)
+    achados = ((achar(rgb, m, medida, tom), tom) for tom in CFG["tons_de_pele"])  # do claro para o escuro: vale o primeiro que servir
+    o, tom = next((x for x in achados if x[0]), (None, None))
     if o is None:
         return sprite
-    pele, traco, iris = _tintas(rgb, o, medida)
+    pele, traco, iris = _tintas(rgb, o, medida, tom)
     cores = {"pele": pele, "T": traco, "I": iris, "B": CFG["branco"], "S": CFG["branco_na_sombra"]}
     g = _Grade(sprite, rgb, origem, passo)
     pintar(g, o, _molde(altura / passo), cores, medida)
