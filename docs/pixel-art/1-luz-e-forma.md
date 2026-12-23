@@ -45,7 +45,7 @@ Borrar a borda ou usar transparência parcial não é suavizar: o sprite deixa d
 | --- | --- |
 | Direção da luz | `estilo` em `estilos/*.json`; para personagens, `personagens.trocas_no_estilo` em `ajustes/config.json` |
 | Contraste e detalhe | `cores.intensidades`, em `ajustes/config.json` |
-| Cor do contorno | `contorno` em `estilos/*.json` e `contornar()` em `imagem/cores.py` |
+| Cor do contorno | `contorno` em `estilos/*.json`, `contornar()` e `suavizar_borda()` em `imagem/cores.py`, com os valores em `cores.borda` |
 | Degrau e traço fino | `imagem/reduzir.py`: a grade se encaixa onde mistura menos cores |
 
 O pedido de "luz dramática" já foi testado: escurece o personagem inteiro. Peça a sombra no lugar certo, como "sombra debaixo do queixo", em vez de mais contraste em tudo.

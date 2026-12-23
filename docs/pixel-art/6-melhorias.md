@@ -19,14 +19,14 @@ O que isso diz:
 - **Faltam meios-tons dentro de cada material.** De costas é pior: cabelo e capa ficam lisos.
 - **Não é falta de cores na paleta.** A referência, reduzida a 40 e a 32 cores pelo nosso código, continuou quase igual (ver [Cores](2-cores.md)).
 - **Não é sujeira.** A referência tem até mais pixels soltos que os nossos. Limpar pixels não nos aproxima dela.
-- **O contorno escolhido se perde.** `reduzir()` pinta a borda com a cor do estilo, mas depois `_retocar()` devolve o desenho com a borda que o modelo quis, e ninguém pinta de novo.
+- **O contorno escolhido se perdia no retoque.** `reduzir()` pinta a borda com a cor do estilo, mas `_retocar()` devolve o desenho com a borda que o modelo quis. Isso já foi corrigido em `suavizar_borda()`; a tabela é de antes da correção.
 
 ## Em ordem
 
 | | Mudança | Onde | Placa? | Situação |
 | --- | --- | --- | --- | --- |
-| 1 | Colorir o contorno e tirar o preto **depois** do retoque | `imagem/cores.py`, chamado em `modelos/` ao pintar as direções | Não | Testado em sprites prontos: borda mais suave |
-| 2 | Retocar só a cabeça, ampliada, e colar de volta | `servicos/geracao.py` e `imagem/grade.py` | Sim | Hipótese: cada pixel do rosto ocuparia mais do dobro do espaço na imagem que o modelo vê |
+| 1 | Contorno no tom de cada cor, **depois** do retoque | `suavizar_borda()` em `imagem/cores.py` | Não | Feito |
+| 2 | Retocar só a cabeça, ampliada, e colar de volta | `servicos/geracao.py` e `imagem/grade.py` | Sim | Hipótese: hoje cada pixel de um sprite de 64 ocupa 13 na imagem grande; só a cabeça permitiria 16 ou mais |
 | 3 | Pedir o tom do meio e o lugar da sombra, em vez de "mais contraste" | `retoque` em `ajustes/config.json` | Sim | Hipótese |
 | 4 | Pedido próprio para as costas: mechas no cabelo, dobras na capa | `retoque.de_costas` | Sim | Hipótese |
 | 5 | Entre as tentativas, ficar com a menos lisa | `servicos/geracao.py`, com a medida acima | Não para medir | Hipótese |
@@ -37,10 +37,8 @@ O que isso diz:
 ![Antes e depois do contorno com a cor do material](contorno.png)
 
 - O traço escuro de fora vira um tom fundo da cor vizinha, menos escuro em cima e à esquerda.
-- Preto e cinza muito escuros vão para o ameixa.
-- O contorno fica com no máximo 8 tons, somados à paleta. Pintar tudo de novo com 40 cores apagou a bochecha do herói.
-- Reaplicar o `contornar()` de hoje deixou a borda acinzentada e solta do corpo. O que funcionou foi usar a cor do material.
-- Falta decidir com o estilo: o sombrio e o retrô querem borda quase preta. Falta também conferir nos quadros de movimento.
+- Os valores ficam em `cores.borda`, no `ajustes/config.json`.
+- Vale para todos os estilos. Falta conferir o sombrio e o retrô, que pedem borda quase preta.
 
 Isso melhora a borda. **Não cria detalhe**: para isso são os itens 2 a 4.
 
