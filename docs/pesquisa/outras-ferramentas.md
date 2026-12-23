@@ -142,7 +142,7 @@ Cada item é um teste, não uma promessa. Todos usam a placa de vídeo.
 
 ### Grupos de personagens parecidos
 
-A ideia do Gabriel, com o que as outras ferramentas ensinam. Todas partem de um personagem aprovado, o **modelo do grupo**:
+Todas as opções partem de um personagem aprovado, o **modelo do grupo**:
 
 | Opção na tela | O que fica igual | O que muda |
 | --- | --- | --- |
