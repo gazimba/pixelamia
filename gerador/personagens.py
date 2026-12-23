@@ -63,6 +63,7 @@ def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
         estilo = estilo.replace(de, para)
     estilo = f"{estilo}, {CFG['acabamento']}"
     return _montar(CFG["pedidos"][qual], vista=c.get("vistas", {}).get(direcao, DIRECOES[direcao]["desenho"]), corpo=c["texto"], modelo=c["modelo"], estilo=estilo,
+                   copia=CFG["copia"],  # o estilo de um redesenho vem da imagem; descrever outro muda o personagem
                    tipo=c["tipo"], texto=traduzir(ficha["texto"]))
 
 
