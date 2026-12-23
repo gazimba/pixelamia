@@ -120,7 +120,7 @@ def _desenhar(proj, ficha, direcao, base):
     """Desenho grande e sprite de uma direção, sobre o boneco cinza que fixa a pose. `base` é a imagem que mostra quem é o personagem."""
     projeto = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
     estilo = projeto["estilo"]
-    referencias = [i for i in (base, personagens.boneco(ficha, direcao)) if i is not None]
+    referencias = [i for i in (base, personagens.boneco(ficha, direcao, base)) if i is not None]
     enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(referencias)]
     pedido = personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None)
 

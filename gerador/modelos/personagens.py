@@ -82,25 +82,30 @@ def _nas_costas(ficha, direcao):
     return [x for x in CFG["nas_costas"] if direcao == "cima" and cita(ficha["texto"], x["palavras"])]
 
 
+def _na_mao(ficha, direcao):
+    """Como a arma comprida aparece inteira nesta direção, se ele tiver uma."""
+    de_lado = DIRECOES[direcao].get("rosto") == "lado"
+    return [x["de_lado" if de_lado else "texto"] for x in CFG["na_mao"] if cita(ficha["texto"], x["palavras"])]
+
+
 def mostra_capa(ficha, direcao):
     return CORPOS[ficha["corpo"]]["tipo"] == "character" and any(x.get("capa") for x in _nas_costas(ficha, direcao))
 
 
-def boneco(ficha, direcao):
-    """Boneco cinza que fixa a pose, já de capa quando ela aparece."""
+def boneco(ficha, direcao, frente=None):
+    """Boneco cinza que fixa a pose, já de capa quando ela aparece, na cor que ela tem no desenho de `frente`."""
     c = CORPOS[ficha["corpo"]]
     if not c["boneco"]:
         return None
     m = getattr(bonecos, c["boneco"]) | c.get("ajuste", {}).get(direcao, {})
     im = bonecos.desenhar(bonecos.pose(m, 0, True), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
-    return capa.vestir(im) if mostra_capa(ficha, direcao) else im
+    return capa.vestir(im, frente and capa.cor_na_frente(frente)) if mostra_capa(ficha, direcao) else im
 
 
 def _vista(ficha, direcao):
     """Como a pessoa vê o personagem: arma comprida inteira e, de costas, onde ficam a capa e a mochila, se ele tiver."""
     vista = CORPOS[ficha["corpo"]].get("vistas", {}).get(direcao, DIRECOES[direcao]["desenho"])
-    usa = [x["texto"] for x in _nas_costas(ficha, direcao) + [x for x in CFG["na_mao"] if cita(ficha["texto"], x["palavras"])]]
-    return "; ".join([vista, *usa])
+    return "; ".join([vista, *(x["texto"] for x in _nas_costas(ficha, direcao)), *_na_mao(ficha, direcao)])
 
 
 def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):

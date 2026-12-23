@@ -183,3 +183,12 @@ def test_olhos_em_pele_escura():
     a[(a == (245, 200, 170)).all(-1)] = (100, 62, 48)
     s = np.asarray(reduzir(Image.fromarray(a), 64, rosto_de="frente")).astype(int)
     assert (s[..., :3] == rosto.CFG["branco"]).all(-1).sum() == 2
+
+
+def test_capa_de_costas_usa_a_cor_da_frente():
+    frente = bonecos.desenhar(bonecos.pose(bonecos.AVENTURA, 0, True), "baixo")[0].convert("RGB")
+    ImageDraw.Draw(frente).rectangle((250, 450, 774, 860), fill=(40, 110, 200))
+    cor = capa.cor_na_frente(frente)
+    assert np.abs(np.array(cor) - (40, 110, 200)).max() < 8
+    costas = bonecos.desenhar(bonecos.pose(bonecos.AVENTURA, 0, True), "cima")[0]
+    assert capa.vestir(costas, cor).getpixel((512, 600)) == cor
