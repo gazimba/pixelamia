@@ -5,7 +5,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from .erros import AgoraNao
+from ..erros import AgoraNao
 from .motor import ErroMotor
 
 

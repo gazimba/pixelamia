@@ -4,12 +4,13 @@ from functools import partial
 
 from PIL import Image
 
-from . import galeria, personagens, projetos, temas
-from .configuracao import ANGULOS, CONFIG, MOLDES
-from .dicionario import traduzir
-from .erros import AgoraNao, ErroDePedido
+from ..configuracao import ANGULOS, CONFIG, MOLDES
+from ..erros import AgoraNao, ErroDePedido
+from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde
+from ..modelos import objetos, personagens, projetos
+from ..textos import temas
+from ..textos.dicionario import traduzir
 from .fila import Fila, Trabalho
-from .imagens import abrir_enviada, centralizar, desenhar_molde
 from .motor import Motor, pasta_do_motor
 
 motor = Motor(CONFIG["motor"])
@@ -30,7 +31,7 @@ def _nos_estilos(projeto, estilos, temas_pedidos):
 def _desenhar_objeto(ident, proj, referencia, ficha):
     semente = _semente()
     enviadas = [motor.enviar(referencia)] if referencia is not None else []
-    galeria.novo(proj, ident, motor.gerar(ficha["pedido"], semente, enviadas), semente=semente, **ficha)
+    objetos.novo(proj, ident, motor.gerar(ficha["pedido"], semente, enviadas), semente=semente, **ficha)
 
 
 def _por_objeto(proj, quantas, referencia, **ficha):
@@ -60,8 +61,8 @@ def pedir_objeto(proj, texto, px, quantas, molde="livre", toques=(), temas_pedid
 
 def pedir_mudanca(proj, ident, texto, quantas):
     """Versões novas de um objeto pronto, com só uma coisa diferente."""
-    objeto = galeria.ler(proj, ident)
-    _por_objeto(proj, quantas, galeria.abrir(proj, ident, "grande"), texto=texto,
+    objeto = objetos.ler(proj, ident)
+    _por_objeto(proj, quantas, objetos.abrir(proj, ident, "grande"), texto=texto,
                 pedido=CONFIG["pedidos"]["mudar"].replace("{texto}", traduzir(texto)), px=objeto["px"], molde=objeto["molde"],
                 origem=ident, estilo=objeto.get("estilo"), temas=objeto.get("temas", []))
 

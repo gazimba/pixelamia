@@ -6,7 +6,7 @@ import pytest
 from apoio import esperar
 from PIL import Image
 
-from gerador import personagens
+from gerador.modelos import personagens
 
 
 def test_caminho_completo(api, tmp_path):

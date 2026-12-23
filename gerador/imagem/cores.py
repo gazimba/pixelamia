@@ -4,7 +4,7 @@ As contas são feitas em OKLab, um espaço em que distância igual parece difere
 """
 import numpy as np
 
-from .configuracao import CONFIG
+from ..configuracao import CONFIG
 
 CFG = CONFIG["cores"]
 _A = np.array([[.4122214708, .5363325363, .0514459929],

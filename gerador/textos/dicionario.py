@@ -2,7 +2,7 @@
 import re
 import unicodedata
 
-from .configuracao import PALAVRAS
+from ..configuracao import PALAVRAS
 
 
 def _sem_acento(t):

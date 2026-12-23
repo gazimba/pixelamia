@@ -1,6 +1,6 @@
 """Temas (medieval, futurista...): um ou dois por pedido. Com dois, o primeiro manda e o segundo entra como detalhe."""
-from .configuracao import TEMAS as CFG
-from .erros import ErroDePedido
+from ..configuracao import TEMAS as CFG
+from ..erros import ErroDePedido
 
 TEMAS = {t["id"]: t for t in CFG["temas"]}
 

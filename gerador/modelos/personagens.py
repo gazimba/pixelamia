@@ -12,14 +12,16 @@ import time
 import numpy as np
 from PIL import Image, ImageOps
 
-from . import bonecos, projetos, temas
-from .animar import folha, gif
-from .ciclo import cores_de, sprites_do_filme
-from .configuracao import CONFIG
-from .dicionario import traduzir
-from .erros import ErroDePedido, NaoExiste
-from .imagens import cor_do_contorno
-from .reduzir import reduzir_serie
+from ..configuracao import CONFIG
+from ..erros import ErroDePedido, NaoExiste
+from ..imagem import bonecos
+from ..imagem.animar import folha, gif
+from ..imagem.basico import cor_do_contorno
+from ..imagem.ciclo import cores_de, sprites_do_filme
+from ..imagem.reduzir import reduzir_serie
+from ..textos import temas
+from ..textos.dicionario import traduzir
+from . import projetos
 
 CFG = CONFIG["personagens"]
 FRENTE = "baixo"  # a primeira direção desenhada; as outras copiam o personagem dela

@@ -3,9 +3,11 @@
 import pytest
 
 import instalar
-from gerador import configuracao, personagens, projetos, temas
+from gerador import configuracao
 from gerador.erros import ErroDePedido
-from gerador.motor import montar_filme, montar_grafo
+from gerador.modelos import personagens, projetos
+from gerador.servicos.motor import montar_filme, montar_grafo
+from gerador.textos import temas
 
 
 def test_grafo_encadeia_referencias():
@@ -32,7 +34,7 @@ def test_estilos_completos():
 
 
 def test_dicionario():
-    from gerador.dicionario import traduzir
+    from gerador.textos.dicionario import traduzir
     bau = "treasure chest with a curved lid"
     assert traduzir("Baú de madeira, com BAU velho") == f"{bau} de madeira, com {bau} velho"
     assert traduzir("poste de luz e postes") == "street lamp post e postes"

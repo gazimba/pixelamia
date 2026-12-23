@@ -8,7 +8,7 @@ from pathlib import Path
 
 import requests
 
-from .configuracao import RAIZ
+from ..configuracao import RAIZ
 
 
 class ErroMotor(RuntimeError):

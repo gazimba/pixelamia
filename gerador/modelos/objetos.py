@@ -9,11 +9,11 @@ import time
 
 from PIL import Image
 
-from . import animar as luz
+from ..configuracao import CONFIG
+from ..erros import ErroDePedido, NaoExiste
+from ..imagem import animar as luz
+from ..imagem.basico import encolher
 from . import projetos
-from .configuracao import CONFIG
-from .erros import ErroDePedido, NaoExiste
-from .imagens import encolher
 
 ANIM = CONFIG["animacao"]
 ID = re.compile(r"^\d{13}-\d{1,3}$")

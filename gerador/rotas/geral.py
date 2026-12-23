@@ -2,11 +2,12 @@
 from fastapi import APIRouter, Response
 from fastapi.responses import FileResponse
 
-from .. import projetos, temas
 from ..configuracao import ANGULOS, AQUI, CONFIG, MOLDES
 from ..erros import NaoExiste
-from ..geracao import fila
-from ..imagens import desenhar_molde, em_png
+from ..imagem.basico import desenhar_molde, em_png
+from ..modelos import projetos
+from ..servicos.geracao import fila
+from ..textos import temas
 
 rotas = APIRouter()
 WEB = AQUI / "web"

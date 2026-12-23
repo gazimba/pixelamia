@@ -3,8 +3,8 @@ import json
 import re
 import unicodedata
 
-from .configuracao import ANGULOS, RAIZ
-from .erros import ErroDePedido, NaoExiste
+from ..configuracao import ANGULOS, RAIZ
+from ..erros import ErroDePedido, NaoExiste
 
 ESTILOS = RAIZ / "estilos"
 PROJETOS = RAIZ / "dados" / "projetos"

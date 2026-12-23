@@ -26,9 +26,10 @@ O [mapa da arquitetura](docs/arquitetura.md) mostra as partes do programa e onde
 ## Como escrevemos o código
 
 - **Português** em nomes, mensagens e comentários. Nomes dizem o que a coisa é: `quadros`, não `q2`.
+- **Cada pasta tem um papel** e só usa as que estão abaixo dela no mapa.
 - **Cada arquivo tem um assunto**, explicado na primeira linha. Se a explicação precisar de "e também", divida.
-- **Valores ajustáveis ficam nos JSON**, não no código.
-- **Rotas são finas:** conferem o formato e chamam uma função. A regra mora fora de `rotas/`.
+- **Valores ajustáveis ficam em `gerador/ajustes/`**, não no código.
+- **Rotas são finas:** conferem o formato e chamam uma função. A regra mora em `modelos/` ou `servicos/`.
 - **Erro para a pessoa** é `ErroDePedido`, `NaoExiste` ou `AgoraNao`, com uma frase que diga o que fazer.
 - **Comentário explica o porquê**, não o que a linha faz.
 - **O que começa com `_`** só é usado dentro do próprio arquivo.

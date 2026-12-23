@@ -2,62 +2,71 @@
 
 A Pixelamia é um programa que roda no seu computador. A tela, no navegador, só pede e mostra. As regras ficam em Python, e quem desenha é o ComfyUI, um programa à parte que chamamos de **motor**.
 
+## As pastas
+
+A organização segue a ideia do **MVC** (modelo, visão e controle), com uma parte a mais para o trabalho pesado de gerar imagem.
+
+```
+gerador/
+├── web/           Visão: as telas. Mostram e pedem, não decidem nada
+├── rotas/         Controle: recebem o pedido da tela e chamam quem resolve
+├── modelos/       Modelo: projetos, objetos e personagens, e como ficam guardados
+├── servicos/      Gerar: montar o pedido, organizar a fila e falar com o motor
+├── imagem/        Transformar o desenho grande em pixel art e em animação
+├── textos/        Temas e tradução das palavras difíceis
+├── ajustes/       Tudo o que dá para mudar sem programar (JSON)
+├── servidor.py    Junta as partes e abre o programa
+├── configuracao.py    Lê os ajustes
+└── erros.py       Erros com mensagem pronta para a pessoa
+```
+
+Fora dela, `estilos/` tem um arquivo por estilo de desenho, `testes/` tem os testes por assunto e `dados/` guarda os seus projetos (não vai para o GitHub).
+
+**Regra das camadas:** cada pasta só usa as que estão abaixo dela nesta ordem: `rotas`, `servicos`, `modelos`, `imagem` e `textos`. As duas últimas não usam nenhuma outra pasta. O teste `testes/test_arquitetura.py` confere isso.
+
+Aqui, `modelos/` são os dados da ferramenta. Os modelos de IA que desenham ficam no motor.
+
 ## O caminho de um pedido
 
 ```mermaid
 flowchart LR
     tela["Tela<br>web/"] --> rotas["Rotas<br>rotas/"]
-    rotas --> geracao["Pedidos<br>geracao.py"]
-    geracao --> fila["Fila<br>fila.py"]
-    fila --> motor["Motor<br>motor.py"]
-    motor --> guardar["Guardar<br>galeria.py e personagens.py"]
-    guardar --> desenho["Virar pixel art<br>reduzir.py, cores.py, ciclo.py"]
+    rotas --> geracao["Pedidos<br>servicos/geracao.py"]
+    geracao --> fila["Fila<br>servicos/fila.py"]
+    fila --> motor["Motor<br>servicos/motor.py"]
+    motor --> guardar["Guardar<br>modelos/"]
+    guardar --> desenho["Virar pixel art<br>imagem/"]
 ```
 
 1. A **tela** manda o texto e as escolhas.
 2. A **rota** confere o formato (tamanho do texto, limites) e repassa.
-3. **`geracao.py`** traduz as palavras difíceis, junta estilo, tema e ângulo, monta o pedido em inglês e cria um trabalho.
+3. **`servicos/geracao.py`** traduz as palavras difíceis, junta estilo, tema e ângulo, monta o pedido em inglês e cria um trabalho.
 4. A **fila** faz um trabalho por vez, em segundo plano. A tela pergunta como está.
 5. O **motor** devolve um desenho grande ou um vídeo.
-6. **`galeria.py`** ou **`personagens.py`** guarda o original, reduz para o tamanho pedido e grava a ficha.
-
-## As camadas
-
-Cada camada só usa as que estão abaixo dela.
-
-| Camada | Arquivos | O que faz |
-| --- | --- | --- |
-| Tela | `web/` | Mostra e pede. Não decide nada |
-| Entrada | `servidor.py`, `rotas/` | Recebe pedidos só deste computador e transforma erros em mensagens |
-| Pedidos | `geracao.py`, `fila.py` | Monta os pedidos e organiza a vez |
-| Guardados | `galeria.py`, `personagens.py`, `projetos.py` | Leem e gravam os arquivos em `dados/`. Só eles conhecem os nomes dos arquivos |
-| Imagem | `reduzir.py`, `cores.py`, `ciclo.py`, `animar.py`, `bonecos.py`, `imagens.py` | Recebem imagem e devolvem imagem. Não sabem de projeto, rota nem motor |
-| Texto | `temas.py`, `dicionario.py` | Trocam escolhas por palavras que o modelo entende |
-| Motor | `motor.py` | O único que conversa com o ComfyUI |
-| Base | `configuracao.py`, `erros.py` | Ajustes lidos dos JSON e erros com mensagem pronta |
+6. **`modelos/objetos.py`** ou **`modelos/personagens.py`** guarda o original, reduz para o tamanho pedido e grava a ficha.
 
 ## Onde mexer
 
 | Quero mudar | Mexa em |
 | --- | --- |
 | Criar um estilo de desenho | Um arquivo novo em `estilos/` |
-| Criar ou ajustar um tema | `temas.json` |
-| Corrigir uma palavra que sai errada | `dicionario.json` |
-| Textos dos pedidos, tamanhos, velocidades e limites | `config.json` |
-| Nome, proporção ou texto de um tipo de corpo | `config.json`, em `personagens.corpos`; as medidas do boneco ficam em `bonecos.py` |
-| Um movimento novo na lista | `config.json`, em `personagens.movimentos` |
-| Uma forma de objeto (molde) | `moldes.json` |
-| Contorno, tamanho ou recorte do fundo | `reduzir.py` |
-| Quantidade de cores, sombras e brilho | `cores.py` e `config.json`, em `cores` |
-| Salto ou sujeira no andar | `ciclo.py` |
-| Um efeito de luz | `animar.py` e `config.json`, em `animacao.efeitos` |
-| Trocar o modelo que desenha | `motor.py` e `config.json`; o download fica em `instalar.py` |
+| Criar ou ajustar um tema | `ajustes/temas.json` |
+| Corrigir uma palavra que sai errada | `ajustes/dicionario.json` |
+| Textos dos pedidos, tamanhos, velocidades e limites | `ajustes/config.json` |
+| Nome, proporção ou texto de um tipo de corpo | `ajustes/config.json`, em `personagens.corpos`; as medidas do boneco ficam em `imagem/bonecos.py` |
+| Um movimento novo na lista | `ajustes/config.json`, em `personagens.movimentos` |
+| Uma forma de objeto (molde) | `ajustes/moldes.json` |
+| Contorno, tamanho ou recorte do fundo | `imagem/reduzir.py` |
+| Quantidade de cores, sombras e brilho | `imagem/cores.py` e `ajustes/config.json`, em `cores` |
+| Salto ou sujeira no andar | `imagem/ciclo.py` |
+| Um efeito de luz | `imagem/animar.py` e `ajustes/config.json`, em `animacao.efeitos` |
+| Trocar o modelo que desenha | `servicos/motor.py` e `ajustes/config.json`; o download fica em `instalar.py` |
 | Um botão ou campo na tela | `web/`, o formato em `rotas/formatos.py` e a rota do assunto em `rotas/` |
 
 ## Padrões usados
 
 - **Camadas:** as rotas são finas e as regras não sabem que existe uma página web. Por isso os testes de imagem rodam sem servidor.
-- **Repositório:** `galeria.py`, `personagens.py` e `projetos.py` escondem como as coisas ficam no disco.
+- **Repositório:** `modelos/objetos.py`, `modelos/personagens.py` e `modelos/projetos.py` escondem como as coisas ficam no disco.
 - **Fila de comandos:** cada imagem é um passo com tudo o que precisa para rodar depois.
-- **Adaptador:** `motor.py` esconde o ComfyUI. Dá para trocar o motor sem mexer no resto, e os testes usam um de mentira.
+- **Adaptador:** `servicos/motor.py` esconde o ComfyUI. Dá para trocar o motor sem mexer no resto, e os testes usam um de mentira.
 - **Ajustes fora do código:** estilos, temas, corpos e limites são dados, então dá para contribuir sem programar.

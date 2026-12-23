@@ -6,7 +6,9 @@ import pytest
 from apoio import png
 from fastapi.testclient import TestClient
 
-from gerador import configuracao, geracao, personagens, projetos, servidor
+from gerador import configuracao, servidor
+from gerador.modelos import personagens, projetos
+from gerador.servicos import geracao
 
 
 @pytest.fixture

@@ -64,8 +64,8 @@ Tudo o que é seu fica em `dados/projetos/<projeto>/`. A pasta `salvos` tem os a
 ## Deu problema?
 
 - **O motor não abre:** veja o fim do arquivo `motor.log`.
-- **O motor cai no meio:** feche outros programas que usam a placa. Se continuar, aumente `reserva_video_gb` em `gerador/config.json`.
-- **O desenho não tem nada a ver com o pedido:** algumas palavras em português confundem o modelo. Acrescente a tradução em `gerador/dicionario.json`.
+- **O motor cai no meio:** feche outros programas que usam a placa. Se continuar, aumente `reserva_video_gb` em `gerador/ajustes/config.json`.
+- **O desenho não tem nada a ver com o pedido:** algumas palavras em português confundem o modelo. Acrescente a tradução em `gerador/ajustes/dicionario.json`.
 - **O brilho pegou a parte errada:** clique no desenho, na cor certa.
 
 ## Participar

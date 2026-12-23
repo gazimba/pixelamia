@@ -5,7 +5,7 @@ import io
 
 from PIL import Image, ImageColor, ImageDraw
 
-from .erros import ErroDePedido
+from ..erros import ErroDePedido
 from .reduzir import reduzir
 
 LADO = 1024  # tamanho das imagens de referência

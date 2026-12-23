@@ -4,9 +4,9 @@ import os
 from fastapi import APIRouter, Response
 from fastapi.responses import FileResponse
 
-from .. import projetos
 from ..erros import ErroDePedido
-from ..imagens import abrir_enviada, boneco_neutro, em_png
+from ..imagem.basico import abrir_enviada, boneco_neutro, em_png
+from ..modelos import projetos
 from .formatos import Ajustes, Enviada, NovoProjeto
 
 rotas = APIRouter()

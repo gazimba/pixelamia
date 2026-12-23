@@ -2,7 +2,8 @@
 from fastapi import APIRouter
 from fastapi.responses import FileResponse
 
-from .. import galeria, geracao
+from ..modelos import objetos
+from ..servicos import geracao
 from .formatos import Animacao, Mudanca, Nome, NovoObjeto, Tamanho
 
 rotas = APIRouter(prefix="/api/p/{proj}")
@@ -10,12 +11,12 @@ rotas = APIRouter(prefix="/api/p/{proj}")
 
 @rotas.get("/galeria")
 def listar(proj: str):
-    return galeria.listar(proj)
+    return objetos.listar(proj)
 
 
 @rotas.get("/imagem/{ident}.png")
 def imagem(proj: str, ident: str, tipo: str = ""):
-    return FileResponse(galeria.arquivo(proj, ident, tipo))
+    return FileResponse(objetos.arquivo(proj, ident, tipo))
 
 
 @rotas.post("/gerar")
@@ -32,25 +33,25 @@ def mudar(proj: str, ident: str, p: Mudanca):
 
 @rotas.post("/tamanho/{ident}")
 def mudar_tamanho(proj: str, ident: str, p: Tamanho):
-    return galeria.mudar_tamanho(proj, ident, p.px)
+    return objetos.mudar_tamanho(proj, ident, p.px)
 
 
 @rotas.post("/animar/{ident}")
 def animar(proj: str, ident: str, p: Animacao):
-    return galeria.animar(proj, ident, p.efeito, p.velocidade, p.forca, p.halo, p.pontos)
+    return objetos.animar(proj, ident, p.efeito, p.velocidade, p.forca, p.halo, p.pontos)
 
 
 @rotas.post("/parar/{ident}")
 def parar(proj: str, ident: str):
-    return galeria.parar(proj, ident)
+    return objetos.parar(proj, ident)
 
 
 @rotas.post("/salvar/{ident}")
 def salvar(proj: str, ident: str, p: Nome):
-    return galeria.salvar(proj, ident, p.nome)
+    return objetos.salvar(proj, ident, p.nome)
 
 
 @rotas.post("/descartar/{ident}")
 def descartar(proj: str, ident: str, voltar: bool = False):
-    galeria.descartar(proj, ident, voltar)
+    objetos.descartar(proj, ident, voltar)
     return {"ok": True}

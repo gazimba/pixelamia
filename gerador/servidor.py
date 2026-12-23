@@ -10,8 +10,8 @@ from fastapi.responses import JSONResponse
 
 from .configuracao import CONFIG
 from .erros import ErroDePedido
-from .geracao import fila, motor
 from .rotas import geral, objetos, personagens, projetos
+from .servicos.geracao import fila, motor
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 for parte in (geral, projetos, objetos, personagens):

@@ -5,8 +5,9 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from gerador import bonecos, ciclo, personagens
-from gerador.ciclo import para_pixels, sprites_do_filme
+from gerador.imagem import bonecos, ciclo
+from gerador.imagem.ciclo import para_pixels, sprites_do_filme
+from gerador.modelos import personagens
 
 
 @pytest.mark.parametrize("modelo", [bonecos.BIPEDE, bonecos.QUADRUPEDE])

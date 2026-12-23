@@ -1,4 +1,4 @@
-"""Lê os arquivos de ajuste uma vez só. Quem precisa de um valor ajustável importa daqui."""
+"""Lê os arquivos de ajustes/ uma vez só. Quem precisa de um valor ajustável importa daqui."""
 import json
 from pathlib import Path
 
@@ -7,7 +7,7 @@ RAIZ = AQUI.parent
 
 
 def _ler(nome):
-    return json.loads((AQUI / nome).read_text(encoding="utf-8"))
+    return json.loads((AQUI / "ajustes" / nome).read_text(encoding="utf-8"))
 
 
 CONFIG = _ler("config.json")

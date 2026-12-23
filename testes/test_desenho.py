@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from gerador import animar
-from gerador.reduzir import reduzir, reduzir_serie
+from gerador.imagem import animar
+from gerador.imagem.reduzir import reduzir, reduzir_serie
 
 
 def test_reduzir_tamanho_fundo_e_contorno():

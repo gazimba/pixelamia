@@ -2,7 +2,8 @@
 from fastapi import APIRouter
 from fastapi.responses import FileResponse
 
-from .. import geracao, personagens
+from ..modelos import personagens
+from ..servicos import geracao
 from .formatos import Direcoes, Movimento, Nome, NovoPersonagem
 
 rotas = APIRouter()
