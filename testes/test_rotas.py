@@ -7,6 +7,7 @@ from apoio import esperar
 from PIL import Image
 
 from gerador.modelos import personagens
+from gerador.servicos import geracao
 
 
 def test_caminho_completo(api, tmp_path):
@@ -104,3 +105,18 @@ def test_gera_em_varios_estilos_com_temas(api):
     assert {i["estilo"] for i in itens} == {"sombrio", "retro-8-bits"} and all("futuristic" in i["pedido"] for i in itens)
     assert api.post(b + "/gerar", json=pedido | {"estilos": ["nada"]}).status_code == 400
     assert api.post(b + "/gerar", json=pedido | {"temas": ["medieval", "atual", "mistico"]}).status_code == 400
+
+
+@pytest.mark.parametrize("corpo, retocado", [("aventura", False), ("adulto", False), ("cabecudo", True)])
+def test_humanos_detalhados_nao_passam_pelo_retoque(api, monkeypatch, corpo, retocado):
+    pedidos, gerar = [], geracao.motor.gerar
+
+    def anotar(pedido, *resto):
+        pedidos.append(pedido)
+        return gerar(pedido, *resto)
+
+    monkeypatch.setattr(geracao.motor, "gerar", anotar)
+    b = f"/api/p/{api.post('/api/projetos', json={'nome': 'Rosto', 'estilo': 'rpg-16-bits'}).json()['id']}/personagens"
+    api.post(b, json={"texto": "ferreiro", "corpo": corpo, "px": 64, "quantas": 1})
+    esperar(api)
+    assert (geracao.RETOQUE["personagem"] in pedidos) is retocado

@@ -119,10 +119,6 @@ def pedido_de_detalhe(ficha):
     return _montar(CFG["pedidos"]["mais_detalhe"], texto=traduzir(ficha["texto"]))
 
 
-def pedido_da_cabeca(ficha, direcao):
-    return _montar(CONFIG["retoque"]["cabeca"]["pedido"], vista=DIRECOES[direcao]["desenho"], texto=traduzir(ficha["texto"]))
-
-
 def fundo_do_filme(sprite):
     """Branco, a não ser que o personagem tenha branco: aí usa a cor mais longe das dele."""
     cores = cores_de(sprite).astype(float)

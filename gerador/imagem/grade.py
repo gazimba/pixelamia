@@ -12,26 +12,25 @@ from .reduzir import espalhar
 CFG = CONFIG["retoque"]
 
 
-def _medidas(tamanho, folga):
+def _medidas(tamanho):
     """Lado de cada pixel ampliado e onde o sprite começa na imagem grande."""
     lado = CFG["lado"]
-    k = lado // (max(tamanho) + 2 * folga)
+    k = lado // (max(tamanho) + 2 * CFG["folga"])
     return k, [(lado - t * k) // 2 for t in tamanho]
 
 
-def ampliar(sprite, folga=CFG["folga"]):
-    """`folga`: pixels vazios em volta. Quanto menos, maior fica cada pixel."""
-    k, inicio = _medidas(sprite.size, folga)
+def ampliar(sprite):
+    k, inicio = _medidas(sprite.size)
     t = Image.new("RGB", (CFG["lado"], CFG["lado"]), "white")
     g = sprite.convert("RGBA").resize((sprite.width * k, sprite.height * k), Image.NEAREST)
     t.paste(g, inicio, g)
     return t
 
 
-def ler(grande, sprite, folga=CFG["folga"]):
+def ler(grande, sprite):
     """O sprite retocado, com a claridade de antes, ou o original se o modelo saiu da grade ou mudou a silhueta ou as cores."""
     grande = np.asarray(grande.convert("RGB").resize((CFG["lado"], CFG["lado"])))
-    k, (x, y) = _medidas(sprite.size, folga)
+    k, (x, y) = _medidas(sprite.size)
     w, h = sprite.size
     celulas = grande[y:y + h * k, x:x + w * k].reshape(h, k, w, k, 3).transpose(0, 2, 1, 3, 4)
     beira = k // 4  # a divisa entre dois pixels sai borrada: vale o miolo
@@ -55,12 +54,3 @@ def ler(grande, sprite, folga=CFG["folga"]):
     novo[cheio, :3] = cor[cheio]
     novo[cheio, 3] = 255
     return Image.fromarray(novo)
-
-
-def caixa_da_cabeca(sprite, parte):
-    """Onde fica a cabeça de um personagem em pé: `parte` da altura, centrada no topo do cabelo."""
-    altura = round(sprite.height * parte)
-    x0, _, x1, _ = sprite.crop((0, 0, sprite.width, altura // 2)).getbbox()
-    meia = round(altura * CFG["cabeca"]["largura"] / 2)
-    meio = (x0 + x1) // 2
-    return max(0, meio - meia), 0, min(sprite.width, meio + meia), altura

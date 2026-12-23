@@ -45,7 +45,7 @@ flowchart LR
 5. O **motor** devolve um desenho grande ou um vídeo.
 6. **`modelos/objetos.py`** ou **`modelos/personagens.py`** guarda o original e a ficha.
 
-Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho pedido, amplia sem borrar, o modelo melhora e cada pixel é lido de volta no lugar exato. A claridade volta à de antes; se o resultado sair da grade, ou mudar a silhueta ou as cores, ele tenta de novo e, por fim, fica com o anterior. Nos corpos marcados com `mais_detalhe`, a frente é antes redesenhada com dobras, bolsos e costuras, e as outras direções copiam dela. Nos corpos com `cabeca`, o rosto passa por mais um retoque sozinho, bem ampliado.
+Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho pedido, amplia sem borrar, o modelo melhora e cada pixel é lido de volta no lugar exato. A claridade volta à de antes; se o resultado sair da grade, ou mudar a silhueta ou as cores, ele tenta de novo e, por fim, fica com o anterior. Nos corpos marcados com `mais_detalhe`, a frente é antes redesenhada com dobras, bolsos e costuras, e as outras direções copiam dela. Corpos com `"retoque": false` (os humanos detalhados) ficam com o desenho reduzido direto: em rosto de poucos pixels, o retoque trocava olhos, barba e cor do cabelo.
 
 ## Onde mexer
 

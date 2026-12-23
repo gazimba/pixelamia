@@ -106,13 +106,6 @@ def test_retoque_escuro_e_clareado_e_troca_de_cor_e_recusada():
     assert grade.ler(Image.merge("RGB", grande.split()[::-1]), s) is s
 
 
-def test_caixa_da_cabeca_fica_no_topo():
-    boneco = bonecos.desenhar(bonecos.pose(bonecos.AVENTURA, 0, True), "baixo")[0]
-    s = reduzir(boneco, 64)
-    x0, y0, x1, y1 = grade.caixa_da_cabeca(s, 0.39)
-    assert y0 == 0 and y1 == 25 and x0 >= 0 and x1 <= s.width and abs((x0 + x1) / 2 - s.width / 2) <= 2
-
-
 def test_bota_branca_nao_some_e_vao_da_alca_some():
     im = Image.new("RGB", (1024, 1024), "white")
     d = ImageDraw.Draw(im)
