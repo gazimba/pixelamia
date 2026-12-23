@@ -194,6 +194,9 @@
       {"palavras": ["capa", "manto", "cape", "cloak"], "capa": true, "texto": "the cape has the same shape as the gray cape in image 2, it is one single piece of cloth in front of the body, it covers the whole back, both arms and both sides from the shoulders down to the calves, its two side edges are the outline of the figure, nothing hangs behind it, only the head shows above it and the boots below it"},
       {"palavras": ["mochila", "backpack"], "texto": "the backpack is drawn in front of the body and covers the middle of the back"}
     ],
+    "na_mao": [
+      {"palavras": ["cajado", "bastao", "lanca", "alabarda", "tridente", "staff", "spear", "halberd", "trident"], "texto": "the long weapon is held perfectly upright beside the body, away from the clothes and the boots, fully visible in one straight piece from its top to its bottom tip on the ground, nothing covers it or cuts it"}
+    ],
     "direcoes": [
       {"id": "baixo", "nome": "Frente", "rosto": "frente", "desenho": "front view, facing the viewer", "filme": "seen from the front, facing the viewer"},
       {"id": "esquerda", "nome": "Esquerda", "rosto": "lado", "desenho": "side view, facing left", "filme": "seen from the side, facing left"},

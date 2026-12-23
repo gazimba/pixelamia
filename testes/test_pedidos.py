@@ -73,3 +73,10 @@ def test_capa_e_mochila_so_entram_nas_costas_de_quem_usa():
     assert "the cape has" in pedido("guerreira de capa verde") and "the backpack is" not in pedido("guerreira de capa verde")
     assert "the backpack is" in pedido("herói com mochila") and "the cape has" not in pedido("escapamento")
     assert "the cape has" not in pedido("guerreira de capa verde", "esquerda")
+
+
+def test_arma_comprida_aparece_inteira_em_todas_as_direcoes():
+    for d in personagens.DESENHADAS:
+        com, sem = (personagens.pedido_de_desenho({"texto": t, "corpo": "detalhado"}, d, "x") for t in ("maga com cajado", "maga"))
+        assert "from its top to its bottom tip" in com and "bottom tip" not in sem
+    assert "wizard staff" not in com and "gem on top" in com

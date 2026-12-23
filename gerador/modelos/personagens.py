@@ -97,9 +97,9 @@ def boneco(ficha, direcao):
 
 
 def _vista(ficha, direcao):
-    """Como a pessoa vê o personagem. De costas, diz onde ficam a capa e a mochila, se ele tiver."""
+    """Como a pessoa vê o personagem: arma comprida inteira e, de costas, onde ficam a capa e a mochila, se ele tiver."""
     vista = CORPOS[ficha["corpo"]].get("vistas", {}).get(direcao, DIRECOES[direcao]["desenho"])
-    usa = [x["texto"] for x in _nas_costas(ficha, direcao)]
+    usa = [x["texto"] for x in _nas_costas(ficha, direcao) + [x for x in CFG["na_mao"] if cita(ficha["texto"], x["palavras"])]]
     return "; ".join([vista, *usa])
 
 
