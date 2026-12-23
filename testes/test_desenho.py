@@ -127,6 +127,6 @@ def test_parte_fina_nao_vira_risco_preto_e_borda_fica_mais_clara():
     s = reduzir(im, 64)
     a = np.asarray(s)
     assert (a[10:30, :, 0].max(1) > 120).all()
-    base = a[-1][a[-1, :, 3] > 0][:, :3].mean()
     b = np.asarray(cores.pintar([s], 32, cores.intensidade("natural"))[0])
-    assert b[-1][b[-1, :, 3] > 0][:, :3].mean() > base
+    borda = cores.beirada(a[..., 3] > 0)
+    assert b[borda][:, :3].mean() > a[borda][:, :3].mean()
