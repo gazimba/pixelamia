@@ -70,6 +70,6 @@ def test_capa_e_mochila_so_entram_nas_costas_de_quem_usa():
     def pedido(texto, direcao="cima"):
         return personagens.pedido_de_desenho({"texto": texto, "corpo": "aventura"}, direcao, "estilo")
 
-    assert "the cape is one" in pedido("guerreira de capa verde") and "the backpack is" not in pedido("guerreira de capa verde")
-    assert "the backpack is" in pedido("herói com mochila") and "the cape is one" not in pedido("escapamento")
-    assert "the cape is one" not in pedido("guerreira de capa verde", "esquerda")
+    assert "the cape has" in pedido("guerreira de capa verde") and "the backpack is" not in pedido("guerreira de capa verde")
+    assert "the backpack is" in pedido("herói com mochila") and "the cape has" not in pedido("escapamento")
+    assert "the cape has" not in pedido("guerreira de capa verde", "esquerda")

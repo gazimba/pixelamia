@@ -61,6 +61,7 @@ Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho p
 | Contorno, tamanho ou recorte do fundo | `imagem/reduzir.py` |
 | Do opaco ao bem colorido | `ajustes/config.json`, em `cores.intensidades` |
 | O segundo passo, que dá nitidez ao sprite | `ajustes/config.json`, em `retoque`; a leitura da grade fica em `imagem/grade.py` |
+| Como a capa é vista de costas e quando o desenho é refeito | `ajustes/config.json`, em `capa`; a conta fica em `imagem/capa.py` |
 | Capa, mochila e outras coisas vistas de costas | `ajustes/config.json`, em `personagens.nas_costas` |
 | Quantidade de cores, sombras e brilho | `imagem/cores.py` e `ajustes/config.json`, em `cores` |
 | Salto ou sujeira no andar | `imagem/ciclo.py` |

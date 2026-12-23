@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from gerador.imagem import animar, cores, grade
+from gerador.imagem import animar, bonecos, capa, cores, grade
 from gerador.imagem.reduzir import recortar, reduzir, reduzir_serie
 
 
@@ -109,3 +109,11 @@ def test_bota_branca_nao_some_e_vao_da_alca_some():
     d.rectangle((324, 700, 500, 876), fill="white")  # bota: branco encostado em outra cor
     _, m = recortar(im)
     assert m[800, 400] and not m[250, 500]
+
+
+def test_capa_inteira_e_reconhecida():
+    boneco = bonecos.desenhar(bonecos.pose(bonecos.AVENTURA, 0, True), "cima")[0]
+    vestido = capa.vestir(boneco)
+    aberta = vestido.copy()
+    ImageDraw.Draw(aberta).rectangle((430, 500, 594, 800), fill=(200, 60, 60))  # roupa no meio, capa só dos lados
+    assert capa.inteira(vestido) > capa.CFG["inteira"] > capa.inteira(aberta)

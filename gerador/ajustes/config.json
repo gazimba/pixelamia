@@ -77,6 +77,14 @@
     "sombra_desbotada": 0.1,
     "encaixes": 5
   },
+  "capa": {
+    "tentativas": 4,
+    "inteira": 0.72,
+    "faixa": [0.5, 0.74],
+    "tinta": 0.05,
+    "claridade": 0.17,
+    "contorno": [[-0.5, 0.355], [0.5, 0.355], [1, 0.42], [1.12, 0.83], [-1.12, 0.83], [-1, 0.42]]
+  },
   "personagens": {
     "tentativas_padrao": 3,
     "peso_do_traco": 0.42,
@@ -97,7 +105,7 @@
         "mais_detalhe": true,
         "tipo": "character",
         "modelo": "mannequin",
-        "texto": "stylized RPG hero proportions about three heads tall, sturdy body, slightly large head, big readable hands and boots, standing on two legs",
+        "texto": "stylized RPG hero proportions about three heads tall, sturdy body, slightly large head, big readable face with large expressive eyes, big hands and boots, standing on two legs",
         "vistas": {
           "cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden"
         }
@@ -124,7 +132,7 @@
       {"id": "livre", "nome": "Outro formato", "boneco": null, "tipo": "creature", "modelo": "", "texto": "a non-human game creature with exactly the body shape described and nothing more, no human body, no human arms, no human legs"}
     ],
     "nas_costas": [
-      {"palavras": ["capa", "manto", "cape", "cloak"], "texto": "the cape is one single piece of cloth in front of the body, it covers the whole back, both arms and both sides from the shoulders down to the calves, its two side edges are the outline of the figure, nothing hangs behind it, only the head shows above it and the boots below it"},
+      {"palavras": ["capa", "manto", "cape", "cloak"], "capa": true, "texto": "the cape has the same shape as the gray cape in image 2, it is one single piece of cloth in front of the body, it covers the whole back, both arms and both sides from the shoulders down to the calves, its two side edges are the outline of the figure, nothing hangs behind it, only the head shows above it and the boots below it"},
       {"palavras": ["mochila", "backpack"], "texto": "the backpack is drawn in front of the body and covers the middle of the back"}
     ],
     "direcoes": [
@@ -137,7 +145,7 @@
       "primeiro": "Turn this gray {modelo} into {texto}, {corpo}. Keep the same pose, position, size and facing direction as the {modelo}. {vista}. {estilo}",
       "primeiro_livre": "{texto}. {corpo}. {vista}, slightly from above, {estilo}",
       "direcao": "Redraw the {tipo} from image 1 in the exact pose, size, position and facing direction of the gray {modelo} in image 2. Same {tipo}, same colors, same markings, same clothes, same eyes and expression, same proportions as image 1. {texto}. {vista}. {copia}",
-      "mais_detalhe": "Add detail to this pixel art game sprite. Keep the same pixel grid, big square pixels, same pose, same size, same outline, same colors, same materials, same face and same clothes. Add deep cloth folds, pockets, seams, straps, laces and buckles where they fit, shiny highlights and strong dark shadows between the parts. Clear readable face with two eyes. Crisp 16-bit pixel art, dark outline, plain solid flat white background, no floor, no shadow",
+      "mais_detalhe": "This pixel art game sprite is {texto}. Add detail to it. Keep the same pixel grid, big square pixels, same pose, same size, same outline and same colors. Keep every garment, armor plate and accessory, with the same color and material. Do not change the head, the hair or the face. Add deep cloth folds, pockets, seams, straps, laces and buckles where they fit, shiny highlights and strong dark shadows between the parts. Clear readable face with two eyes. Crisp 16-bit pixel art, dark outline, plain solid flat white background, no floor, no shadow",
       "direcao_livre": "Redraw the same {tipo} from image 1 turned around: {vista}. Same body shape, same colors, same markings, same size. {corpo}. {copia}",
       "filme": "Pixel art game sprite animation of {texto}, {vista}. The {tipo} {movimento}. Steady rhythm, the body stays in the center of the frame and keeps facing the same way. Static camera. The background is completely empty, plain solid {fundo}, no floor, no ground line, no shadow. Crisp pixels, flat colors."
     },

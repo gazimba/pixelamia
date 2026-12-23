@@ -15,7 +15,7 @@ from PIL import Image, ImageOps
 
 from ..configuracao import CONFIG
 from ..erros import AgoraNao, ErroDePedido, NaoExiste
-from ..imagem import bonecos
+from ..imagem import bonecos, capa
 from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno
 from ..imagem.ciclo import cores_de, sprites_do_filme
@@ -77,18 +77,29 @@ def _montar(pedido, /, **partes):
     return pedido
 
 
-def boneco(corpo, direcao):
-    c = CORPOS[corpo]
+def _nas_costas(ficha, direcao):
+    """O que o personagem leva nas costas, só quando elas aparecem."""
+    return [x for x in CFG["nas_costas"] if direcao == "cima" and cita(ficha["texto"], x["palavras"])]
+
+
+def mostra_capa(ficha, direcao):
+    return CORPOS[ficha["corpo"]]["tipo"] == "character" and any(x.get("capa") for x in _nas_costas(ficha, direcao))
+
+
+def boneco(ficha, direcao):
+    """Boneco cinza que fixa a pose, já de capa quando ela aparece."""
+    c = CORPOS[ficha["corpo"]]
     if not c["boneco"]:
         return None
     m = getattr(bonecos, c["boneco"]) | c.get("ajuste", {}).get(direcao, {})
-    return bonecos.desenhar(bonecos.pose(m, 0, True), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
+    im = bonecos.desenhar(bonecos.pose(m, 0, True), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
+    return capa.vestir(im) if mostra_capa(ficha, direcao) else im
 
 
 def _vista(ficha, direcao):
     """Como a pessoa vê o personagem. De costas, diz onde ficam a capa e a mochila, se ele tiver."""
     vista = CORPOS[ficha["corpo"]].get("vistas", {}).get(direcao, DIRECOES[direcao]["desenho"])
-    usa = [x["texto"] for x in CFG["nas_costas"] if direcao == "cima" and cita(ficha["texto"], x["palavras"])]
+    usa = [x["texto"] for x in _nas_costas(ficha, direcao)]
     return "; ".join([vista, *usa])
 
 
@@ -102,6 +113,10 @@ def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
     # "copia": o estilo de um redesenho vem da imagem; descrever outro muda o personagem
     return _montar(CFG["pedidos"][qual], vista=_vista(ficha, direcao), corpo=c["texto"], modelo=c["modelo"], estilo=estilo,
                    copia=CFG["copia"], tipo=c["tipo"], texto=", ".join(filter(None, descricao)))
+
+
+def pedido_de_detalhe(ficha):
+    return _montar(CFG["pedidos"]["mais_detalhe"], texto=traduzir(ficha["texto"]))
 
 
 def fundo_do_filme(sprite):

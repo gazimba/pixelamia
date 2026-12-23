@@ -7,7 +7,7 @@ from PIL import Image
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
-from ..imagem import grade
+from ..imagem import capa, grade
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
 from ..modelos import objetos, personagens, projetos
@@ -88,22 +88,40 @@ def pedir_mudanca(proj, ident, texto, quantas):
 
 
 # ---------- personagens ----------
-def _vestir(pequeno):
+def _detalhar(ficha, pequeno):
     """Redesenha a frente com dobras, bolsos e costuras do tamanho certo para o sprite. As outras direções copiam deste desenho."""
     grande = motor.enviar(grade.ampliar(pequeno), "pixelamia-roupa.png")
-    return motor.gerar(personagens.CFG["pedidos"]["mais_detalhe"], _semente(), [grande])
+    return motor.gerar(personagens.pedido_de_detalhe(ficha), _semente(), [grande])
+
+
+def _capa_inteira(gerar):
+    """Repete o desenho de costas até a capa sair numa peça só. Se nenhum sair, fica o melhor."""
+    melhor, nota = None, -1
+    for _ in range(capa.CFG["tentativas"]):
+        dado = gerar()
+        agora = capa.inteira(Image.open(io.BytesIO(dado)))
+        if agora > nota:
+            melhor, nota = dado, agora
+        if nota >= capa.CFG["inteira"]:
+            break
+    return melhor
 
 
 def _desenhar(proj, ficha, direcao, base):
     """Desenho grande e sprite de uma direção, sobre o boneco cinza que fixa a pose. `base` é a imagem que mostra quem é o personagem."""
     projeto = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
     estilo = projeto["estilo"]
-    referencias = [i for i in (base, personagens.boneco(ficha["corpo"], direcao)) if i is not None]
+    referencias = [i for i in (base, personagens.boneco(ficha, direcao)) if i is not None]
     enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(referencias)]
-    dado = motor.gerar(personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None), _semente(), enviadas)
+    pedido = personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None)
+
+    def gerar():
+        return motor.gerar(pedido, _semente(), enviadas)
+
+    dado = _capa_inteira(gerar) if personagens.mostra_capa(ficha, direcao) else gerar()
     pequeno = personagens.pequeno(proj, ficha, dado)
     if direcao == personagens.FRENTE and personagens.CORPOS[ficha["corpo"]].get("mais_detalhe"):
-        dado = _vestir(pequeno)
+        dado = _detalhar(ficha, pequeno)
         ficha.pop("passo")  # o desenho é outro: a escala sai dele
         pequeno = personagens.pequeno(proj, ficha, dado)
     return dado, _retocar(pequeno, "de_costas" if direcao == "cima" else "personagem", projeto["cores"])
