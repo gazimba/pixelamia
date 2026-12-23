@@ -1,4 +1,5 @@
 """Transforma o que a pessoa pediu em trabalhos para o motor. É aqui que o pedido em inglês é montado."""
+import io
 import random
 from functools import partial
 
@@ -6,7 +7,8 @@ from PIL import Image
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
-from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde
+from ..imagem import grade
+from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
 from ..modelos import objetos, personagens, projetos
 from ..textos import temas
@@ -16,6 +18,7 @@ from .motor import Motor, pasta_do_motor
 
 motor = Motor(CONFIG["motor"])
 fila = Fila(motor)
+RETOQUE = CONFIG["retoque"]
 
 
 def _semente():
@@ -28,11 +31,22 @@ def _nos_estilos(projeto, estilos, temas_pedidos):
     return [(e, projetos.com_estilo(projeto, e)) for e in dict.fromkeys(estilos)] or [(None, projeto)]
 
 
+def _retocar(sprite, pedido, cores):
+    """Segundo passo: o modelo melhora o sprite já pequeno. É o que faz olhos e detalhes ficarem nítidos."""
+    if not RETOQUE["ligado"] or cores < RETOQUE["cores_minimas"]:
+        return sprite
+    dado = motor.gerar(RETOQUE[pedido], _semente(), [motor.enviar(grade.ampliar(sprite), "pixelamia-retoque.png")])
+    return grade.ler(Image.open(io.BytesIO(dado)), sprite)
+
+
 # ---------- objetos ----------
 def _desenhar_objeto(ident, proj, referencia, ficha):
     semente = _semente()
     enviadas = [motor.enviar(referencia)] if referencia is not None else []
-    objetos.novo(proj, ident, motor.gerar(ficha["pedido"], semente, enviadas), semente=semente, **ficha)
+    dado = motor.gerar(ficha["pedido"], semente, enviadas)
+    projeto = projetos.com_estilo(projetos.ler(proj), ficha["estilo"])
+    pequeno = _retocar(encolher(Image.open(io.BytesIO(dado)), ficha["px"], projeto), "objeto", projeto["cores"])
+    objetos.novo(proj, ident, dado, pequeno, semente=semente, **ficha)
 
 
 def _por_objeto(proj, quantas, referencia, **ficha):
@@ -71,22 +85,26 @@ def pedir_mudanca(proj, ident, texto, quantas):
 
 # ---------- personagens ----------
 def _desenhar(proj, ficha, direcao, base):
-    """Desenho parado, sobre o boneco cinza que fixa a pose. `base` é a imagem que mostra quem é o personagem."""
-    estilo = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))["estilo"]
+    """Desenho grande e sprite de uma direção, sobre o boneco cinza que fixa a pose. `base` é a imagem que mostra quem é o personagem."""
+    projeto = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
+    estilo = projeto["estilo"]
     referencias = [i for i in (base, personagens.boneco(ficha["corpo"], direcao)) if i is not None]
     enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(referencias)]
-    return motor.gerar(personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None), _semente(), enviadas)
+    dado = motor.gerar(personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None), _semente(), enviadas)
+    pequeno = personagens.pequeno(proj, ficha, dado)
+    return dado, _retocar(pequeno, "de_costas" if direcao == "cima" else "personagem", projeto["cores"])
 
 
 def _desenhar_frente(ident, proj, ficha, imagem):
-    personagens.novo(proj, ident, ficha, _desenhar(proj, ficha, personagens.FRENTE, imagem))
+    ficha = dict(ficha)  # cada tentativa tem a sua escala
+    personagens.novo(proj, ident, ficha, *_desenhar(proj, ficha, personagens.FRENTE, imagem))
 
 
 def _desenhar_direcao(_, proj, ident, direcao):
     ficha = personagens.ler(proj, ident)
     with Image.open(personagens.pasta(proj, ident) / f"{personagens.FRENTE}-bruto.png") as frente:
         base = frente.convert("RGB")
-    personagens.por_direcao(proj, ident, direcao, _desenhar(proj, ficha, direcao, base))
+    personagens.por_direcao(proj, ident, direcao, *_desenhar(proj, ficha, direcao, base))
 
 
 def _filmar_direcao(_, proj, ident, direcao, movimento):
@@ -96,7 +114,8 @@ def _filmar_direcao(_, proj, ident, direcao, movimento):
     fundo = personagens.fundo_do_filme(sprite)
     inicio = motor.enviar(personagens.comeco_do_filme(sprite, fundo), "pixelamia-inicio.png")
     pedido = personagens.pedido_de_filme(ficha, direcao, movimento["texto"], fundo)
-    quadros = motor.filmar(personagens.CFG["filme"], pedido, _semente(), inicio, volta=not movimento["repete"])
+    quadros = motor.filmar(personagens.CFG["filme"], pedido, _semente(), inicio,
+                           volta=personagens.termina_como_comeca(direcao, movimento))
     personagens.por_movimento(proj, ident, direcao, movimento, quadros)
 
 

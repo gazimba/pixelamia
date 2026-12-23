@@ -3,6 +3,7 @@
 Cada personagem é uma pasta em dados/projetos/<projeto>/personagens/<id>/:
   ficha.json              o que é, tamanho, direções e movimentos prontos
   <direção>-bruto.png     desenho grande, como saiu do motor
+  <direção>-pequeno.png   desenho reduzido e retocado, antes de escolher as cores
   <direção>.png           sprite parado, em uma tela quadrada comum a todas as direções
   <movimento>-<direção>.png   quadros lado a lado, na mesma tela
 """
@@ -18,8 +19,8 @@ from ..imagem import bonecos
 from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno
 from ..imagem.ciclo import cores_de, sprites_do_filme
-from ..imagem.cores import INTENSIDADES, intensidade
-from ..imagem.reduzir import reduzir_serie
+from ..imagem.cores import INTENSIDADES, intensidade, pintar
+from ..imagem.reduzir import passo_para, reduzir, reduzir_serie
 from ..textos import temas
 from ..textos.dicionario import cita, traduzir
 from . import projetos
@@ -122,8 +123,15 @@ def comeco_do_filme(sprite, fundo):
 
 
 def pedido_de_filme(ficha, direcao, texto, fundo):
-    return _montar(CFG["pedidos"]["filme"], vista=DIRECOES[direcao]["filme"], movimento=texto, fundo=fundo["texto"],
-                   tipo=CORPOS[ficha["corpo"]]["tipo"], texto=traduzir(ficha["texto"]))
+    # de costas, descrever óculos ou rosto faz o personagem se virar no meio do vídeo: vai só o tipo dele
+    v, tipo = DIRECOES[direcao], CORPOS[ficha["corpo"]]["tipo"]
+    descricao = v["descricao"].replace("{tipo}", tipo) if "descricao" in v else traduzir(ficha["texto"])
+    return _montar(CFG["pedidos"]["filme"], vista=v["filme"], movimento=texto, fundo=fundo["texto"], tipo=tipo, texto=descricao)
+
+
+def termina_como_comeca(direcao, movimento):
+    """Prende o último quadro ao primeiro, para o personagem não acabar em outra pose nem virado."""
+    return not movimento["repete"] or DIRECOES[direcao].get("volta", False)
 
 
 # ---------- arquivos ----------
@@ -161,13 +169,32 @@ def _na_tela(sprite, n):
     return t
 
 
+def pequeno(proj, ficha, dado):
+    """Reduz o desenho de uma direção. Todas usam a escala da frente, guardada na ficha."""
+    j = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
+    bruto = Image.open(io.BytesIO(dado)).convert("RGB")
+    ficha["passo"] = ficha.get("passo") or passo_para(bruto, ficha["px"])
+    return reduzir(bruto, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"], ficha["passo"])
+
+
+def _completar_pequenos(proj, ficha, d, tem):
+    """Personagens de versões antigas só têm o desenho grande: faz os pequenos que faltam, todos na mesma escala."""
+    if all((d / f"{x}-pequeno.png").exists() for x in tem):
+        return
+    j = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
+    brutos = [Image.open(d / f"{x}-bruto.png").convert("RGB") for x in tem]
+    ficha["passo"] = max(passo_para(b, ficha["px"]) or 0 for b in brutos)
+    for x, s in zip(tem, reduzir_serie(brutos, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"])):
+        s.save(d / f"{x}-pequeno.png")
+
+
 def _refazer_sprites(proj, ficha):
-    """Reduz todas as direções juntas, para terem o mesmo tamanho e as mesmas cores."""
+    """Pinta todas as direções juntas, para terem as mesmas cores."""
     d, j = raiz(proj) / ficha["id"], projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
     tem = [x for x in DESENHADAS if (d / f"{x}-bruto.png").exists()]
-    brutos = [Image.open(d / f"{x}-bruto.png").convert("RGB") for x in tem]
-    for x, s in zip(tem, reduzir_serie(brutos, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"],
-                                           INTENSIDADES.get(ficha.get("intensidade")))):
+    _completar_pequenos(proj, ficha, d, tem)
+    pequenos = [Image.open(d / f"{x}-pequeno.png") for x in tem]
+    for x, s in zip(tem, pintar(pequenos, j["cores"], INTENSIDADES.get(ficha.get("intensidade")))):
         s = _na_tela(s, ficha["tela"])
         s.save(d / f"{x}.png")
         for outra, v in DIRECOES.items():
@@ -176,11 +203,12 @@ def _refazer_sprites(proj, ficha):
     ficha["direcoes"] = [x for x, v in DIRECOES.items() if v.get("espelho", x) in tem]
 
 
-def novo(proj, ident, pedido, dado):
+def novo(proj, ident, pedido, dado, sprite):
     """Cria o personagem com o desenho de frente. `pedido` traz texto, corpo, px, estilo e temas."""
     d = raiz(proj) / ident
     d.mkdir(parents=True, exist_ok=True)
     (d / f"{FRENTE}-bruto.png").write_bytes(dado)
+    sprite.save(d / f"{FRENTE}-pequeno.png")
     ficha = pedido | {"id": ident, "tela": tela_de(pedido["px"]), "criado": time.time(), "versao": 1, "direcoes": [], "movimentos": {},
                       "salvo": None}
     _refazer_sprites(proj, ficha)
@@ -199,10 +227,11 @@ def mudar_cores(proj, ident, tom):
     return ficha
 
 
-def por_direcao(proj, ident, direcao, dado):
+def por_direcao(proj, ident, direcao, dado, sprite):
     """Guarda o desenho novo de uma direção. Os movimentos feitos com o antigo saem."""
     ficha, d = ler(proj, ident), pasta(proj, ident)
     (d / f"{direcao}-bruto.png").write_bytes(dado)
+    sprite.save(d / f"{direcao}-pequeno.png")
     _refazer_sprites(proj, ficha)
     for m in list(ficha["movimentos"].values()):
         m["direcoes"] = [x for x in m["direcoes"] if DIRECOES[x].get("espelho", x) != direcao]

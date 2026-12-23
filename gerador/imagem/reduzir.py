@@ -16,7 +16,8 @@ def _varrer(r, livre):
     return r
 
 
-def _espalhar(sementes, livre):
+def espalhar(sementes, livre):
+    """Cresce as sementes por tudo o que está livre e encostado nelas."""
     r = sementes & livre
     while True:
         g = _varrer(_varrer(r, livre).T, livre.T).T
@@ -32,17 +33,17 @@ def recortar(img, tol=42):
     dist = np.sqrt(((a - np.median(borda, 0)) ** 2).sum(-1))
     s = np.zeros(dist.shape, bool)
     s[0] = s[-1] = s[:, 0] = s[:, -1] = True
-    fundo = _espalhar(s, dist < tol)
+    fundo = espalhar(s, dist < tol)
     # vãos fechados (entre cabos, por exemplo) com exatamente a cor do fundo também saem
     resto = (dist < 14) & ~fundo
     miolo = np.asarray(Image.fromarray(resto.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(7))) > 0  # ignora pontinhos
     while miolo.any():
         s = np.zeros(dist.shape, bool)
         s[np.unravel_index(miolo.argmax(), miolo.shape)] = True
-        c = _espalhar(s, resto)
+        c = espalhar(s, resto)
         miolo &= ~c
         if c.sum() > 300:
-            c = _espalhar(c, (dist < tol) & ~fundo)
+            c = espalhar(c, (dist < tol) & ~fundo)
             # só é vão se em volta houver traço escuro; em volta de luz é brilho, e fica
             g = (np.asarray(Image.fromarray(c.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(21))) > 0) & ~c
             if np.median(a[g] @ [0.299, 0.587, 0.114]) < 110:
@@ -50,7 +51,7 @@ def recortar(img, tol=42):
     # sombra no chão: cinza claro e neutro encostado no fundo, sem traço escuro no meio
     sombra = (np.ptp(a, axis=-1) < 9) & (a.min(-1) > 200) & ~fundo
     perto = np.asarray(Image.fromarray(fundo.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(5))) > 0
-    s = _espalhar(perto & sombra, sombra)
+    s = espalhar(perto & sombra, sombra)
     if s.sum() > 300:
         fundo |= s
     fundo |= _sombra_do_chao(a, fundo)
@@ -74,7 +75,7 @@ def _sombra_do_chao(a, fundo):
         return np.asarray(Image.fromarray(x.astype(np.uint8) * 255).filter(f)) > 0
 
     # fina a mancha antes de espalhar, para não vazar para a roupa por uma falha do traço
-    s = _espalhar(perto & clara, filtro(clara, ImageFilter.MinFilter(7)) | (perto & clara))
+    s = espalhar(perto & clara, filtro(clara, ImageFilter.MinFilter(7)) | (perto & clara))
     if s.sum() < 300:
         return np.zeros_like(fundo)
     # leva junto a beirada borrada da mancha, sem entrar no traço
@@ -129,7 +130,7 @@ def _celulas(rgb, m, caixa, passo, pal, cores_de, peso_escuro):
     while resto.any():
         s = np.zeros_like(op)
         s[tuple(np.argwhere(resto)[0])] = True
-        c = _espalhar(s, resto)
+        c = espalhar(s, resto)
         resto &= ~c
         partes.append(c)
     if partes:
@@ -144,10 +145,20 @@ def _celulas(rgb, m, caixa, passo, pal, cores_de, peso_escuro):
     return out
 
 
-def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, intensidade=None):
+def _lado(m):
+    y, x = np.where(m.sum(1) > 3)[0], np.where(m.sum(0) > 3)[0]
+    return max(np.ptp(y), np.ptp(x)) + 1 if len(y) and len(x) else 0
+
+
+def passo_para(img, maior):
+    """Quantos pixels do desenho viram um do sprite, para ele ter `maior` px. Serve para as outras direções usarem o mesmo."""
+    return float(_lado(recortar(img)[1]) / (maior - 2)) or None
+
+
+def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, passo=None):
     """Quadros de uma animação: mesma escala, mesma paleta e mesma caixa, para nada pular entre eles.
 
-    intensidade: uma das de cores.INTENSIDADES, ou None para manter as cores do desenho.
+    passo: quantos pixels do desenho viram um do sprite; sem ele, é o que faz caber em `maior`.
     """
     partes = [recortar(i) for i in imagens]
     m = np.any([p[1] for p in partes], axis=0)
@@ -156,18 +167,11 @@ def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escur
         raise ValueError("A imagem saiu vazia. Gere de novo.")
     caixa = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1
     # escala pelo quadro mais alto ou largo, para o personagem parado e andando terem o mesmo tamanho
-    lados = []
-    for _, p in partes:
-        y, x = np.where(p.sum(1) > 3)[0], np.where(p.sum(0) > 3)[0]
-        lados.append(max(np.ptp(y), np.ptp(x)) + 1 if len(y) and len(x) else 0)
-    passo = max(lados) / (maior - 2)
-    if intensidade:
-        partes = [(tintas.realcar(rgb, p, intensidade, passo), p) for rgb, p in partes]
+    passo = passo or max(_lado(p) for _, p in partes) / (maior - 2)
     # paleta única tirada dos desenhos grandes, antes de misturar cores; parte dela fica para o contorno
     da_borda = max(1, cores // 5) if contorno is not None else 0
     tons = tintas.paleta(np.concatenate([rgb[p] for rgb, p in partes]), cores - da_borda)
-    abre = intensidade["abre_escuros"] if intensidade else 1
-    pal = tintas.para_rgb(tons if contorno is None else tintas.abrir_escuros(tons, contorno, abre))
+    pal = tintas.para_rgb(tons if contorno is None else tintas.abrir_escuros(tons, contorno))
     sprites = []
     for rgb, p in partes:
         dy, dx = _encaixe(rgb, p, caixa, passo)
@@ -178,9 +182,9 @@ def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escur
     return [Image.fromarray(s) for s in sprites]
 
 
-def reduzir(img, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, intensidade=None):
+def reduzir(img, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, passo=None):
     """Imagem grande em fundo claro -> sprite RGBA com `maior` px no lado maior.
 
     contorno: cor RGB do traço em volta do objeto, ou None para não desenhar.
     """
-    return reduzir_serie([img], maior, cores, contorno, peso_escuro, intensidade)[0]
+    return reduzir_serie([img], maior, cores, contorno, peso_escuro, passo)[0]

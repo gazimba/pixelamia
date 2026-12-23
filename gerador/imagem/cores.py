@@ -3,6 +3,7 @@
 As contas são feitas em OKLab, um espaço em que distância igual parece diferença igual para o olho.
 """
 import numpy as np
+from PIL import Image
 from scipy import ndimage
 
 from ..configuracao import CONFIG
@@ -91,7 +92,7 @@ def realcar(rgb, m, i, passo):
     return novo
 
 
-def abrir_escuros(tons, contorno, quanto=1.0):
+def abrir_escuros(tons, contorno):
     """Clareia o corpo escuro um pouco acima do contorno, para a forma não virar uma mancha preta."""
     k, r = para_lab(contorno), tons.copy()
     piso, teto = k[0], CFG["escuros_ate"]
@@ -104,7 +105,7 @@ def abrir_escuros(tons, contorno, quanto=1.0):
     cinza = np.clip(1 - np.hypot(tons[e, 1], tons[e, 2]) / .05, 0, 1)
     puxa = ((1 - t) * cinza * CFG["tinta_nos_escuros"])[:, None]
     r[e, 1:] = r[e, 1:] * (1 - puxa) + k[1:] * puxa
-    return tons + (r - tons) * quanto
+    return r
 
 
 def contornar(sprites, contorno, n):
@@ -130,6 +131,21 @@ def contornar(sprites, contorno, n):
     tons = _juntar(u, quantos, n, CFG["tons_iguais"])
     for s, b, a in zip(sprites, bordas, alvos):
         s[b, :3] = para_rgb(tons)[_d2(a, tons).argmin(1)]
+
+
+def pintar(sprites, n, i=None):
+    """Dá aos sprites a intensidade pedida e uma paleta só, de até `n` cores."""
+    prontos = [np.array(s.convert("RGBA")) for s in sprites]
+    corpos = [a[..., 3] > 0 for a in prontos]
+    if i:
+        leve = i | {"detalhe": i["detalhe"] * CFG["detalhe_no_sprite"]}
+        for a, m in zip(prontos, corpos):
+            a[..., :3] = realcar(a[..., :3], m, leve, 1)
+    tons = paleta(np.concatenate([a[m][:, :3] for a, m in zip(prontos, corpos)]), n)
+    for a, m in zip(prontos, corpos):
+        a[m, :3] = para_rgb(tons)[mais_perto(a[m][:, :3], tons)]
+        a[~m] = 0
+    return [Image.fromarray(a) for a in prontos]
 
 
 def mais_perto(rgb, tons):

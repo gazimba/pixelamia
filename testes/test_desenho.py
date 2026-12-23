@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from gerador.imagem import animar, cores
+from gerador.imagem import animar, cores, grade
 from gerador.imagem.reduzir import reduzir, reduzir_serie
 
 
@@ -79,8 +79,18 @@ def test_borda_do_fogo_fica_vermelha_e_a_do_corpo_escura():
 
 def test_intensidade_vai_do_opaco_ao_colorido():
     def croma(tom):
-        a = np.asarray(reduzir(motor_falso.desenho(1), 48, 32, intensidade=cores.INTENSIDADES[tom]))
+        a = np.asarray(cores.pintar([reduzir(motor_falso.desenho(1), 48)], 32, cores.INTENSIDADES[tom])[0])
         lab = cores.para_lab(a[a[..., 3] > 0][:, :3])
         return np.hypot(lab[:, 1], lab[:, 2]).mean()
 
     assert croma("opaco") < croma("natural") < croma("vivo") < croma("intenso")
+
+
+def test_retoque_le_cada_pixel_no_lugar_e_recusa_outra_silhueta():
+    s = reduzir(motor_falso.desenho(1), 48)
+    grande = grade.ampliar(s)
+    volta = grade.ler(grande, s)
+    antes, depois = np.asarray(s), np.asarray(volta)
+    assert (antes[..., 3] == depois[..., 3]).mean() > 0.99
+    assert np.abs(antes.astype(int) - depois).max(-1).mean() < 1
+    assert grade.ler(motor_falso.andando(3, 1024), s) is s

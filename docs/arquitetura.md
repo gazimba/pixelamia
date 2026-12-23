@@ -43,7 +43,9 @@ flowchart LR
 3. **`servicos/geracao.py`** traduz as palavras difíceis, junta estilo, tema e ângulo, monta o pedido em inglês e cria um trabalho.
 4. A **fila** faz um trabalho por vez, em segundo plano. A tela pergunta como está.
 5. O **motor** devolve um desenho grande ou um vídeo.
-6. **`modelos/objetos.py`** ou **`modelos/personagens.py`** guarda o original, reduz para o tamanho pedido e grava a ficha.
+6. **`modelos/objetos.py`** ou **`modelos/personagens.py`** guarda o original e a ficha.
+
+Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho pedido, amplia sem borrar, o modelo melhora e cada pixel é lido de volta no lugar exato. Se o resultado sair da grade ou mudar a silhueta, vale o anterior.
 
 ## Onde mexer
 
@@ -57,6 +59,9 @@ flowchart LR
 | Um movimento novo na lista | `ajustes/config.json`, em `personagens.movimentos` |
 | Uma forma de objeto (molde) | `ajustes/moldes.json` |
 | Contorno, tamanho ou recorte do fundo | `imagem/reduzir.py` |
+| Do opaco ao bem colorido | `ajustes/config.json`, em `cores.intensidades` |
+| O segundo passo, que dá nitidez ao sprite | `ajustes/config.json`, em `retoque`; a leitura da grade fica em `imagem/grade.py` |
+| Capa, mochila e outras coisas vistas de costas | `ajustes/config.json`, em `personagens.nas_costas` |
 | Quantidade de cores, sombras e brilho | `imagem/cores.py` e `ajustes/config.json`, em `cores` |
 | Salto ou sujeira no andar | `imagem/ciclo.py` |
 | Um efeito de luz | `imagem/animar.py` e `ajustes/config.json`, em `animacao.efeitos` |

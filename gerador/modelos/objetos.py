@@ -1,7 +1,8 @@
 """Objetos de um projeto. Cada um tem, em dados/projetos/<projeto>/galeria/:
   <id>.json         o pedido, o tamanho e a animação
   <id>-bruto.png    desenho grande, como saiu do motor
-  <id>.png          objeto reduzido
+  <id>-pequeno-<px>.png   objeto reduzido e retocado, antes de escolher as cores
+  <id>.png          objeto pronto
   <id>-folha.png    quadros da animação, lado a lado
 """
 import re
@@ -13,6 +14,7 @@ from ..configuracao import CONFIG
 from ..erros import ErroDePedido, NaoExiste
 from ..imagem import animar as luz
 from ..imagem.basico import encolher
+from ..imagem.cores import INTENSIDADES, pintar
 from . import projetos
 
 ANIM = CONFIG["animacao"]
@@ -58,17 +60,22 @@ def abrir(proj, ident, tipo=""):
 def _reduzir(proj, objeto):
     """Refaz o objeto pequeno a partir do desenho grande."""
     projeto = projetos.com_estilo(projetos.ler(proj), objeto.get("estilo"))
-    with Image.open(pasta(proj) / f"{objeto['id']}-bruto.png") as bruta:
-        im = encolher(bruta, objeto["px"], projeto, objeto.get("intensidade"))
+    pequeno = pasta(proj) / f"{objeto['id']}-pequeno-{objeto['px']}.png"
+    if not pequeno.exists():
+        with Image.open(pasta(proj) / f"{objeto['id']}-bruto.png") as bruta:
+            encolher(bruta, objeto["px"], projeto).save(pequeno)
+    with Image.open(pequeno) as im:
+        im = pintar([im], projeto["cores"], INTENSIDADES.get(objeto.get("intensidade")))[0]
     im.save(pasta(proj) / f"{objeto['id']}.png")
     # os pontos clicados não valem no desenho novo
     objeto.update(largura=im.width, altura=im.height, salvo=None, animacao=None)
     return gravar(proj, objeto)
 
 
-def novo(proj, ident, dado, **ficha):
-    """Guarda um desenho recém-saído do motor."""
+def novo(proj, ident, dado, pequeno, **ficha):
+    """Guarda um desenho recém-saído do motor e a versão pequena dele."""
     (pasta(proj) / f"{ident}-bruto.png").write_bytes(dado)
+    pequeno.save(pasta(proj) / f"{ident}-pequeno-{ficha['px']}.png")
     return _reduzir(proj, ficha | {"id": ident, "criado": time.time()})
 
 
