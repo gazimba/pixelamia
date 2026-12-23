@@ -7,7 +7,7 @@ from PIL import Image
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
-from ..imagem import capa, grade
+from ..imagem import capa, grade, vista
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
 from ..modelos import objetos, personagens, projetos
@@ -94,17 +94,26 @@ def _detalhar(ficha, pequeno):
     return motor.gerar(personagens.pedido_de_detalhe(ficha), _semente(), [grande])
 
 
-def _capa_inteira(gerar):
-    """Repete o desenho de costas até a capa sair numa peça só. Se nenhum sair, fica o melhor."""
-    melhor, nota = None, -1
-    for _ in range(capa.CFG["tentativas"]):
+def _repetir(gerar, nota, cfg):
+    """Repete o desenho até a nota dele chegar ao mínimo. Se nenhum chegar, fica o melhor."""
+    melhor, maior = None, -1
+    for _ in range(cfg["tentativas"]):
         dado = gerar()
-        agora = capa.inteira(Image.open(io.BytesIO(dado)))
-        if agora > nota:
-            melhor, nota = dado, agora
-        if nota >= capa.CFG["inteira"]:
+        agora = nota(Image.open(io.BytesIO(dado)))
+        if agora > maior:
+            melhor, maior = dado, agora
+        if maior >= cfg["minimo"]:
             break
     return melhor
+
+
+def _conferencia(ficha, direcao, base):
+    """O que conferir no desenho desta direção: (nota, ajustes), ou None quando não há o que conferir."""
+    if personagens.mostra_capa(ficha, direcao):
+        return capa.inteira, capa.CFG
+    if direcao not in (personagens.FRENTE, "cima") and base is not None:
+        return partial(vista.virou, frente=base), vista.CFG
+    return None
 
 
 def _desenhar(proj, ficha, direcao, base):
@@ -118,7 +127,8 @@ def _desenhar(proj, ficha, direcao, base):
     def gerar():
         return motor.gerar(pedido, _semente(), enviadas)
 
-    dado = _capa_inteira(gerar) if personagens.mostra_capa(ficha, direcao) else gerar()
+    conferir = _conferencia(ficha, direcao, base)
+    dado = _repetir(gerar, *conferir) if conferir else gerar()
     pequeno = personagens.pequeno(proj, ficha, direcao, dado)
     if direcao == personagens.FRENTE and personagens.CORPOS[ficha["corpo"]].get("mais_detalhe"):
         dado = _detalhar(ficha, pequeno)

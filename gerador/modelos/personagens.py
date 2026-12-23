@@ -189,8 +189,8 @@ def pequeno(proj, ficha, direcao, dado):
     j = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
     bruto = Image.open(io.BytesIO(dado)).convert("RGB")
     ficha["passo"] = ficha.get("passo") or passo_para(bruto, ficha["px"])
-    com_rosto = direcao == FRENTE and CORPOS[ficha["corpo"]].get("rosto", False)
-    return reduzir(bruto, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"], ficha["passo"], com_rosto)
+    rosto_de = DIRECOES[direcao].get("rosto") if CORPOS[ficha["corpo"]].get("rosto") else None
+    return reduzir(bruto, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"], ficha["passo"], rosto_de)
 
 
 def _completar_pequenos(proj, ficha, d, tem):

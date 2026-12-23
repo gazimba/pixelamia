@@ -1,7 +1,7 @@
-"""Olhos e boca de quem olha para a frente, desenhados de propósito no tamanho do sprite.
+"""Olhos e boca de quem olha para a frente ou para o lado, desenhados de propósito no tamanho do sprite.
 
 No desenho grande o olho é bonito, mas só tem uns poucos pixels do sprite: a redução comum corta ele no meio. Aqui o programa
-acha o par de olhos no desenho grande e desenha cada um limpo, no lugar certo e com as cores dele.
+acha os olhos no desenho grande e desenha cada um limpo, no lugar certo e com as cores dele.
 """
 from dataclasses import dataclass
 
@@ -16,10 +16,9 @@ CFG = CONFIG["rosto"]
 
 @dataclass
 class Olhos:
-    """Medidas em pixels do desenho grande: topo, começo de cada olho e tamanho deles."""
+    """Medidas em pixels do desenho grande: topo, começo de cada olho e tamanho deles. De lado, é um olho só."""
     y: float
-    esquerdo: float
-    direito: float
+    xs: tuple
     altura: float
     largura: float
 
@@ -41,15 +40,19 @@ def _amostra(rgb, m, passo):
     return para_lab(rgb[onde].reshape(-1, 3)).reshape(len(linhas), len(colunas), 3), m[onde], y0, x0, q
 
 
+def _mapas(lab, dentro):
+    """Onde há escuro, branco do olho e pele na cabeça, como funções de `_soma`."""
+    luz, croma = lab[..., 0], np.hypot(lab[..., 1], lab[..., 2])
+    pele = (luz > 0.62) & (lab[..., 1] > 0.004) & (lab[..., 2] > 0.004) & (croma < 0.13)
+    return [_soma(x & dentro) for x in (luz < CFG["escuro"], (luz > 0.86) & (croma < 0.035), pele)]
+
+
 def achar_olhos(rgb, m, passo):
     """O par de olhos: duas janelas espelhadas, com escuro e branco dentro e pele embaixo e no meio. None se não houver."""
     lab, dentro, y0, x0, q = _amostra(rgb, m, passo)
-    luz, croma = lab[..., 0], np.hypot(lab[..., 1], lab[..., 2])
-    escuro = _soma((luz < CFG["escuro"]) & dentro)
-    branco = _soma((luz > 0.86) & (croma < 0.035) & dentro)
-    pele = _soma((luz > 0.62) & (lab[..., 1] > 0.004) & (lab[..., 2] > 0.004) & (croma < 0.13) & dentro)
+    escuro, branco, pele = _mapas(lab, dentro)
     (h, w), p = CFG["janela"], CFG["pesos"]
-    alto, largo = luz.shape
+    alto, largo = dentro.shape
 
     def serve(y, x):
         return CFG["escuro_minimo"] < escuro(y, x, h, w) < CFG["escuro_maximo"] and pele(y + h + 1, x, 5, w) > CFG["pele_embaixo"]
@@ -70,15 +73,40 @@ def achar_olhos(rgb, m, passo):
                          + p["embaixo"] * (pele(y + h + 1, x, 5, w) + pele(y + h + 1, x2, 5, w))
                          - p["diferenca"] * np.linalg.norm(a - b, axis=-1).mean())
                 if agora > nota:
-                    melhor, nota = Olhos(y0 + y * q, x0 + x * q, x0 + x2 * q, h * q, w * q), agora
+                    melhor, nota = Olhos(y0 + y * q, (x0 + x * q, x0 + x2 * q), h * q, w * q), agora
     return melhor
+
+
+def achar_olho_de_lado(rgb, m, passo):
+    """O olho de quem olha para a esquerda: perto da frente do rosto, com pele embaixo e dos lados. None se não houver."""
+    lab, dentro, y0, x0, q = _amostra(rgb, m, passo)
+    escuro, branco, pele = _mapas(lab, dentro)
+    c, p = CFG["perfil"], CFG["perfil"]["pesos"]
+    h, w = c["janela"]
+    alto, largo = dentro.shape
+    y, x = np.meshgrid(np.arange(h, alto - h - 6), np.arange(4, largo - w - 8), indexing="ij")
+    if not y.size:
+        return None
+    colunas = np.arange(largo)
+    comeco = np.maximum.accumulate(np.where(dentro, -1, colunas), 1) + 1  # onde a figura começa: um cajado na frente não conta
+    ate_a_frente = (x - comeco[y, x]) / CFG["pontos"]
+    embaixo, atras, na_frente = pele(y + h + 1, x, 4, w), pele(y + 2, x + w + 1, h - 2, 6), pele(y + 2, x - 4, h - 2, 4)
+    tem = escuro(y, x, h, w)
+    nota = (p["escuro"] * tem + p["branco"] * np.minimum(0.3, branco(y, x, h, w)) + p["embaixo"] * embaixo + p["atras"] * atras
+            + p["na_frente"] * na_frente - p["longe"] * ate_a_frente)
+    serve = ((tem > CFG["escuro_minimo"]) & (tem < CFG["escuro_maximo"]) & (embaixo > CFG["pele_embaixo"])
+             & (atras + na_frente > c["pele_dos_lados"]) & (ate_a_frente < c["ate_a_frente"]))
+    if not serve.any():
+        return None
+    j, i = np.unravel_index(np.where(serve, nota, -np.inf).argmax(), nota.shape)
+    return Olhos(y0 + y[j, i] * q, (x0 + x[j, i] * q,), h * q, w * q)
 
 
 def _tintas(rgb, o, passo):
     """Cores tiradas do desenho: pele logo abaixo dos olhos, traço dos cílios e cor da íris."""
     y, fim = int(o.y), int(o.y + o.altura)
-    pele = np.median(rgb[fim + 3:int(fim + passo), int(o.esquerdo):int(o.direito + o.largura)].reshape(-1, 3), 0)
-    olho = np.concatenate([rgb[y:fim, int(x):int(x + o.largura)].reshape(-1, 3) for x in (o.esquerdo, o.direito)])
+    pele = np.median(rgb[fim + 3:int(fim + passo), int(o.xs[0]):int(o.xs[-1] + o.largura)].reshape(-1, 3), 0)
+    olho = np.concatenate([rgb[y:fim, int(x):int(x + o.largura)].reshape(-1, 3) for x in o.xs])
     lab, lab_pele = para_lab(olho), para_lab(pele[None])[0]
     tom = np.arctan2(lab[:, 2], lab[:, 1]) - np.arctan2(lab_pele[2], lab_pele[1])
     escuro = olho[lab[:, 0] < CFG["escuro"] + 0.03]
@@ -89,9 +117,9 @@ def _tintas(rgb, o, passo):
     return pele, np.percentile(escuro, 15, axis=0), np.clip(iris * CFG["brilho_da_iris"] + 12, 0, 255)
 
 
-def _boca(rgb, o, passo, pele, celula):
+def _boca(rgb, o, passo, pele, linha_do_sprite):
     """Linha do sprite onde a boca aparece no desenho, ou None (barba, máscara ou boca pequena demais)."""
-    meio = (o.esquerdo + o.direito + o.largura) / 2
+    meio = (o.xs[0] + o.xs[-1] + o.largura) / 2
     base = o.y + o.altura
     for n in range(CFG["boca"]["ate"], CFG["boca"]["de"] - 1, -1):  # de baixo para cima: o nariz fica antes dela
         y = int(base + n * passo / 2)
@@ -99,54 +127,92 @@ def _boca(rgb, o, passo, pele, celula):
         risco = (pele - faixa).mean(-1) > CFG["boca"]["risco"]
         volta = rgb[int(y + passo / 2):int(y + passo), int(meio - passo):int(meio + passo)].astype(float)
         if risco.any(0).mean() > CFG["boca"]["largura"] and np.abs(np.median(volta, (0, 1)) - pele).max() < CFG["perto_da_pele"]:
-            return int(celula(y + passo / 4))
+            return int(linha_do_sprite(y + passo / 4))
     return None
 
 
 def _molde(altura):
-    """Desenho do olho para um personagem com `altura` pixels, de fora para dentro do rosto."""
+    """Desenho do olho para um personagem com `altura` pixels, de fora para dentro do rosto (de lado, da frente para trás)."""
     return next(x for x in CFG["moldes"] if altura <= x["ate"])
 
 
-def desenhar(sprite, rgb, m, origem, passo):
-    """O sprite com os olhos e a boca refeitos, ou o próprio sprite se não achar o par de olhos.
+class _Grade:
+    """O sprite e o pedaço do desenho grande que virou cada pixel dele."""
+
+    def __init__(self, sprite, rgb, origem, passo):
+        self.pixels, self.rgb, self.origem, self.passo = np.asarray(sprite).copy(), rgb, origem, passo
+
+    def linha(self, y):
+        return (y - self.origem[0]) / self.passo + 1
+
+    def coluna(self, x):
+        return (x - self.origem[1]) / self.passo + 1
+
+    def cabe(self, topo, esquerda, alto, largo):
+        """Se o retângulo está todo dentro da figura."""
+        a = self.pixels
+        dentro = topo >= 1 and esquerda >= 1 and topo + alto < a.shape[0] and esquerda + largo < a.shape[1]
+        return dentro and bool(a[topo:topo + alto, esquerda:esquerda + largo, 3].all())
+
+    def limpar(self, quais, pele):
+        """O que era pele no desenho e a redução deixou escuro ou branco volta a ser pele."""
+        p = self.passo
+        for j, i in quais:
+            y, x = self.origem[0] + (j - 1) * p, self.origem[1] + (i - 1) * p
+            pedaco = self.rgb[int(max(0, y)):int(y + p), int(max(0, x)):int(x + p)].reshape(-1, 3)
+            if self.pixels[j, i, 3] and np.abs(np.median(pedaco, 0) - pele).max() < CFG["perto_da_pele"]:
+                self.pixels[j, i, :3] = pele
+
+
+def _de_frente(g, o, molde, cores, medida):
+    linhas, pele = molde["linhas"], cores["pele"]
+    alto, largo = len(linhas), len(linhas[0])
+    centros = [g.coluna(x + o.largura / 2) for x in o.xs]
+    vao = max(largo + 1, round(centros[1] - centros[0]))
+    topo, esquerdo = round(g.linha(o.y + o.altura / 2) - alto / 2), round((sum(centros) - vao - largo) / 2)
+    direito = esquerdo + vao
+    if not g.cabe(topo, esquerdo, alto, vao + largo):
+        return
+    g.limpar([(j, i) for j in range(topo, topo + alto) for i in range(esquerdo + largo, direito)]
+             + [(topo + alto, i) for i in range(esquerdo - 1, direito + largo + 1)], pele)
+    for j, linha in enumerate(linhas):
+        for i, letra in enumerate(linha):
+            g.pixels[topo + j, [esquerdo + i, direito + largo - 1 - i], :3] = cores[letra]
+    boca = _boca(g.rgb, o, medida, pele, g.linha)
+    if boca is not None and boca > topo + alto:
+        x = round((sum(centros) - molde["boca"]) / 2)
+        g.pixels[boca, x:x + molde["boca"], :3] = pele * CFG["boca"]["tom"]
+
+
+def _de_lado(g, o, molde, cores, _):
+    linhas = molde["perfil"]
+    alto, largo = len(linhas), len(linhas[0])
+    topo = round(g.linha(o.y + o.altura / 2) - alto / 2)
+    esquerda = round(g.coluna(o.xs[0] + o.largura / 2) - largo / 2)
+    if not g.cabe(topo, esquerda - 1, alto, largo + 1):
+        return
+    g.limpar([(j, i) for j in range(topo, topo + alto + 1) for i in range(esquerda - 1, esquerda + largo + 1)], cores["pele"])
+    for j, linha in enumerate(linhas):
+        for i, letra in enumerate(linha):
+            g.pixels[topo + j, esquerda + i, :3] = cores[letra]
+
+
+VISTAS = {"frente": (achar_olhos, _de_frente), "lado": (achar_olho_de_lado, _de_lado)}
+
+
+def desenhar(sprite, rgb, m, origem, passo, vista="frente"):
+    """O sprite com o rosto refeito, ou o próprio sprite se não achar os olhos. `vista`: "frente" ou "lado" (olhando para a esquerda).
 
     `origem`: (y, x) do desenho grande que caiu no pixel (1, 1) do sprite.
     """
+    achar, pintar = VISTAS[vista]
     altura = np.ptp(np.nonzero(m)[0])
     medida = altura / CFG["altura_de_medida"]  # os olhos são achados na mesma escala em qualquer tamanho de sprite
-    o = achar_olhos(rgb, m, medida)
+    o = achar(rgb, m, medida)
     if o is None:
         return sprite
-    a = np.asarray(sprite).copy()
     pele, traco, iris = _tintas(rgb, o, medida)
-    tintas = {"T": traco, "I": iris, "B": CFG["branco"], "S": CFG["branco_na_sombra"]}
-    molde = _molde(altura / passo)
-    linhas, largo = molde["linhas"], len(molde["linhas"][0])
-    alto = len(linhas)
-
-    def pedaco(j, i):
-        y, x = origem[0] + (j - 1) * passo, origem[1] + (i - 1) * passo
-        return rgb[int(max(0, y)):int(y + passo), int(max(0, x)):int(x + passo)].reshape(-1, 3)
-
-    centro_y = (o.y + o.altura / 2 - origem[0]) / passo + 1
-    centros = [(x + o.largura / 2 - origem[1]) / passo + 1 for x in (o.esquerdo, o.direito)]
-    vao = max(largo + 1, round(centros[1] - centros[0]))
-    topo, esquerdo = round(centro_y - alto / 2), round((sum(centros) - vao - largo) / 2)
-    direito = esquerdo + vao
-    if topo < 1 or esquerdo < 1 or direito + largo >= a.shape[1]:
-        return sprite
-    # o que era pele no desenho e a redução deixou escuro ou branco volta a ser pele
-    limpar = [(j, i) for j in range(topo, topo + alto) for i in range(esquerdo + largo, direito)]
-    limpar += [(topo + alto, i) for i in range(esquerdo - 1, direito + largo + 1)]
-    for j, i in limpar:
-        if a[j, i, 3] and np.abs(np.median(pedaco(j, i), 0) - pele).max() < CFG["perto_da_pele"]:
-            a[j, i, :3] = pele
-    for j, linha in enumerate(linhas):
-        for i, letra in enumerate(linha):
-            a[topo + j, [esquerdo + i, direito + largo - 1 - i], :3] = tintas[letra]
-    boca = _boca(rgb, o, medida, pele, lambda y: (y - origem[0]) / passo + 1)
-    if boca is not None and boca > topo + alto:
-        x = round((sum(centros) - molde["boca"]) / 2)
-        a[boca, x:x + molde["boca"], :3] = pele * CFG["boca"]["tom"]
-    return Image.fromarray(a)
+    cores = {"pele": pele, "T": traco, "I": iris, "B": CFG["branco"], "S": CFG["branco_na_sombra"]}
+    g = _Grade(sprite, rgb, origem, passo)
+    pintar(g, o, _molde(altura / passo), cores, medida)
+    return Image.fromarray(g.pixels)

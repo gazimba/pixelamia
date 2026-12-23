@@ -182,11 +182,11 @@ def passo_para(img, maior):
     return float(_lado(recortar(img)[1]) / (maior - 2)) or None
 
 
-def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, passo=None, com_rosto=False):
+def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, passo=None, rosto_de=None):
     """Quadros de uma animação: mesma escala, mesma paleta e mesma caixa, para nada pular entre eles.
 
     passo: quantos pixels do desenho viram um do sprite; sem ele, é o que faz caber em `maior`.
-    com_rosto: refaz olhos e boca de quem olha para a frente.
+    rosto_de: "frente" ou "lado" refaz os olhos de quem está virado assim.
     """
     partes = [recortar(i) for i in imagens]
     m = np.any([p[1] for p in partes], axis=0)
@@ -209,14 +209,14 @@ def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escur
     if contorno is not None:
         tintas.contornar(sprites, contorno, da_borda)
     prontos = [Image.fromarray(s) for s in sprites]
-    if com_rosto:
-        prontos = [rosto.desenhar(s, *parte, origem, passo) for s, parte, origem in zip(prontos, partes, origens)]
+    if rosto_de:
+        prontos = [rosto.desenhar(s, *parte, origem, passo, rosto_de) for s, parte, origem in zip(prontos, partes, origens)]
     return prontos
 
 
-def reduzir(img, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, passo=None, com_rosto=False):
+def reduzir(img, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, passo=None, rosto_de=None):
     """Imagem grande em fundo claro -> sprite RGBA com `maior` px no lado maior.
 
     contorno: cor RGB do traço em volta do objeto, ou None para não desenhar.
     """
-    return reduzir_serie([img], maior, cores, contorno, peso_escuro, passo, com_rosto)[0]
+    return reduzir_serie([img], maior, cores, contorno, peso_escuro, passo, rosto_de)[0]

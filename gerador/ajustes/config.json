@@ -92,12 +92,18 @@
     "pele_entre": 0.5,
     "nota_minima": 1.2,
     "pesos": {"escuro": 1.6, "branco": 0.8, "embaixo": 0.4, "diferenca": 2.5},
+    "perfil": {
+      "janela": [9, 9],
+      "pele_dos_lados": 0.6,
+      "ate_a_frente": 4.5,
+      "pesos": {"escuro": 1, "branco": 1.5, "embaixo": 1, "atras": 0.4, "na_frente": 0.5, "longe": 0.03}
+    },
     "perto_da_pele": 45,
     "altura_de_medida": 62,
     "moldes": [
-      {"ate": 52, "linhas": ["TT", "BI"], "boca": 1},
-      {"ate": 80, "linhas": ["TT", "BT", "SI"], "boca": 2},
-      {"ate": 999, "linhas": ["TTT", "BTI", "BII", "SII"], "boca": 3}
+      {"ate": 52, "linhas": ["TT", "BI"], "perfil": ["T", "I"], "boca": 1},
+      {"ate": 80, "linhas": ["TT", "BT", "SI"], "perfil": ["TT", "IB"], "boca": 2},
+      {"ate": 999, "linhas": ["TTT", "BTI", "BII", "SII"], "perfil": ["TTT", "TIB", "IIB"], "boca": 3}
     ],
     "branco": [250, 248, 244],
     "branco_na_sombra": [205, 208, 222],
@@ -107,11 +113,15 @@
   },
   "capa": {
     "tentativas": 4,
-    "inteira": 0.8,
+    "minimo": 0.8,
     "faixa": [0.5, 0.74],
     "tinta": 0.05,
     "claridade": 0.17,
     "contorno": [[-0.5, 0.355], [0.5, 0.355], [1, 0.42], [1.12, 0.83], [-1.12, 0.83], [-1, 0.42]]
+  },
+  "vista": {
+    "tentativas": 3,
+    "minimo": 0.04
   },
   "personagens": {
     "tentativas_padrao": 3,
@@ -182,8 +192,8 @@
       {"palavras": ["mochila", "backpack"], "texto": "the backpack is drawn in front of the body and covers the middle of the back"}
     ],
     "direcoes": [
-      {"id": "baixo", "nome": "Frente", "desenho": "front view, facing the viewer", "filme": "seen from the front, facing the viewer"},
-      {"id": "esquerda", "nome": "Esquerda", "desenho": "side view, facing left", "filme": "seen from the side, facing left"},
+      {"id": "baixo", "nome": "Frente", "rosto": "frente", "desenho": "front view, facing the viewer", "filme": "seen from the front, facing the viewer"},
+      {"id": "esquerda", "nome": "Esquerda", "rosto": "lado", "desenho": "side view, facing left", "filme": "seen from the side, facing left"},
       {"id": "direita", "nome": "Direita", "espelho": "esquerda"},
       {"id": "cima", "nome": "Costas", "desenho": "back view, seen from behind, face not visible", "filme": "seen from behind in every frame, only the back of the head is visible, never turning around, never showing the face", "descricao": "a {tipo} walking away from the viewer", "volta": true}
     ],

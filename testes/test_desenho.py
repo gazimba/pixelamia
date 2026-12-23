@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from gerador.imagem import animar, bonecos, capa, cores, grade, rosto
+from gerador.imagem import animar, bonecos, capa, cores, grade, rosto, vista
 from gerador.imagem.reduzir import recortar, reduzir, reduzir_serie
 
 
@@ -121,7 +121,7 @@ def test_capa_inteira_e_reconhecida():
     vestido = capa.vestir(boneco)
     aberta = vestido.copy()
     ImageDraw.Draw(aberta).rectangle((430, 500, 594, 800), fill=(200, 60, 60))  # roupa no meio, capa só dos lados
-    assert capa.inteira(vestido) > capa.CFG["inteira"] > capa.inteira(aberta)
+    assert capa.inteira(vestido) > capa.CFG["minimo"] > capa.inteira(aberta)
 
 
 def test_parte_fina_nao_vira_risco_preto_e_borda_fica_mais_clara():
@@ -150,7 +150,7 @@ def _retrato(olhos=True):
 
 @pytest.mark.parametrize("px, linhas", [(48, 1), (64, 1), (104, 2)])
 def test_olhos_saem_limpos_e_iguais_dos_dois_lados(px, linhas):
-    s = np.asarray(reduzir(_retrato(), px, com_rosto=True)).astype(int)
+    s = np.asarray(reduzir(_retrato(), px, rosto_de="frente")).astype(int)
     ys, xs = np.nonzero((s[..., :3] == rosto.CFG["branco"]).all(-1) & (s[..., 3] > 0))
     assert len(ys) == 2 * linhas and len(set(ys)) == linhas
     a, b = xs.min(), xs.max()
@@ -159,4 +159,20 @@ def test_olhos_saem_limpos_e_iguais_dos_dois_lados(px, linhas):
 
 
 def test_sem_olhos_o_desenho_fica_como_estava():
-    assert reduzir(_retrato(False), 64, com_rosto=True).tobytes() == reduzir(_retrato(False), 64).tobytes()
+    assert reduzir(_retrato(False), 64, rosto_de="frente").tobytes() == reduzir(_retrato(False), 64).tobytes()
+
+
+def test_olho_de_lado_sai_limpo_e_perto_da_frente_do_rosto():
+    im = _retrato(False)
+    ImageDraw.Draw(im).rectangle((440, 215, 474, 248), fill=(20, 24, 40))
+    ImageDraw.Draw(im).rectangle((464, 226, 474, 248), fill="white")
+    s = np.asarray(reduzir(im, 64, rosto_de="lado")).astype(int)
+    ys, xs = np.nonzero((s[..., :3] == rosto.CFG["branco"]).all(-1) & (s[..., 3] > 0))
+    assert len(ys) == 1 and xs[0] < s.shape[1] / 2
+    assert s[ys[0] - 1, xs[0] - 1:xs[0] + 1].sum(-1).max() < 400 and s[ys[0] + 1, xs[0], :3].sum() > 550
+
+
+def test_lado_igual_a_frente_e_reconhecido():
+    pose = bonecos.pose(bonecos.AVENTURA, 0, True)
+    frente, lado = (bonecos.desenhar(pose, d)[0] for d in ("baixo", "esquerda"))
+    assert vista.virou(frente, frente) < vista.CFG["minimo"] < vista.virou(lado, frente)
