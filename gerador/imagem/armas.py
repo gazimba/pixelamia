@@ -142,7 +142,8 @@ def achar_mao(frente, coisas, ate_do_cabo=1):
     if not braco.any():
         return None
     x, y = pontos[np.argmax(np.where(braco, grosso, -1))]
-    x, y, eixo = _no_cabo(xs, ys, x, y, eixo, altura)
+    if ate_do_cabo == 1:  # o punho da espada é curto demais para achar a reta dele
+        x, y, eixo = _no_cabo(xs, ys, x, y, eixo, altura)
     return Mao(float(x), float(y), float(topo), float(altura), tuple(eixo), lado)
 
 
@@ -291,7 +292,7 @@ def uma_de_cada(desenho, boneco, coisas):
 def sem_repetidas(desenho, boneco, coisas):
     """Apaga a arma repetida. Perto da certa pode ficar um resto: melhor é o desenho que já sai sem ela."""
     apaga, m = _repetidas(desenho, boneco, coisas), recortar(desenho)[1]
-    if not apaga.any():
+    if not apaga.any() or aparecem(desenho, boneco, coisas) < CFG["minimo"]:  # trocadas de lado, a "repetida" é a única
         return desenho
     partes, _ = ndimage.label(m & ~apaga)
     rgb = np.asarray(desenho.convert("RGB")).copy()

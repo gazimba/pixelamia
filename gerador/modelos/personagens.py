@@ -127,10 +127,11 @@ def cor_da_capa(ficha):
     return next((c["cor"] for c in capa.CFG["cores_pelo_nome"]["lista"] if cita(texto, c["palavras"])), None)
 
 
-def _boneco_cinza(ficha, direcao, mao_em=None):
+def _boneco_cinza(ficha, direcao, mao_em=None, abre=True):
     c = CORPOS[ficha["corpo"]]
     m = getattr(bonecos, c["boneco"]) | c.get("ajuste", {}).get(direcao, {})
-    return bonecos.desenhar(bonecos.pose(m, 0, True, mao_em), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
+    ossos = bonecos.pose(m, 0, True, mao_em, abre)
+    return bonecos.desenhar(ossos, direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
 
 
 def _do_tamanho_certo(ficha, direcao, frente):
@@ -153,7 +154,7 @@ def _de_braco_dobrado(ficha, direcao, frente, mao):
     """O boneco de costas com o braço dobrado até a arma: o antebraço dele aparece e cobre o cabo."""
     x, y = armas.no_boneco(_boneco_cinza(ficha, direcao), frente, mao.x, mao.y)
     mao_em = bonecos.ponto_de_costas(x, y, escala=CORPOS[ficha["corpo"]].get("escala", 1.0))
-    return armas.do_tamanho_de(_boneco_cinza(ficha, direcao, mao_em), frente)
+    return armas.do_tamanho_de(_boneco_cinza(ficha, direcao, mao_em, not _arma(ficha).get("junto_do_corpo")), frente)
 
 
 def _boneco_de_lado(ficha, direcao, frente):

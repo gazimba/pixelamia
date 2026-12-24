@@ -38,10 +38,11 @@ def _pe(fase, passo, levanta):
     return passo * (-math.cos(math.pi * t)), levanta * math.sin(math.pi * t)
 
 
-def pose(m, fase, parado=False, mao_em=None):
+def pose(m, fase, parado=False, mao_em=None, abre=True):
     """Ossos da pose: lista de (ponto a, ponto b, raio em a, raio em b, tom de cinza).
 
     `mao_em`: (x, z) de uma mão erguida; o braço desse lado dobra até lá.
+    `abre`: com o cotovelo para baixo e o antebraço à mostra, ou caído, com o cotovelo para trás.
     """
     passo, levanta = (0, 0) if parado else (m["passo"], m["levanta"])
     g, ossos = m["grossura"], []
@@ -68,7 +69,7 @@ def pose(m, fase, parado=False, mao_em=None):
             ombro, mao = (lado * o, 0, alto - 0.03), (lado * (o + 0.03), dy, alto - m["braco"] + abs(dy) * 0.35)
             dobra = (0, -1, 0)
             if mao_em and mao_em[0] * lado > 0:
-                mao, dobra = (mao_em[0], 0, mao_em[1]), (0, -0.3, -1)  # cotovelo para baixo, antebraço à mostra
+                mao, dobra = (mao_em[0], 0, mao_em[1]), (0, -0.3, -1) if abre else dobra
             j = _junta(ombro, mao, m["braco"] * 1.03, dobra)
             osso(ombro, j, g * 0.85, g * 0.75, 0.66)
             osso(j, mao, g * 0.75, g * 0.8, 0.66)

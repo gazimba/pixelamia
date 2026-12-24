@@ -420,3 +420,11 @@ def test_cabo_do_machado_continua_abaixo_da_mao():
     d.ellipse((308, 460, 372, 524), fill=(210, 140, 110))
     coisas = np.asarray(personagens.coisas_na_mao(ficha, "cima", frente))
     assert (coisas[560, 640:, 3] > 0).sum() > 10 and not (coisas[720, 640:, 3] > 0).any()
+
+
+def test_espada_e_escudo_trocados_de_lado_nao_sao_cortados():
+    ficha, frente = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}, _guerreiro()
+    corpo, coisas = personagens.boneco_vestido(ficha, "cima", frente), personagens.coisas_na_mao(ficha, "cima", frente)
+    trocado = armas.por_atras(corpo, coisas.transpose(Image.FLIP_LEFT_RIGHT))
+    assert armas.aparecem(trocado, corpo, coisas) < armas.CFG["minimo"]
+    assert armas.sem_repetidas(trocado, corpo, coisas) is trocado
