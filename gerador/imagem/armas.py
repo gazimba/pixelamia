@@ -106,6 +106,14 @@ def aparecem(desenho, boneco, coisas):
     return float(recortar(desenho)[1][onde].mean()) if onde.any() else 1.0
 
 
+def sem_sobra(desenho, guia):
+    """De 0 a 1: perde pontos o desenho com um pedaço grande longe do guia, como outra arma ou a capa voando."""
+    c, m = CFG["sobra"], recortar(desenho)[1]
+    fora = ndimage.binary_opening(m & ~ndimage.binary_dilation(corpo(guia), iterations=c["folga"]), iterations=CFG["fino"])
+    partes, n = ndimage.label(fora)
+    return 1 - float(np.bincount(partes.ravel())[1:].max() / m.sum()) if n else 1.0
+
+
 def sem_repetidas(desenho, boneco, coisas):
     """Apaga a arma que aparece também do lado em que estava de frente, e só ali: fora do corpo e longe da arma certa."""
     certas = np.asarray(coisas)[..., 3] > 0

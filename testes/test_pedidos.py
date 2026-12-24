@@ -127,7 +127,7 @@ def test_cor_da_capa_vem_do_trecho_que_fala_dela():
 def test_capuz_de_costas_so_quando_o_texto_pede():
     com, sem = (personagens.pedido_de_desenho({"texto": t, "corpo": "detalhado"}, "cima", "x")
                 for t in ("arqueiro de capa verde com capuz", "arqueiro de capa verde"))
-    assert "hood rests folded" in com and "no hood" in sem and "no hood" not in com
+    assert "hood rests folded" in com and "nothing is folded" in sem and "nothing is folded" not in com
 
 
 def test_machado_fica_em_pe_com_a_lamina_em_cima():

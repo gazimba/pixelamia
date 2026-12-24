@@ -1,6 +1,6 @@
 """Capa vista de costas: veste o boneco cinza e confere se o desenho saiu com uma peça só."""
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 
 from ..configuracao import CONFIG
@@ -38,6 +38,9 @@ def _manchas_de_pano(lab, m, cor, c):
     partes, _ = ndimage.label(ndimage.binary_opening(onde, iterations=c["fino"]))  # brilho no metal e sombra no couro são finos
     grandes = np.bincount(partes.ravel()) >= c["area"]
     grandes[0] = False
+    chao = np.zeros(len(grandes))
+    np.maximum.at(chao, partes.ravel(), np.repeat(np.arange(m.shape[0]), m.shape[1]))
+    grandes &= chao > topo + CFG["pano"]["desce_ate"] * altura  # escudo da cor da capa não chega às canelas
     return grandes[partes]
 
 
@@ -180,6 +183,23 @@ def vestir(boneco, frente=None, cor_pedida=None, capuz=False):
     pano = _pano((barra - ombros) * corpo, meia, cor_do_pano(frente, cor_pedida), CFG["caimento"]["com_capuz" if capuz else "sem_capuz"])
     im = boneco.convert("RGB")
     im.paste(pano, (round((xs.min() + xs.max() - pano.width) / 2), int(ys.min() + ombros * corpo)), pano)
+    return im
+
+
+def vestir_de_lado(boneco, frente, cor_pedida=None):
+    """O boneco virado para a esquerda com a capa caindo dos ombros, atrás das costas."""
+    c = CFG["de_lado"]
+    ys, xs = np.nonzero(np.asarray(boneco.convert("L")) < 235)
+    altura, cor = np.ptp(ys), np.array(cor_do_pano(frente, cor_pedida))
+
+    def na_tela(pontos):
+        return [(xs.mean() + x * altura, ys.min() + y * altura) for x, y in pontos]
+
+    im = boneco.convert("RGB")
+    d, contorno = ImageDraw.Draw(im), tuple(int(v) for v in cor * 0.3)
+    d.polygon(na_tela(c["pano"]), fill=tuple(int(v) for v in cor), outline=contorno, width=CFG["contorno"])
+    for prega in c["pregas"]:
+        d.line(na_tela(prega), fill=tuple(int(v) for v in cor * c["tom_da_prega"]), width=int(c["traco"] * altura), joint="curve")
     return im
 
 

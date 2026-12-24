@@ -108,15 +108,16 @@ def _repetir(gerar, nota, cfg):
 
 
 def _conferencia_das_costas(ficha, base):
-    """De costas valem a capa inteira e as armas no lugar. A nota é a da pior das duas, em relação ao mínimo dela."""
+    """De costas valem a capa inteira e as armas no lugar. A nota é a da pior parte, em relação ao mínimo dela."""
     notas = []
     if personagens.mostra_capa(ficha, "cima"):
         cor = capa.cor_do_pano(base, personagens.cor_da_capa(ficha))
         notas.append((partial(capa.inteira, cor=cor), capa.CFG["minimo"]))
     coisas = personagens.coisas_na_mao(ficha, "cima", base)
     if coisas:
-        corpo = personagens.boneco_vestido(ficha, "cima", base, coisas)
+        corpo = personagens.boneco_vestido(ficha, "cima", base)
         notas.append((partial(armas.aparecem, boneco=corpo, coisas=coisas), armas.CFG["minimo"]))
+        notas.append((partial(armas.sem_sobra, guia=personagens.boneco(ficha, "cima", base)), 1 - armas.CFG["sobra"]["ate"]))
     if not notas:
         return None
     return lambda desenho: min(nota(desenho) / minimo for nota, minimo in notas), {"tentativas": capa.CFG["tentativas"], "minimo": 1}
@@ -127,7 +128,7 @@ def _conferencia(ficha, direcao, base):
     if direcao == "cima" and base is not None:
         return _conferencia_das_costas(ficha, base)
     if direcao not in (personagens.FRENTE, "cima") and base is not None:
-        return partial(vista.virou, frente=personagens.quem_mostrar(ficha, direcao, base)), vista.CFG
+        return partial(vista.virou, frente=personagens.do_lado_certo(ficha, direcao, base)), vista.CFG
     return None
 
 

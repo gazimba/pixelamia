@@ -133,11 +133,33 @@ def _boneco_cinza(ficha, direcao):
     return bonecos.desenhar(bonecos.pose(m, 0, True), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
 
 
-def boneco_vestido(ficha, direcao, frente, coisas):
-    """Boneco cinza que fixa a pose, já de capa quando ela aparece, na cor que ela tem no desenho de `frente`."""
+def _do_tamanho_certo(ficha, direcao, frente):
     im = _boneco_cinza(ficha, direcao)
+    return armas.do_tamanho_de(im, frente) if frente and CORPOS[ficha["corpo"]]["tipo"] == "character" else im
+
+
+def _boneco_de_lado(ficha, direcao, frente):
+    """O boneco virado, com a capa caindo atrás das costas, a arma na mão da frente e o escudo no braço de perto."""
+    im, coisas = _do_tamanho_certo(ficha, direcao, frente), _coisas(ficha, frente)
+    if mostra_capa(ficha, "cima"):
+        im = capa.vestir_de_lado(im, frente, cor_da_capa(ficha))
     if coisas:
-        im = armas.do_tamanho_de(im, frente)
+        im = armas.ao_lado(im, ImageOps.mirror(coisas) if _espelha_de_lado(ficha, coisas) else coisas)
+    return im
+
+
+def _espelha_de_lado(ficha, coisas):
+    """A única arma ficaria atrás do corpo: espelhado, ela vai para a frente dele."""
+    return len(_segura(ficha)) == 1 and armas.atras_de_quem_vira(coisas)
+
+
+def _virado(ficha, direcao):
+    return CORPOS[ficha["corpo"]]["tipo"] == "character" and DIRECOES[direcao].get("rosto") == "lado"
+
+
+def boneco_vestido(ficha, direcao, frente):
+    """Boneco cinza que fixa a pose, já de capa quando ela aparece, na cor que ela tem no desenho de `frente`."""
+    im = _do_tamanho_certo(ficha, direcao, frente)
     return capa.vestir(im, frente, cor_da_capa(ficha), _de_capuz(ficha)) if mostra_capa(ficha, direcao) else im
 
 
@@ -145,11 +167,10 @@ def boneco(ficha, direcao, frente=None):
     """O guia que o modelo segue: o boneco vestido e, de costas, com as armas e o escudo no lugar. None no corpo livre."""
     if not CORPOS[ficha["corpo"]]["boneco"]:
         return None
-    if frente and DIRECOES[direcao].get("rosto") == "lado" and len(_segura(ficha)) > 1:
-        coisas = _coisas(ficha, frente)
-        return armas.ao_lado(armas.do_tamanho_de(_boneco_cinza(ficha, direcao), frente), coisas)
+    if frente and _virado(ficha, direcao):
+        return _boneco_de_lado(ficha, direcao, frente)
     coisas = coisas_na_mao(ficha, direcao, frente)
-    im = boneco_vestido(ficha, direcao, frente, coisas)
+    im = boneco_vestido(ficha, direcao, frente)
     return armas.por_atras(im, coisas) if coisas else im
 
 
@@ -167,7 +188,7 @@ def _coisas(ficha, frente):
 def sem_repetidas(ficha, direcao, frente, desenho):
     """O desenho de costas sem a segunda arma que o modelo às vezes deixa do lado em que ela estava de frente."""
     coisas = coisas_na_mao(ficha, direcao, frente)
-    return armas.sem_repetidas(desenho, boneco_vestido(ficha, direcao, frente, coisas), coisas) if coisas else desenho
+    return armas.sem_repetidas(desenho, boneco_vestido(ficha, direcao, frente), coisas) if coisas else desenho
 
 
 def _pano(ficha, frente):
@@ -186,13 +207,23 @@ def quem_mostrar(ficha, direcao, frente):
 
     De costas ela vai espelhada: o que está na mão esquerda de quem olha passa para a direita, como acontece de verdade.
     De lado também, se a arma for ficar atrás do corpo: vendo-a ali, o modelo não vira o personagem.
+    A capa some das duas: quem mostra onde ela cai é o boneco.
     """
-    if frente and DIRECOES[direcao].get("rosto") == "lado" and len(_segura(ficha)) == 1:
-        coisas = _coisas(ficha, frente)
-        return ImageOps.mirror(frente) if coisas and armas.atras_de_quem_vira(coisas) else frente
-    if frente and mostra_capa(ficha, direcao):
-        frente = _sem_a_capa(ficha, frente)
-    return ImageOps.mirror(frente) if frente and direcao == "cima" and CORPOS[ficha["corpo"]]["tipo"] == "character" else frente
+    if not frente or direcao == FRENTE or CORPOS[ficha["corpo"]]["tipo"] != "character":
+        return frente
+    lado_certo = do_lado_certo(ficha, direcao, frente)
+    if not mostra_capa(ficha, "cima"):
+        return lado_certo
+    limpa = _sem_a_capa(ficha, frente)
+    return limpa if lado_certo is frente else ImageOps.mirror(limpa)
+
+
+def do_lado_certo(ficha, direcao, frente):
+    """O desenho de frente inteiro, espelhado quando a direção pede."""
+    if direcao == "cima":
+        return ImageOps.mirror(frente)
+    coisas = _coisas(ficha, frente) if _virado(ficha, direcao) else None
+    return ImageOps.mirror(frente) if coisas and _espelha_de_lado(ficha, coisas) else frente
 
 
 def _vista(ficha, direcao):

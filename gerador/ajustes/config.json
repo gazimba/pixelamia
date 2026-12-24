@@ -132,6 +132,7 @@
     "cinza_ate": 0.04,
     "pano": {
       "abaixo_de": 0.42,
+      "desce_ate": 0.68,
       "matiz_da_sombra": -1.2,
       "luz": {"matiz": 0.25, "na_sombra": 0, "croma": 0.075, "claridade": [0.36, 1], "fino": 3, "area": 80},
       "forro": {"matiz": 0.15, "na_sombra": 0.7, "croma": 0.03, "claridade": [0.2, 0.36], "fino": 4, "area": 500}
@@ -153,6 +154,12 @@
       ]
     },
     "cinza": [150, 150, 158],
+    "de_lado": {
+      "pano": [[-0.02, 0.35], [0.07, 0.345], [0.13, 0.42], [0.17, 0.62], [0.23, 0.86], [0.13, 0.875], [0.03, 0.855], [0.05, 0.62], [0.02, 0.46]],
+      "pregas": [[[0.05, 0.4], [0.09, 0.62], [0.09, 0.84]], [[0.09, 0.42], [0.13, 0.62], [0.17, 0.84]]],
+      "tom_da_prega": 0.7,
+      "traco": 0.012
+    },
     "altura": [0.345, 0.83],
     "comprimento": [0.8, 0.9],
     "pontas_soltas": 60,
@@ -177,6 +184,7 @@
     "em_pe": 31,
     "de_lado": {"arma": 0.06, "escudo": 0.03},
     "pernas": {"abaixo_de": 0.73, "ate": 0.27},
+    "sobra": {"folga": 40, "ate": 0.045},
     "folga": 24,
     "folga_das_certas": 7,
     "repetida": 0.45,
@@ -256,7 +264,7 @@
       {"id": "livre", "nome": "Outro formato", "boneco": null, "tipo": "creature", "modelo": "", "texto": "a non-human game creature with exactly the body shape described and nothing more, no human body, no human arms, no human legs"}
     ],
     "nas_costas": [
-      {"palavras": ["capa", "cape", "cloak"], "capa": true, "de_frente": "the long cape hangs straight down behind the legs to the calves, calm, without wind, its hem whole and even", "capuz": {"palavras": ["capuz", "hood"], "com": "its hood rests folded behind the neck", "sem": "the upper edge of the cape is gathered in soft folds around the neck like a wide collar and covers the tops of the shoulders, no hood"}, "texto": "the cape has the same shape and the same color as the cape in image 2, it is one single piece of cloth in front of the body, heavy cloth hanging naturally, irregular soft folds running from the shoulders to the hem with dark shadows between them, one whole wavy hem, it hangs from both shoulders over the whole back down to the calves and gets wider toward the hem, the forearms are equally visible outside its two side edges, no lining and no second cloth shows behind it, only the head shows above it and the boots below it"},
+      {"palavras": ["capa", "cape", "cloak"], "capa": true, "de_frente": "the long cape hangs straight down behind the legs to the calves, calm, without wind, its hem whole and even", "de_lado": "the cape hangs down behind his back only, on the right side of the picture, like in image 2, none of it shows in front of the legs", "capuz": {"palavras": ["capuz", "hood"], "com": "its hood rests folded behind the neck", "sem": "the upper edge of the cape is one plain flat seam from shoulder to shoulder, the cloth right below it is smooth and flat, nothing is folded behind the neck"}, "texto": "the cape has the same shape and the same color as the cape in image 2, it is one single piece of cloth in front of the body, heavy cloth hanging naturally, irregular soft folds running from the shoulders to the hem with dark shadows between them, one whole wavy hem, it hangs from both shoulders over the whole back down to the calves and gets wider toward the hem, the forearms are equally visible outside its two side edges, no lining and no second cloth shows behind it, only the head shows above it and the boots below it"},
       {"palavras": ["mochila", "backpack"], "de_frente": "wears a backpack, its two straps go over the shoulders", "de_lado": "the backpack hangs behind him, on the right side of the picture, against his back, only its strap shows on the chest", "texto": "the backpack is drawn in front of the body and covers the middle of the back"}
     ],
     "na_mao": [

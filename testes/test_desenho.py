@@ -235,7 +235,7 @@ def test_escudo_e_espada_trocam_de_lado_de_costas():
     coisas = personagens.coisas_na_mao(ficha, "cima", frente)
     tem = np.asarray(coisas)[..., 3] > 0
     assert tem[500:600, 160:360].any() and tem[760:820, 820:860].any() and not tem[:, 410:614].any()
-    corpo = personagens.boneco_vestido(ficha, "cima", frente, coisas)
+    corpo = personagens.boneco_vestido(ficha, "cima", frente)
     assert armas.aparecem(armas.por_atras(corpo, coisas), corpo, coisas) > armas.CFG["minimo"] > armas.aparecem(corpo, corpo, coisas)
     assert personagens.coisas_na_mao(ficha | {"texto": "guerreiro de capa azul"}, "cima", frente) is None
 
@@ -250,7 +250,7 @@ def test_espada_repetida_de_costas_some():
     ficha = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}
     frente = _guerreiro()
     coisas = personagens.coisas_na_mao(ficha, "cima", frente)
-    certo = armas.por_atras(personagens.boneco_vestido(ficha, "cima", frente, coisas), coisas)
+    certo = armas.por_atras(personagens.boneco_vestido(ficha, "cima", frente), coisas)
     repetida = certo.copy()
     ImageDraw.Draw(repetida).polygon([(412, 560), (412, 600), (180, 840), (160, 810)], fill=(90, 100, 140))
     limpo = np.asarray(personagens.sem_repetidas(ficha, "cima", frente, repetida))
@@ -321,3 +321,19 @@ def test_capa_so_tem_curvas_de_capuz_se_houver_capuz():
     costas = bonecos.desenhar(bonecos.pose(bonecos.AVENTURA, 0, True), "cima")[0]
     com, sem = (np.asarray(capa.vestir(costas, capuz=x)).astype(int) for x in (True, False))
     assert np.abs(com - sem).max(-1).any()
+
+
+def test_de_lado_a_capa_cai_atras_das_costas():
+    ficha = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}
+    guia = np.asarray(personagens.boneco(ficha, "esquerda", _guerreiro())).astype(int)
+    azul = np.nonzero(np.abs(guia - (40, 90, 200)).max(-1) < 6)
+    assert len(azul[1]) > 5000 and np.median(azul[1]) > 540
+
+
+def test_pedaco_grande_longe_do_guia_perde_pontos():
+    ficha = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}
+    guia = personagens.boneco(ficha, "cima", _guerreiro())
+    voando = guia.copy()
+    ImageDraw.Draw(voando).polygon([(420, 560), (40, 700), (40, 860), (420, 860)], fill=(40, 90, 200))
+    minimo = 1 - armas.CFG["sobra"]["ate"]
+    assert armas.sem_sobra(voando, guia) < minimo < armas.sem_sobra(guia, guia)
