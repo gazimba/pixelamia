@@ -101,8 +101,11 @@ def por_atras(boneco, coisas):
     return im
 
 
-def achar_mao(frente, coisas):
-    """(x, y, altura da figura) da mão que segura a arma, vista de costas: onde o cabo engrossa, na altura dos braços."""
+def achar_mao(frente, coisas, ate_do_cabo=1):
+    """(x, y, altura da figura) da mão que segura a arma, vista de costas: onde o cabo engrossa, na altura dos braços.
+
+    `ate_do_cabo`: parte da arma, a partir do corpo, em que a mão pode estar; na espada, só o punho.
+    """
     c = CFG["mao"]
     topo, base = _altura(recortar(frente)[1])
     altura, tem = base - topo, np.asarray(coisas)[..., 3] > 0
@@ -119,11 +122,25 @@ def achar_mao(frente, coisas):
     grosso = ndimage.gaussian_filter1d(grosso, c["alisa"] * altura, mode="constant")
     pontos = meio + (np.arange(len(grosso)) + longo.min())[:, None] * eixo
     braco = (pontos[:, 1] > topo + c["entre"][0] * altura) & (pontos[:, 1] < topo + c["entre"][1] * altura)
+    do_corpo = np.arange(len(grosso)) / len(grosso)
+    if abs(pontos[0, 0] - meio_da_tela) > abs(pontos[-1, 0] - meio_da_tela):
+        do_corpo = 1 - do_corpo
+    braco &= do_corpo <= ate_do_cabo
     braco &= np.abs(pontos[:, 0] - meio_da_tela) < c["ate"] * altura
     if not braco.any():
         return None
     x, y = pontos[np.argmax(np.where(braco, grosso, -1))]
     return float(x), float(y), float(altura)
+
+
+def so_o_cabo(im, mao):
+    """A imagem sem o que passa do punho para fora do corpo: de frente é a pulseira; de costas ela ficaria solta depois da mão."""
+    c, (x, y, altura) = CFG["mao"], mao
+    linhas, colunas = np.ogrid[:im.height, :im.width]
+    fora = (colunas - x) * np.sign(x - im.width / 2)
+    solta = (np.abs(linhas - y) < c["pulseira"][1] * altura) & (fora > c["raio"] * altura) & (fora < c["pulseira"][0] * altura)
+    nada = Image.new(im.mode, im.size, (255,) * 3 + (0,) * (len(im.mode) - 3))
+    return Image.composite(nada, im, Image.fromarray(solta))
 
 
 def no_boneco(boneco, frente, x, y):

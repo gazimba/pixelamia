@@ -184,7 +184,7 @@
     "em_pe": 31,
     "de_lado": {"arma": 0.06, "escudo": 0.03},
     "pernas": {"abaixo_de": 0.73, "ate": 0.27},
-    "mao": {"entre": [0.38, 0.68], "ate": 0.27, "alisa": 0.02, "raio": 0.045},
+    "mao": {"entre": [0.38, 0.68], "ate": 0.27, "alisa": 0.02, "raio": 0.045, "pulseira": [0.13, 0.1]},
     "sobra": {"folga": 40, "ate": 0.045, "ate_de_lado": 0.03},
     "nota_da_repetida": 0.9,
     "folga": 24,
@@ -200,7 +200,9 @@
   },
   "vista": {
     "tentativas": 4,
-    "minimo": 0.12
+    "minimo": 0.12,
+    "vestido": 0.75,
+    "tronco": {"entre": [0.4, 0.52], "lado": 0.09, "claro": 150, "amarelo": [25, 130]}
   },
   "personagens": {
     "tentativas_padrao": 3,
@@ -227,7 +229,7 @@
         "modelo": "mannequin",
         "texto": "stylized RPG hero proportions about three heads tall, sturdy body, slightly large head, big readable face with large expressive eyes, big hands and boots, standing on two legs",
         "vistas": {
-          "cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden"
+          "cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden, the back covered by the same clothes and armor as in image 1"
         }
       },
       {
@@ -241,13 +243,13 @@
         "modelo": "mannequin",
         "texto": "stylized RPG hero proportions about three heads tall, readable face with expressive eyes, both irises of the same color, clothing built in layers with collar, belt, pouches, buckles, seams, patches and folds where they fit the outfit, sturdy boots, standing on two legs",
         "vistas": {
-          "cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden"
+          "cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden, the back covered by the same clothes and armor as in image 1"
         }
       },
       {"id": "cabecudo", "nome": "Cabeçudo", "boneco": "BIPEDE", "tipo": "character", "modelo": "mannequin", "texto": "cute chibi proportions with a big head, standing on two legs",
-        "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden"}},
+        "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden, the back covered by the same clothes and armor as in image 1"}},
       {"id": "adulto", "nome": "Esguio", "boneco": "ADULTO", "mais_detalhe": true, "retoque": false, "rosto": true, "tipo": "character", "modelo": "mannequin", "texto": "adult proportions, standing on two legs",
-        "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden"}},
+        "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden, the back covered by the same clothes and armor as in image 1"}},
       {"id": "quatro-patas", "nome": "Quatro patas", "boneco": "QUADRUPEDE", "escala": 0.82, "giro": {
           "baixo": -30,
           "cima": -20,
@@ -270,9 +272,9 @@
       {"palavras": ["mochila", "backpack"], "de_frente": "wears a backpack, its two straps go over the shoulders", "de_lado": "the backpack hangs behind him, on the right side of the picture, against his back, only its strap shows on the chest", "texto": "the backpack is drawn in front of the body and covers the middle of the back"}
     ],
     "na_mao": [
-      {"palavras": ["cajado", "bastao", "lanca", "alabarda", "tridente", "staff", "spear", "halberd", "trident"], "texto": "the hand on the left side of the picture grips the long weapon firmly with the fingers wrapped around it, it stands perfectly upright away from the clothes and the boots, fully visible in one straight piece from its top to its bottom tip on the ground", "de_costas": "the long weapon stands upright exactly where image 2 shows it, fully visible from its top to its bottom tip on the ground, gripped by the closed fist on that side, seen from behind: the smooth back of the hand, no fingers visible", "de_lado": "the near hand grips the long weapon upright in front of the body, fully visible from its top to its bottom tip on the ground"},
-      {"palavras": ["espada", "adaga", "cimitarra", "katana", "sword", "dagger", "saber"], "menos": ["duas", "dois", "two", "dual", "pair"], "texto": "holds exactly one weapon in the fist on the left side of the picture, the fist closed around its short handle, the weapon points down and outward away from the body in one straight line, nothing sticks out above the fist, no scabbard, no second weapon on the belt or on the back", "de_costas": "the weapon is fully visible exactly where image 2 shows it, held in the closed fist on that side, seen from behind: the smooth back of the hand, no fingers visible, only one weapon", "de_lado": "the weapon keeps the same length as in image 1, the front fist grips the short handle of the only weapon exactly where image 2 shows it and pointing the same way, only one blade in the whole picture, no scabbard, no second weapon"},
-      {"palavras": ["machado", "martelo", "maca", "marreta", "axe", "hammer", "mace"], "menos": ["duas", "dois", "two", "dual", "pair"], "texto": "holds exactly one weapon upright in the hand on the left side of the picture, beside the body, away from the clothes, the fist grips the lower half of the handle, the big heavy head is at the upper end of the handle, above the fist, beside the shoulder, complete and clearly visible, no second weapon on the belt or on the back", "de_costas": "the weapon stands upright exactly where image 2 shows it, its big head at the upper end, held in the closed fist on that side, seen from behind: the smooth back of the hand, no fingers visible, only one weapon", "de_lado": "the near fist holds the only weapon upright in front of the body, its big heavy head at the upper end of the handle, in front of the shoulder, complete and clearly visible"},
+      {"palavras": ["cajado", "bastao", "lanca", "alabarda", "tridente", "staff", "spear", "halberd", "trident"], "texto": "the hand on the left side of the picture grips the long weapon firmly with the fingers wrapped around it, it stands perfectly upright away from the clothes and the boots, fully visible in one straight piece from its top to its bottom tip on the ground", "de_costas": "the long weapon stands upright exactly where image 2 shows it, fully visible from its top to its bottom tip on the ground, gripped by the closed fist on that side, plain fist without visible fingers", "de_lado": "the near hand grips the long weapon upright in front of the body, fully visible from its top to its bottom tip on the ground"},
+      {"palavras": ["espada", "adaga", "cimitarra", "katana", "sword", "dagger", "saber"], "mao_ate": 0.28, "menos": ["duas", "dois", "two", "dual", "pair"], "texto": "holds exactly one weapon in the fist on the left side of the picture, the fist closed around its short handle, the weapon points down and outward away from the body in one straight line, nothing sticks out above the fist, no scabbard, no second weapon on the belt or on the back", "de_costas": "the weapon is fully visible exactly where image 2 shows it, held in the closed fist on that side, plain fist without visible fingers, only one weapon", "de_lado": "the weapon keeps the same length as in image 1, the front fist grips the short handle of the only weapon exactly where image 2 shows it and pointing the same way, only one blade in the whole picture, no scabbard, no second weapon"},
+      {"palavras": ["machado", "martelo", "maca", "marreta", "axe", "hammer", "mace"], "cabo_liso": true, "menos": ["duas", "dois", "two", "dual", "pair"], "texto": "holds exactly one weapon upright in the hand on the left side of the picture, beside the body, away from the clothes, the fist grips the lower half of the handle, the big heavy head is at the upper end of the handle, above the fist, beside the shoulder, complete and clearly visible, no second weapon on the belt or on the back", "de_costas": "the weapon stands upright exactly where image 2 shows it, its big head at the upper end, held in the closed fist on that side, plain fist without visible fingers, only one weapon", "de_lado": "the near fist holds the only weapon upright in front of the body, its big heavy head at the upper end of the handle, in front of the shoulder, complete and clearly visible"},
       {"palavras": ["escudo", "shield"], "no_braco": true, "texto": "one shield worn on the forearm on the right side of the picture, beside the body", "de_costas": "the shield is on the arm exactly where image 2 shows it, partly hidden behind that arm, the opposite side has no shield", "de_lado": "only one shield, worn on the near arm, it covers the side of the chest"}
     ],
     "olhos": {

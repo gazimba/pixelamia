@@ -108,8 +108,8 @@ def _repetir(gerar, nota, cfg):
 
 
 def _conferencia_das_costas(ficha, base):
-    """De costas valem a capa inteira e as armas no lugar. A nota é a da pior parte, em relação ao mínimo dela."""
-    notas = []
+    """De costas valem a roupa, a capa inteira e as armas no lugar. A nota é a da pior parte, em relação ao mínimo dela."""
+    notas = [(partial(vista.vestido, frente=base), vista.CFG["vestido"])] if personagens.e_gente(ficha) else []
     if personagens.mostra_capa(ficha, "cima"):
         cor = capa.cor_do_pano(base, personagens.cor_da_capa(ficha))
         notas.append((partial(capa.inteira, cor=cor), capa.CFG["minimo"]))

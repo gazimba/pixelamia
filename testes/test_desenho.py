@@ -367,3 +367,17 @@ def test_de_costas_o_braco_dobra_ate_a_arma_e_a_mao_fica_sem_dedos():
     guia = np.asarray(personagens.boneco(ficha, "cima", frente))[int(y), int(x)]
     assert guia[0] == guia[1] == guia[2] < armas.CFG["fundo"]  # a mão cinza do boneco cobre a do desenho
     assert tuple(np.asarray(personagens.quem_mostrar(ficha, "cima", frente))[492, 1024 - 300]) == (210, 140, 110)
+
+
+def test_costas_nuas_de_quem_esta_vestido_sao_recusadas():
+    vestido = _guerreiro()
+    nu = vestido.copy()
+    ImageDraw.Draw(nu).rectangle((412, 200, 612, 700), fill=(240, 180, 160))
+    assert vista.vestido(vestido, vestido) == 1 and vista.vestido(nu, nu) == 1  # sem camisa de frente, pode sem camisa de costas
+    assert vista.vestido(nu, vestido) < vista.CFG["vestido"]
+
+
+def test_pulseira_nao_sobra_depois_da_mao():
+    im = Image.new("RGBA", (1024, 1024), (90, 60, 40, 255))
+    limpa = np.asarray(armas.so_o_cabo(im, (700.0, 500.0, 800.0)))[..., 3]
+    assert limpa[500, 700] and not limpa[500, 760] and limpa[500, 640] and limpa[300, 760]

@@ -91,7 +91,7 @@ def _carrega(ficha, direcao):
         if mostra_capa(ficha, direcao):
             textos += [x["capuz"]["com" if _de_capuz(ficha) else "sem"] for x in leva if x.get("capa")]
         return textos
-    vazias = CORPOS[ficha["corpo"]]["tipo"] == "character" and not cita(ficha["texto"], c["menos"])
+    vazias = e_gente(ficha) and not cita(ficha["texto"], c["menos"])
     return [c["texto"][direcao]] if vazias else []
 
 
@@ -109,12 +109,12 @@ def _segura(ficha):
 def _olhos(ficha):
     """Sem uma cor de olhos no texto, o modelo escolhe roxo ou laranja: pede uma comum."""
     c = CFG["olhos"]
-    pede = CORPOS[ficha["corpo"]]["tipo"] == "character" and not cita(ficha["texto"], c["palavras"])
+    pede = e_gente(ficha) and not cita(ficha["texto"], c["palavras"])
     return c["texto"] if pede else ""
 
 
 def mostra_capa(ficha, direcao):
-    return CORPOS[ficha["corpo"]]["tipo"] == "character" and any(x.get("capa") for x in _nas_costas(ficha, direcao))
+    return e_gente(ficha) and any(x.get("capa") for x in _nas_costas(ficha, direcao))
 
 
 def _de_capuz(ficha):
@@ -135,13 +135,18 @@ def _boneco_cinza(ficha, direcao, mao_em=None):
 
 def _do_tamanho_certo(ficha, direcao, frente):
     im = _boneco_cinza(ficha, direcao)
-    return armas.do_tamanho_de(im, frente) if frente and CORPOS[ficha["corpo"]]["tipo"] == "character" else im
+    return armas.do_tamanho_de(im, frente) if frente and e_gente(ficha) else im
 
 
 def _mao_da_arma(ficha, direcao, frente):
     """(x, y, altura da figura) da mão que segura a arma, de costas. None se ele não tiver arma."""
-    coisas = coisas_na_mao(ficha, direcao, frente)
-    return armas.achar_mao(frente, coisas) if coisas and any(not x.get("no_braco") for x in _segura(ficha)) else None
+    coisas, arma = coisas_na_mao(ficha, direcao, frente), _arma(ficha)
+    return armas.achar_mao(frente, coisas, arma.get("mao_ate", 1)) if coisas and arma else None
+
+
+def _arma(ficha):
+    """A primeira coisa que ele segura pelo cabo; o escudo fica no braço."""
+    return next((x for x in _segura(ficha) if not x.get("no_braco")), None)
 
 
 def _de_braco_dobrado(ficha, direcao, frente, mao):
@@ -166,8 +171,12 @@ def _espelha_de_lado(ficha, coisas):
     return len(_segura(ficha)) == 1 and armas.atras_de_quem_vira(coisas)
 
 
+def e_gente(ficha):
+    return CORPOS[ficha["corpo"]]["tipo"] == "character"
+
+
 def tem_coisas_na_mao(ficha):
-    return CORPOS[ficha["corpo"]]["tipo"] == "character" and bool(_segura(ficha))
+    return e_gente(ficha) and bool(_segura(ficha))
 
 
 def onde_comeca_o_corpo(ficha, direcao, frente):
@@ -176,7 +185,7 @@ def onde_comeca_o_corpo(ficha, direcao, frente):
 
 
 def _virado(ficha, direcao):
-    return CORPOS[ficha["corpo"]]["tipo"] == "character" and DIRECOES[direcao].get("rosto") == "lado"
+    return e_gente(ficha) and DIRECOES[direcao].get("rosto") == "lado"
 
 
 def boneco_vestido(ficha, direcao, frente):
@@ -197,7 +206,9 @@ def boneco(ficha, direcao, frente=None):
     if frente and _virado(ficha, direcao):
         return _boneco_de_lado(ficha, direcao, frente)
     coisas = coisas_na_mao(ficha, direcao, frente)
-    im = boneco_vestido(ficha, direcao, frente)
+    im, mao = boneco_vestido(ficha, direcao, frente), _mao_da_arma(ficha, direcao, frente)
+    if mao and _arma(ficha).get("cabo_liso"):
+        coisas = armas.so_o_cabo(coisas, mao)
     return armas.por_atras(im, coisas) if coisas else im
 
 
@@ -207,7 +218,7 @@ def coisas_na_mao(ficha, direcao, frente):
 
 
 def _coisas(ficha, frente):
-    if CORPOS[ficha["corpo"]]["tipo"] != "character" or not _segura(ficha):
+    if not e_gente(ficha) or not _segura(ficha):
         return None
     return armas.seguradas(frente, len(_segura(ficha)), _pano(ficha, frente))
 
@@ -236,14 +247,16 @@ def quem_mostrar(ficha, direcao, frente):
     De lado também, se a arma for ficar atrás do corpo: vendo-a ali, o modelo não vira o personagem.
     A capa some das duas: quem mostra onde ela cai é o boneco.
     """
-    if not frente or direcao == FRENTE or CORPOS[ficha["corpo"]]["tipo"] != "character":
+    if not frente or direcao == FRENTE or not e_gente(ficha):
         return frente
     quem = do_lado_certo(ficha, direcao, frente)
     if mostra_capa(ficha, "cima"):
         limpa = _sem_a_capa(ficha, frente)
         quem = limpa if quem is frente else ImageOps.mirror(limpa)
     mao = _mao_da_arma(ficha, direcao, frente)
-    return armas.sem_dedos(quem, mao) if mao else quem
+    if not mao:
+        return quem
+    return armas.sem_dedos(armas.so_o_cabo(quem, mao) if _arma(ficha).get("cabo_liso") else quem, mao)
 
 
 def do_lado_certo(ficha, direcao, frente):
