@@ -186,7 +186,7 @@
     "de_lado": {"arma": 0.06, "escudo": 0.03},
     "pernas": {"abaixo_de": 0.73, "ate": 0.27},
     "mao": {"entre": [0.38, 0.68], "ate": 0.27, "alisa": 0.02, "raio": 0.045, "meio_cabo": 0.022, "ombro": 0.28, "pulseira": 0.1, "gira": 14, "desvia": 0.03, "amostra": 6000, "retalho": 0.1, "ponta": {"cabo_curto": 0.3, "ate": 0.09, "continua": 0.15}, "longe": 0.29, "beira": 12},
-    "sobra": {"folga": 40, "ate": 0.045, "ate_de_lado": 0.03},
+    "sobra": {"folga": 40, "ate": 0.016, "ate_de_lado": 0.03},
     "nota_da_repetida": 0.9,
     "folga": 24,
     "folga_das_certas": 7,
