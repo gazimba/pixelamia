@@ -225,7 +225,7 @@ def _guerreiro():
     d.polygon([(200, 200), (312, 200), (360, 420), (152, 420)], fill=(40, 90, 200))
     d.rectangle((206, 60, 306, 460), fill=(150, 150, 150))
     d.ellipse((330, 210, 430, 340), fill=(120, 70, 40))
-    d.polygon([(206, 280), (206, 300), (90, 420), (80, 405)], fill=(170, 170, 175))
+    d.polygon([(206, 280), (206, 300), (90, 420), (80, 405)], fill=(90, 100, 140))
     return im.resize((1024, 1024), Image.NEAREST)
 
 
@@ -244,3 +244,28 @@ def test_referencia_de_costas_perde_a_capa_e_guarda_o_escudo():
     ficha = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}
     vista_de_costas = np.asarray(personagens.quem_mostrar(ficha, "cima", _guerreiro()))
     assert tuple(vista_de_costas[800, 1024 - 690]) == (255, 255, 255) and tuple(vista_de_costas[550, 1024 - 800]) == (120, 70, 40)
+
+
+def test_espada_repetida_de_costas_some():
+    ficha = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}
+    frente = _guerreiro()
+    coisas = personagens.coisas_na_mao(ficha, "cima", frente)
+    certo = armas.por_atras(personagens.boneco_vestido(ficha, "cima", frente, coisas), coisas)
+    repetida = certo.copy()
+    ImageDraw.Draw(repetida).polygon([(412, 560), (412, 600), (180, 840), (160, 810)], fill=(90, 100, 140))
+    limpo = np.asarray(personagens.sem_repetidas(ficha, "cima", frente, repetida))
+    assert tuple(limpo[790, 210]) == (255, 255, 255) and tuple(limpo[790, 1024 - 210]) == (90, 100, 140)
+    assert personagens.sem_repetidas(ficha, "cima", frente, certo) is certo
+
+
+def test_rosto_quase_branco_ganha_tom_de_pele():
+    im = Image.new("RGB", (400, 1000), "white")
+    d = ImageDraw.Draw(im)
+    d.rectangle((100, 20, 300, 960), fill=(150, 150, 165))
+    d.rectangle((100, 20, 300, 260), fill=(225, 160, 135))
+    d.ellipse((130, 90, 270, 250), fill=(254, 246, 236))
+    d.rectangle((140, 400, 260, 600), fill=(254, 246, 236))  # roupa clara fica clara
+    rgb, m = recortar(im)
+    novo = rosto.corar(rgb, m, "frente")
+    assert novo[170, 200, 2] < 225 and (novo[500, 200] == rgb[500, 200]).all()
+    assert rosto.corar(rgb, m, "costas") is rgb

@@ -1,4 +1,6 @@
 """Recorte do fundo e redução para pixel art de verdade (só numpy e Pillow)."""
+from functools import lru_cache
+
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -68,8 +70,15 @@ def _vaos(dist, tol, traco, fundo):
 
 
 def recortar(img, tol=42):
-    """Fundo claro e liso ligado à borda vira transparente, sem comer cor clara de dentro."""
-    a = np.asarray(img.convert("RGB")).astype(int)
+    """Fundo claro e liso ligado à borda vira transparente, sem comer cor clara de dentro. Devolve as cores e o mapa da figura."""
+    rgb = img.convert("RGB")
+    return _recortar(rgb.tobytes(), (rgb.height, rgb.width, 3), tol)
+
+
+@lru_cache(maxsize=4)
+def _recortar(pixels, formato, tol):
+    """O recorte de verdade. Guarda os últimos, porque várias contas olham para o mesmo desenho; por isso, só dá para ler."""
+    a = np.frombuffer(pixels, np.uint8).reshape(formato).astype(int)
     borda = np.concatenate([a[:4].reshape(-1, 3), a[-4:].reshape(-1, 3), a[:, :4].reshape(-1, 3), a[:, -4:].reshape(-1, 3)])
     dist = np.sqrt(((a - np.median(borda, 0)) ** 2).sum(-1))
     s = np.zeros(dist.shape, bool)
@@ -83,7 +92,9 @@ def recortar(img, tol=42):
         fundo |= s
     fundo |= _sombra_do_chao(a, fundo, traco)
     fundo = espalhar(fundo, fundo | (dist < tol))  # sem a sombra, o vão entre as pernas se liga ao resto
-    return a.astype(np.uint8), ~(fundo | _vaos(dist, tol, traco, fundo))
+    rgb, m = a.astype(np.uint8), ~(fundo | _vaos(dist, tol, traco, fundo))
+    rgb.flags.writeable = m.flags.writeable = False
+    return rgb, m
 
 
 def _sombra_do_chao(a, fundo, traco):
@@ -190,7 +201,7 @@ def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escur
     """
     partes = [recortar(i) for i in imagens]
     if vista:
-        partes = [(limpeza.fechar_vaos(rgb, p, _manchas), p) for rgb, p in partes]
+        partes = [(rosto.corar(limpeza.fechar_vaos(rgb, p, _manchas), p, vista), p) for rgb, p in partes]
     m = np.any([p[1] for p in partes], axis=0)
     ys, xs = np.where(m.sum(1) > 3)[0], np.where(m.sum(0) > 3)[0]
     if not len(ys) or not len(xs):

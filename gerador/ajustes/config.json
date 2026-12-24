@@ -103,6 +103,7 @@
       "pesos": {"escuro": 1, "branco": 2.5, "embaixo": 1, "atras": 0.4, "na_frente": 0.5, "longe": 0.1}
     },
     "perto_da_pele": 45,
+    "pele_palida": {"claridade": 0.9, "croma": [0.008, 0.055], "amarelo": 0.006, "area": 0.002, "meio": {"frente": [0.15, 0.85], "lado": [0, 0.6]}, "abaixo_de": 0.2, "rosada": 0.12, "vira": [0.905, 0.024, 0.036], "relevo": 0.5},
     "altura_de_medida": 62,
     "moldes": [
       {"ate": 52, "linhas": ["TT", "BI"], "perfil": ["T", "I"], "boca": 1},
@@ -133,10 +134,13 @@
     "abas": [[0.66, 0.88, 0.175], [0.88, 0.94, 0.215]],
     "claridade": 0.3,
     "cinza_ate": 0.04,
-    "forro": 0.075,
+    "pano": {
+      "abaixo_de": 0.42,
+      "luz": {"matiz": 0.25, "croma": 0.075, "claridade": [0.36, 1], "fino": 3, "area": 300},
+      "forro": {"matiz": 0.45, "croma": 0.03, "claridade": [0.2, 0.36], "fino": 5, "area": 1200}
+    },
     "beira_do_pano": 8,
     "cisco": 900,
-    "pano_abaixo_de": 0.42,
     "cores_pelo_nome": {
       "matiz": 0.35,
       "croma": 0.08,
@@ -172,6 +176,10 @@
     "meio": 0.04,
     "do_corpo": 0.17,
     "alcance": 0.27,
+    "folga": 24,
+    "folga_das_certas": 7,
+    "repetida": 0.45,
+    "solto": 400,
     "fino": 4,
     "minimo": 0.8
   },
@@ -247,12 +255,12 @@
       {"id": "livre", "nome": "Outro formato", "boneco": null, "tipo": "creature", "modelo": "", "texto": "a non-human game creature with exactly the body shape described and nothing more, no human body, no human arms, no human legs"}
     ],
     "nas_costas": [
-      {"palavras": ["capa", "cape", "cloak"], "capa": true, "texto": "the cape has the same shape and the same color as the cape in image 2, it is one single piece of cloth in front of the body, heavy cloth hanging naturally, irregular soft folds running from the shoulders to the hem with dark shadows between them, curved wavy hem, it hangs from both shoulders over the whole back down to the calves and gets wider toward the hem, both arms are equally visible outside its two side edges, no lining and no second cloth shows behind it, a hood seen in image 1 rests folded behind the neck, only the head shows above it and the boots below it"},
+      {"palavras": ["capa", "cape", "cloak"], "capa": true, "capuz": {"palavras": ["capuz", "hood"], "com": "its hood rests folded behind the neck", "sem": "plain cape without a hood, its flat upper edge lies straight across the shoulders"}, "texto": "the cape has the same shape and the same color as the cape in image 2, it is one single piece of cloth in front of the body, heavy cloth hanging naturally, irregular soft folds running from the shoulders to the hem with dark shadows between them, curved wavy hem, it hangs from both shoulders over the whole back down to the calves and gets wider toward the hem, both arms are equally visible outside its two side edges, no lining and no second cloth shows behind it, only the head shows above it and the boots below it"},
       {"palavras": ["mochila", "backpack"], "de_frente": "wears a backpack, its two straps go over the shoulders", "de_lado": "the backpack hangs behind him, on the right side of the picture, against his back, only its strap shows on the chest", "texto": "the backpack is drawn in front of the body and covers the middle of the back"}
     ],
     "na_mao": [
       {"palavras": ["cajado", "bastao", "lanca", "alabarda", "tridente", "staff", "spear", "halberd", "trident"], "texto": "one hand grips the long weapon firmly with the fingers wrapped around it, it stands perfectly upright away from the clothes and the boots, fully visible in one straight piece from its top to its bottom tip on the ground", "de_costas": "the long weapon stands upright exactly where image 2 shows it, fully visible from its top to its bottom tip on the ground, gripped by the hand on that side", "de_lado": "the near hand grips the long weapon upright in front of the body, fully visible from its top to its bottom tip on the ground"},
-      {"palavras": ["espada", "machado", "martelo", "maca", "adaga", "cimitarra", "katana", "sword", "axe", "hammer", "mace", "dagger", "saber"], "menos": ["duas", "dois", "two", "dual", "pair"], "texto": "holds exactly one weapon in one fist, the fist closed around its short handle, the weapon points down and outward away from the body in one straight line, nothing sticks out above the fist, no scabbard, no second weapon on the belt or on the back", "de_costas": "the weapon is fully visible exactly where image 2 shows it, held in the fist on that side, only one weapon", "de_lado": "the fist grips the short handle of the only weapon, pointing down and forward, fully visible, no scabbard, no second weapon"},
+      {"palavras": ["espada", "machado", "martelo", "maca", "adaga", "cimitarra", "katana", "sword", "axe", "hammer", "mace", "dagger", "saber"], "menos": ["duas", "dois", "two", "dual", "pair"], "texto": "holds exactly one weapon in one fist, the fist closed around its short handle, the weapon points down and outward away from the body in one straight line, nothing sticks out above the fist, no scabbard, no second weapon on the belt or on the back", "de_costas": "the weapon is fully visible exactly where image 2 shows it, held in the fist on that side, only one weapon", "de_lado": "the fist grips the short handle of the only weapon, pointing down and forward, the blade or head at its far end is fully visible in front of the legs, no scabbard, no second weapon"},
       {"palavras": ["escudo", "shield"], "texto": "one shield worn on the forearm of the other arm, beside the body", "de_costas": "the shield is on the arm exactly where image 2 shows it, partly hidden behind that arm, the opposite side has no shield", "de_lado": "only one shield, on the forearm"}
     ],
     "olhos": {

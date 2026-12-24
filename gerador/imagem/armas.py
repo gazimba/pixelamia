@@ -30,9 +30,10 @@ def do_tamanho_de(boneco, frente):
     return tela
 
 
-def seguradas(frente, pano=None):
+def seguradas(frente, quantas, pano=None):
     """Recorte do que está longe do corpo no desenho de `frente`, já do lado em que aparece de costas.
 
+    `quantas`: valem as que chegam mais longe do corpo; manga e ombreira largas ficam de fora.
     `pano`: onde está a capa, que não conta como coisa na mão.
     """
     rgb, m = recortar(frente)
@@ -43,9 +44,9 @@ def seguradas(frente, pano=None):
         fora &= ~pano
     miolo = ndimage.binary_opening(fora, iterations=CFG["fino"])  # contorno e fiapo de cabelo somem aqui
     fora = ndimage.binary_closing(miolo, iterations=CFG["fino"] * 2) & m | miolo
-    partes, _ = ndimage.label(fora)
-    vao_longe = np.unique(partes[:, longe > CFG["alcance"]])  # manga e ombreira não chegam até lá; arma e escudo, sim
-    fica = np.isin(partes, vao_longe[vao_longe > 0])
+    partes, n = ndimage.label(fora)
+    alcance = ndimage.maximum(np.broadcast_to(longe, m.shape), partes, range(1, n + 1)) if n else np.zeros(0)
+    fica = np.isin(partes, [i + 1 for i in np.argsort(-alcance)[:quantas] if alcance[i] > CFG["alcance"]])
     return ImageOps.mirror(Image.fromarray(np.dstack([rgb, fica * 255]).astype(np.uint8), "RGBA"))
 
 
@@ -64,3 +65,22 @@ def aparecem(desenho, boneco, coisas):
     """De 0 a 1, quanto das coisas que o boneco não cobre foi mesmo desenhado no lugar."""
     onde = _a_mostra(boneco, coisas)
     return float(recortar(desenho)[1][onde].mean()) if onde.any() else 1.0
+
+
+def sem_repetidas(desenho, boneco, coisas):
+    """Apaga a arma que aparece também do lado em que estava de frente, e só ali: fora do corpo e longe da arma certa."""
+    certas = np.asarray(coisas)[..., 3] > 0
+    fica = ndimage.binary_dilation(certas | _corpo(boneco), iterations=CFG["folga_das_certas"])
+    m, apaga = recortar(desenho)[1], np.zeros(certas.shape, bool)
+    lugares, n = ndimage.label(certas[:, ::-1])
+    for i in range(1, n + 1):
+        lugar = lugares == i
+        vazio = lugar & ~fica
+        if vazio.any() and m[vazio].mean() > CFG["repetida"]:
+            apaga |= ndimage.binary_dilation(lugar, iterations=CFG["folga"]) & ~fica
+    if not apaga.any():
+        return desenho
+    partes, _ = ndimage.label(m & ~apaga)
+    rgb = np.asarray(desenho.convert("RGB")).copy()
+    rgb[apaga | (m & (np.bincount(partes.ravel()) < CFG["solto"])[partes])] = 255
+    return Image.fromarray(rgb)

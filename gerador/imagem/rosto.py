@@ -7,9 +7,10 @@ from dataclasses import dataclass
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 from ..configuracao import CONFIG
-from .cores import para_lab
+from .cores import para_lab, para_rgb
 
 CFG = CONFIG["rosto"]
 
@@ -219,6 +220,38 @@ def _de_lado(g, o, molde, cores, _):
 
 
 VISTAS = {"frente": (achar_olhos, _de_frente), "lado": (achar_olho_de_lado, _de_lado)}
+
+
+def corar(rgb, m, vista):
+    """Pele tão clara que viraria o branco da roupa ganha um tom de pele. Só no rosto: cabelo branco e armadura ficam como estão."""
+    if vista not in VISTAS:
+        return rgb
+    c, (ys, xs) = CFG["pele_palida"], np.nonzero(m)
+    (de, ate), alto = c["meio"][vista], int(np.ptp(ys) * CFG["cabeca"])
+    cabeca = np.s_[ys.min():ys.min() + alto, xs.min():xs.max() + 1]
+    dentro, lab = m[cabeca], para_lab(rgb[cabeca])
+    croma = np.hypot(lab[..., 1], lab[..., 2])
+    palida = dentro & (lab[..., 0] > c["claridade"]) & (croma > c["croma"][0]) & (croma < c["croma"][1]) & (lab[..., 2] > c["amarelo"])
+    rosada = dentro & (lab[..., 0] > 0.6) & (lab[..., 1] > 0.03) & (croma < 0.13)  # sombra e bochecha
+    partes, n = ndimage.label(ndimage.binary_opening(palida, iterations=2))
+    pele = np.zeros(dentro.shape, bool)
+    colunas = np.nonzero(dentro[:alto // 2].any(0))[0]
+    for i in range(1, n + 1):
+        parte = partes == i
+        y, x = (np.mean(v) for v in np.nonzero(parte))
+        no_meio = de < (x - colunas[0]) / np.ptp(colunas) < ate and y > c["abaixo_de"] * alto
+        if not no_meio or parte.sum() < c["area"] * np.ptp(ys) ** 2:
+            continue
+        volta = ndimage.binary_dilation(parte, iterations=6) & ~parte
+        if rosada[volta].mean() > c["rosada"]:
+            pele |= ndimage.binary_dilation(parte, iterations=4) & dentro & (lab[..., 0] > c["claridade"])
+    if not pele.any():
+        return rgb
+    alvo, novo = np.array(c["vira"]), rgb.copy()
+    lab[pele, 0] = alvo[0] + (lab[pele, 0] - np.median(lab[pele, 0])) * c["relevo"]
+    lab[pele, 1:] = alvo[1:]
+    novo[cabeca][pele] = para_rgb(lab[pele])
+    return novo
 
 
 def desenhar(sprite, rgb, m, origem, passo, vista="frente"):

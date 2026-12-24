@@ -87,7 +87,10 @@ def _carrega(ficha, direcao):
     """Mochila e capa iguais em todas as direções: o que ele leva aparece e, se não leva nada, as costas ficam lisas."""
     c, leva = CFG["costas_vazias"], [x for x in CFG["nas_costas"] if cita(ficha["texto"], x["palavras"])]
     if leva:
-        return [x[COSTAS_VISTAS[direcao]] for x in leva if COSTAS_VISTAS[direcao] in x]
+        textos = [x[COSTAS_VISTAS[direcao]] for x in leva if COSTAS_VISTAS[direcao] in x]
+        if mostra_capa(ficha, direcao):
+            textos += [x["capuz"]["com" if _de_capuz(ficha) else "sem"] for x in leva if x.get("capa")]
+        return textos
     vazias = CORPOS[ficha["corpo"]]["tipo"] == "character" and not cita(ficha["texto"], c["menos"])
     return [c["texto"][direcao]] if vazias else []
 
@@ -114,6 +117,10 @@ def mostra_capa(ficha, direcao):
     return CORPOS[ficha["corpo"]]["tipo"] == "character" and any(x.get("capa") for x in _nas_costas(ficha, direcao))
 
 
+def _de_capuz(ficha):
+    return any(cita(ficha["texto"], x["capuz"]["palavras"]) for x in CFG["nas_costas"] if x.get("capa"))
+
+
 def cor_da_capa(ficha):
     """A cor que o texto dá à capa, como referência de matiz. None se ele não disser."""
     texto = trecho(ficha["texto"], [p for x in CFG["nas_costas"] if x.get("capa") for p in x["palavras"]])
@@ -127,7 +134,7 @@ def boneco_vestido(ficha, direcao, frente, coisas):
     im = bonecos.desenhar(bonecos.pose(m, 0, True), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
     if coisas:
         im = armas.do_tamanho_de(im, frente)
-    return capa.vestir(im, frente, cor_da_capa(ficha)) if mostra_capa(ficha, direcao) else im
+    return capa.vestir(im, frente, cor_da_capa(ficha), _de_capuz(ficha)) if mostra_capa(ficha, direcao) else im
 
 
 def boneco(ficha, direcao, frente=None):
@@ -143,7 +150,13 @@ def coisas_na_mao(ficha, direcao, frente):
     """Recorte das armas e do escudo de `frente`, do lado certo para quem vê de costas. None se não houver."""
     if direcao != "cima" or not frente or CORPOS[ficha["corpo"]]["tipo"] != "character" or not _segura(ficha):
         return None
-    return armas.seguradas(frente, _pano(ficha, frente))
+    return armas.seguradas(frente, len(_segura(ficha)), _pano(ficha, frente))
+
+
+def sem_repetidas(ficha, direcao, frente, desenho):
+    """O desenho de costas sem a segunda arma que o modelo às vezes deixa do lado em que ela estava de frente."""
+    coisas = coisas_na_mao(ficha, direcao, frente)
+    return armas.sem_repetidas(desenho, boneco_vestido(ficha, direcao, frente, coisas), coisas) if coisas else desenho
 
 
 def _pano(ficha, frente):

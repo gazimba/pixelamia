@@ -131,6 +131,12 @@ def _conferencia(ficha, direcao, base):
     return None
 
 
+def _em_png(im):
+    saida = io.BytesIO()
+    im.save(saida, "PNG")
+    return saida.getvalue()
+
+
 def _desenhar(proj, ficha, direcao, base):
     """Desenho grande e sprite de uma direção, sobre o boneco cinza que fixa a pose. `base` é a imagem que mostra quem é o personagem."""
     projeto = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
@@ -140,7 +146,8 @@ def _desenhar(proj, ficha, direcao, base):
     pedido = personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None)
 
     def gerar():
-        return motor.gerar(pedido, _semente(), enviadas)
+        dado = motor.gerar(pedido, _semente(), enviadas)
+        return dado if base is None else _em_png(personagens.sem_repetidas(ficha, direcao, base, Image.open(io.BytesIO(dado))))
 
     conferir = _conferencia(ficha, direcao, base)
     dado = _repetir(gerar, *conferir) if conferir else gerar()

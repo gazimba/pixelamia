@@ -10,10 +10,10 @@ from .reduzir import recortar
 CFG = CONFIG["capa"]
 
 
-def _do_matiz(lab, cor, croma):
+def _do_matiz(lab, cor, croma, perto=CFG["cores_pelo_nome"]["matiz"]):
     alvo = para_lab(np.array([cor]))[0]
     volta = np.arctan2(lab[..., 2], lab[..., 1]) - np.arctan2(alvo[2], alvo[1])
-    return (np.abs(np.angle(np.exp(1j * volta))) < CFG["cores_pelo_nome"]["matiz"]) & (np.hypot(lab[..., 1], lab[..., 2]) > croma)
+    return (np.abs(np.angle(np.exp(1j * volta))) < perto) & (np.hypot(lab[..., 1], lab[..., 2]) > croma)
 
 
 def viva(cor):
@@ -24,12 +24,28 @@ def viva(cor):
 def onde_esta(frente, pedida=None):
     """Mapa do pano da capa, forro incluído, no desenho de frente."""
     rgb, m = recortar(frente)
-    cor = pedida or cor_na_frente(frente)
-    pano = np.zeros(m.shape, bool)
-    if cor:
-        pano[m] = _do_matiz(para_lab(rgb[m]), cor, CFG["forro"])
-    pano = ndimage.binary_opening(pano, iterations=2)  # um brilho azulado no metal não é pano
+    cor, lab = cor_na_frente(frente, pedida), para_lab(rgb)
+    if not cor:
+        return np.zeros(m.shape, bool)
+    pano = np.logical_or(*(_manchas_de_pano(lab, m, cor, CFG["pano"][parte]) for parte in ("luz", "forro")))
     return ndimage.binary_dilation(pano, iterations=CFG["beira_do_pano"]) & m
+
+
+def _manchas_de_pano(lab, m, cor, c):
+    """As manchas grandes, na parte de baixo da figura, com o matiz da capa e a claridade desta parte do pano."""
+    topo, altura = _de_cima_a_baixo(m)
+    onde = m & _do_matiz(lab, cor, c["croma"], c["matiz"]) & (lab[..., 0] > c["claridade"][0]) & (lab[..., 0] <= c["claridade"][1])
+    onde[:int(topo + CFG["pano"]["abaixo_de"] * altura)] = False
+    partes, _ = ndimage.label(ndimage.binary_opening(onde, iterations=c["fino"]))  # brilho no metal e sombra no couro são finos
+    grandes = np.bincount(partes.ravel()) >= c["area"]
+    grandes[0] = False
+    return grandes[partes]
+
+
+def _de_cima_a_baixo(m):
+    """Primeira linha da figura e a altura dela."""
+    linhas = np.nonzero(m.sum(1) > 3)[0]
+    return linhas[0], np.ptp(linhas)
 
 
 def _pontos_do_matiz(rgb, m, cor):
@@ -95,7 +111,7 @@ def sem_abas(frente, pano=None):
     if pano is not None:
         partes, _ = ndimage.label(m & ~pano)
         ciscos = np.bincount(partes.ravel()) < CFG["cisco"]
-        abaixo = np.arange(m.shape[0])[:, None] > topo + CFG["pano_abaixo_de"] * altura
+        abaixo = np.arange(m.shape[0])[:, None] > topo + CFG["pano"]["abaixo_de"] * altura
         saida[abaixo & (pano | (m & ciscos[partes]))] = 255
         return Image.fromarray(saida)
     for comeco, fim, metade in CFG["abas"]:
@@ -114,20 +130,20 @@ def _largura_na_frente(desenho, pedida):
     return min(CFG["largura_maxima"], np.ptp(xs) / 2 / altura) if len(xs) else 0
 
 
-def _pregas(u, t):
+def _pregas(u, t, capuz):
     """Quanto cada ponto da capa clareia ou escurece. `u`: de -1 a 1 na largura; `t`: de 0, nos ombros, a 1, na barra."""
     luz = np.zeros(u.shape)
     for em_cima, embaixo, comeco, largura, tom in CFG["pregas"]:
         desce = np.clip((t - comeco) / (1 - comeco), 0, 1)
         centro = em_cima + (embaixo - em_cima) * desce ** 1.5  # cai reta e abre perto da barra
         luz[(t >= comeco) & (np.abs(u - centro) < largura * (0.25 + 0.75 * desce))] = tom
-    for fundura, meia, tom in CFG["caimento"]:  # o pano cede entre os ombros, em curvas
+    for fundura, meia, tom in CFG["caimento"] if capuz else ():  # o modelo vê as curvas entre os ombros como capuz
         curva = fundura * (1 - (u / meia) ** 2)
         luz[(np.abs(u) < meia) & (np.abs(t - curva) < CFG["traco_do_caimento"] * (1 - np.abs(u) / meia))] = tom
     return luz
 
 
-def _pano(altura, meia, cor):
+def _pano(altura, meia, cor, capuz):
     """A capa sozinha: cor e recorte de um pano preso nos ombros, com pregas e barra ondulada. `meia`: metade da largura da barra."""
     alto = int(altura * (1 + CFG["onda"]["altura"] * 2))
     y, x = np.mgrid[:alto, -int(meia * 1.05):int(meia * 1.05) + 1]
@@ -137,7 +153,7 @@ def _pano(altura, meia, cor):
     onda = CFG["onda"]
     barra = 1 + onda["altura"] * (np.sin(u * onda["voltas"] * np.pi + onda["comeco"]) + onda["pontas"] * np.abs(u) ** 3)
     dentro = (np.abs(u) <= 1) & (t <= barra) & (t >= CFG["gola"] * (np.abs(u) ** 2))
-    luz = _pregas(u, t / barra)[..., None]
+    luz = _pregas(u, t / barra, capuz)[..., None]
     rgb = np.clip(np.array(cor) * (1 + np.minimum(luz, 0)) + np.maximum(luz, 0) * 255, 0, 255)
     rgb[dentro & ~ndimage.binary_erosion(dentro, iterations=CFG["contorno"])] = np.array(cor) * 0.3
     return Image.fromarray(np.dstack([rgb, dentro * 255]).astype(np.uint8), "RGBA")
@@ -148,7 +164,7 @@ def cor_do_pano(frente, pedida=None):
     return (cor_na_frente(frente, pedida) if frente else None) or tuple(CFG["cinza"])
 
 
-def vestir(boneco, frente=None, cor_pedida=None):
+def vestir(boneco, frente=None, cor_pedida=None, capuz=False):
     """O boneco de costas com uma capa inteira por cima, dos ombros às canelas.
 
     Com o desenho de `frente`, ela tem a cor de lá e cobre toda a largura que aparece lá. Se fosse mais estreita, o modelo
@@ -157,7 +173,7 @@ def vestir(boneco, frente=None, cor_pedida=None):
     ys, xs = np.nonzero(np.asarray(boneco.convert("L")) < 235)
     corpo, (ombros, barra) = np.ptp(ys), CFG["altura"]
     meia = max(np.ptp(xs) / 2 * CFG["abertura"], _largura_na_frente(frente, cor_pedida) * corpo if frente else 0)
-    pano = _pano((barra - ombros) * corpo, meia, cor_do_pano(frente, cor_pedida))
+    pano = _pano((barra - ombros) * corpo, meia, cor_do_pano(frente, cor_pedida), capuz)
     im = boneco.convert("RGB")
     im.paste(pano, (round((xs.min() + xs.max() - pano.width) / 2), int(ys.min() + ombros * corpo)), pano)
     return im

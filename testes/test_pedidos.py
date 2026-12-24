@@ -122,3 +122,9 @@ def test_cor_da_capa_vem_do_trecho_que_fala_dela():
     azul = personagens.cor_da_capa({"texto": "capa azul"})
     assert azul and personagens.cor_da_capa({"texto": "knight in white armor, red hair, long blue cape on his back, a sword"}) == azul
     assert personagens.cor_da_capa({"texto": "cavaleiro de cabelo vermelho e capa comprida"}) is None
+
+
+def test_capuz_de_costas_so_quando_o_texto_pede():
+    com, sem = (personagens.pedido_de_desenho({"texto": t, "corpo": "detalhado"}, "cima", "x")
+                for t in ("arqueiro de capa verde com capuz", "arqueiro de capa verde"))
+    assert "hood rests folded" in com and "without a hood" in sem
