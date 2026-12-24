@@ -59,6 +59,17 @@ def _largura_na_frente(desenho):
     return np.ptp(xs) / 2 / altura if len(xs) else 0
 
 
+def _dobras(traco, cor, pontos):
+    """Pregas que abrem dos ombros até a barra: sem elas o modelo entrega uma chapa lisa."""
+    c, (ombro_e, ombro_d), (barra_d, barra_e) = CFG["dobras"], pontos[:2], pontos[3:5]
+    for x, largura, luz in c["lista"]:
+        em_cima, embaixo = ((a[0] + b[0] + x * (b[0] - a[0])) / 2 for a, b in ((ombro_e, ombro_d), (barra_e, barra_d)))
+        topo = ombro_e[1] + c["comeco"] * (1 - abs(x)) * (barra_e[1] - ombro_e[1])
+        meia = largura * (barra_d[0] - barra_e[0]) / 4
+        tinta = tuple(int(np.clip(v * (1 + luz) + max(0, luz) * 60, 0, 255)) for v in cor)
+        traco.polygon([(em_cima, topo), (embaixo - meia, barra_e[1]), (embaixo + meia, barra_e[1])], fill=tinta)
+
+
 def vestir(boneco, frente=None):
     """O boneco de costas com uma capa inteira por cima, dos ombros às canelas.
 
@@ -71,7 +82,10 @@ def vestir(boneco, frente=None):
     abre = max(1, _largura_na_frente(frente) * np.ptp(ys) / (metade * CFG["contorno"][3][0])) if frente else 1
     im = boneco.convert("RGB")
     pontos = [(meio + x * metade * (abre if y > CFG["barra"][0] else 1), ys.min() + y * np.ptp(ys)) for x, y in CFG["contorno"]]
-    ImageDraw.Draw(im).polygon(pontos, fill=cor or (150, 150, 158), outline=(70, 70, 78), width=6)
+    cor, traco = cor or tuple(CFG["cinza"]), ImageDraw.Draw(im)
+    traco.polygon(pontos, fill=cor)
+    _dobras(traco, cor, pontos)
+    traco.polygon(pontos, outline=(70, 70, 78), width=6)
     return im
 
 

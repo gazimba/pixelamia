@@ -148,7 +148,7 @@ def _retrato(olhos=True):
     return im
 
 
-@pytest.mark.parametrize("px, linhas, por_olho", [(48, 1, 1), (64, 1, 1), (104, 2, 2)])
+@pytest.mark.parametrize("px, linhas, por_olho", [(48, 1, 1), (64, 1, 1), (104, 3, 1)])
 def test_olhos_saem_limpos_e_iguais_dos_dois_lados(px, linhas, por_olho):
     s = np.asarray(reduzir(_retrato(), px, vista="frente")).astype(int)
     ys, xs = np.nonzero((s[..., :3] == rosto.CFG["branco"]).all(-1) & (s[..., 3] > 0))

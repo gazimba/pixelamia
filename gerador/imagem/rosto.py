@@ -110,18 +110,24 @@ def _tintas(rgb, o, passo, tom):
     pele = np.median(rgb[fim + 3:int(fim + passo), int(o.xs[0]):int(o.xs[-1] + o.largura)].reshape(-1, 3), 0)
     olho = np.concatenate([rgb[y:fim, int(x):int(x + o.largura)].reshape(-1, 3) for x in o.xs])
     lab, lab_pele = para_lab(olho), para_lab(pele[None])[0]
-    matiz = np.arctan2(lab[:, 2], lab[:, 1])
+    matiz, croma = np.arctan2(lab[:, 2], lab[:, 1]), np.hypot(lab[:, 1], lab[:, 2])
     escuro = olho[lab[:, 0] < tom["escuro"] + 0.03]
-    vermelho = (np.abs(matiz) < CFG["iris_vermelha"]["matiz"]) & (np.hypot(lab[:, 1], lab[:, 2]) > CFG["iris_vermelha"]["croma"])
+    vermelho = (np.abs(matiz) < CFG["iris_vermelha"]["matiz"]) & (croma > CFG["iris_vermelha"]["croma"])
     # o vermelho que aparece no olho é sombra da pele ou cabelo ruivo na frente
     if not tom["sem_vermelho"]:
         vermelho[:] = False
+    # íris âmbar tem o matiz da pele, só que mais viva; o cinza é o branco do olho na sombra
     outro_tom = np.abs(matiz - np.arctan2(lab_pele[2], lab_pele[1])) > 0.6
+    outro_tom |= croma > np.hypot(lab_pele[1], lab_pele[2]) + CFG["iris_mais_viva"]
+    outro_tom &= croma > CFG["iris_cinza"]
     quais = (lab[:, 0] > tom["iris"][0]) & (lab[:, 0] < tom["iris"][1]) & outro_tom & ~vermelho
-    iris, croma = olho[quais], np.hypot(lab[quais, 1], lab[quais, 2])
+    iris, croma = olho[quais], croma[quais]
     # a parte mais viva: a média puxaria para o preto da pupila
     iris = np.median(iris[croma >= np.quantile(croma, CFG["iris_viva"])] if len(iris) > 40 else escuro, 0)
-    return pele, np.percentile(escuro, 15, axis=0), np.clip(iris * tom["brilho_da_iris"] + 12, 0, 255)
+    traco, iris = np.percentile(escuro, 15, axis=0), np.clip(iris * tom["brilho_da_iris"] + 12, 0, 255)
+    if iris[0] > 2 * iris[2] and iris[0] > CFG["ambar_claro"]:  # laranja vivo em poucos pixels parece olho de monstro
+        iris = iris + (traco - iris) * CFG["ambar_escuro"]
+    return pele, traco, iris
 
 
 def _boca(rgb, o, passo, pele, linha_do_sprite):

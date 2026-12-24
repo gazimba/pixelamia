@@ -30,6 +30,7 @@ FRENTE = "baixo"  # a primeira direção desenhada; as outras copiam o personage
 CORPOS = {c["id"]: c for c in CFG["corpos"]}
 DIRECOES = {d["id"]: d for d in CFG["direcoes"]}
 DESENHADAS = [d for d, v in DIRECOES.items() if "espelho" not in v]
+COSTAS_VISTAS = {"baixo": "de_frente", "esquerda": "de_lado", "cima": "texto"}  # o que dizer da capa e da mochila
 MOVIMENTOS = {m["id"]: m for m in CFG["movimentos"]}
 
 
@@ -86,7 +87,7 @@ def _carrega(ficha, direcao):
     """Mochila e capa iguais em todas as direções: o que ele leva aparece e, se não leva nada, as costas ficam lisas."""
     c, leva = CFG["costas_vazias"], [x for x in CFG["nas_costas"] if cita(ficha["texto"], x["palavras"])]
     if leva:
-        return [x["texto"] if direcao == "cima" else x["de_frente"] for x in leva if direcao == "cima" or "de_frente" in x]
+        return [x[COSTAS_VISTAS[direcao]] for x in leva if COSTAS_VISTAS[direcao] in x]
     vazias = CORPOS[ficha["corpo"]]["tipo"] == "character" and not cita(ficha["texto"], c["menos"])
     return [c["texto"][direcao]] if vazias else []
 
@@ -95,6 +96,13 @@ def _na_mao(ficha, direcao):
     """Como a arma comprida aparece inteira nesta direção, se ele tiver uma."""
     de_lado = DIRECOES[direcao].get("rosto") == "lado"
     return [x["de_lado" if de_lado else "texto"] for x in CFG["na_mao"] if cita(ficha["texto"], x["palavras"])]
+
+
+def _olhos(ficha):
+    """Sem uma cor de olhos no texto, o modelo escolhe roxo ou laranja: pede uma comum."""
+    c = CFG["olhos"]
+    pede = CORPOS[ficha["corpo"]]["tipo"] == "character" and not cita(ficha["texto"], c["palavras"])
+    return c["texto"] if pede else ""
 
 
 def mostra_capa(ficha, direcao):
@@ -128,7 +136,9 @@ def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
     for de, para in CFG["trocas_no_estilo"].items():
         estilo = estilo.replace(de, para)
     estilo = f"{estilo}, {CFG['acabamento']}"
-    descricao = [traduzir(ficha["texto"]), temas.frase(ficha.get("temas", ()), "personagem") if primeiro else ""]
+    descricao = [traduzir(ficha["texto"])]
+    if primeiro:
+        descricao += [_olhos(ficha), temas.frase(ficha.get("temas", ()), "personagem")]
     # "copia": o estilo de um redesenho vem da imagem; descrever outro muda o personagem
     return _montar(CFG["pedidos"][qual], vista=_vista(ficha, direcao), corpo=c["texto"], modelo=c["modelo"], estilo=estilo,
                    copia=CFG["copia"], tipo=c["tipo"], texto=", ".join(filter(None, descricao)))

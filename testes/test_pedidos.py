@@ -89,3 +89,16 @@ def test_costas_combinam_com_a_frente():
     assert "two straps" in pedido("menino com mochila", "baixo") and "backpack is drawn" in pedido("menino com mochila", "cima")
     assert "shoulders are free" in pedido("menino", "baixo") and "plain back" in pedido("menino", "cima")
     assert "plain back" not in pedido("anjo de asas brancas", "cima") and "back is flat" not in pedido("menino com capa", "esquerda")
+
+
+def test_cor_dos_olhos_so_e_pedida_quando_falta():
+    ficha = {"texto": "menino de jaqueta", "corpo": "detalhado"}
+    comum = personagens.CFG["olhos"]["texto"]
+    assert comum in personagens.pedido_de_desenho(ficha, "baixo", "x", True)
+    assert comum not in personagens.pedido_de_desenho(ficha, "cima", "x")
+    assert comum not in personagens.pedido_de_desenho(ficha | {"texto": "menino de olhos verdes"}, "baixo", "x", True)
+
+
+def test_mochila_de_lado_fica_atras_dele():
+    ficha = {"texto": "menino com mochila", "corpo": "detalhado"}
+    assert "behind him" in personagens.pedido_de_desenho(ficha, "esquerda", "x")
