@@ -106,16 +106,21 @@ def aparecem(desenho, boneco, coisas):
     return float(recortar(desenho)[1][onde].mean()) if onde.any() else 1.0
 
 
-def sem_sobra(desenho, guia):
-    """De 0 a 1: perde pontos o desenho com um pedaço grande longe do guia, como outra arma ou a capa voando."""
-    c, m = CFG["sobra"], recortar(desenho)[1]
+def sem_sobra(desenho, guia, ate=None):
+    """De 0 a 1: perde pontos o desenho com um pedaço grande longe do guia, como outra arma ou a capa voando.
+
+    `ate`: olhar só as colunas antes dessa. De lado, na frente do corpo só deve haver a arma.
+    """
+    c, m = CFG["sobra"], recortar(desenho)[1].copy()
+    if ate is not None:
+        m[:, ate:] = False
     fora = ndimage.binary_opening(m & ~ndimage.binary_dilation(corpo(guia), iterations=c["folga"]), iterations=CFG["fino"])
     partes, n = ndimage.label(fora)
-    return 1 - float(np.bincount(partes.ravel())[1:].max() / m.sum()) if n else 1.0
+    return 1 - float(np.bincount(partes.ravel())[1:].max() / recortar(desenho)[1].sum()) if n else 1.0
 
 
-def sem_repetidas(desenho, boneco, coisas):
-    """Apaga a arma que aparece também do lado em que estava de frente, e só ali: fora do corpo e longe da arma certa."""
+def _repetidas(desenho, boneco, coisas):
+    """Onde uma arma aparece também do lado em que estava de frente, e só ali: fora do corpo e longe da arma certa."""
     certas = np.asarray(coisas)[..., 3] > 0
     fica = ndimage.binary_dilation(certas | corpo(boneco), iterations=CFG["folga_das_certas"])
     m, apaga = recortar(desenho)[1], np.zeros(certas.shape, bool)
@@ -125,6 +130,17 @@ def sem_repetidas(desenho, boneco, coisas):
         vazio = lugar & ~fica
         if vazio.any() and m[vazio].mean() > CFG["repetida"]:
             apaga |= ndimage.binary_dilation(lugar, iterations=CFG["folga"]) & ~fica
+    return apaga
+
+
+def uma_de_cada(desenho, boneco, coisas):
+    """1 se nenhuma arma se repete, 0 se alguma se repete."""
+    return float(not _repetidas(desenho, boneco, coisas).any())
+
+
+def sem_repetidas(desenho, boneco, coisas):
+    """Apaga a arma repetida. Perto da certa pode ficar um resto: melhor é o desenho que já sai sem ela."""
+    apaga, m = _repetidas(desenho, boneco, coisas), recortar(desenho)[1]
     if not apaga.any():
         return desenho
     partes, _ = ndimage.label(m & ~apaga)

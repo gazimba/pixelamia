@@ -337,3 +337,18 @@ def test_pedaco_grande_longe_do_guia_perde_pontos():
     ImageDraw.Draw(voando).polygon([(420, 560), (40, 700), (40, 860), (420, 860)], fill=(40, 90, 200))
     minimo = 1 - armas.CFG["sobra"]["ate"]
     assert armas.sem_sobra(voando, guia) < minimo < armas.sem_sobra(guia, guia)
+
+
+def test_arma_repetida_de_costas_ou_na_frente_do_corpo_e_recusada():
+    ficha, frente = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}, _guerreiro()
+    coisas, corpo = personagens.coisas_na_mao(ficha, "cima", frente), personagens.boneco_vestido(ficha, "cima", frente)
+    costas = armas.por_atras(corpo, coisas)
+    com_duas = costas.copy()
+    ImageDraw.Draw(com_duas).polygon([(412, 560), (412, 600), (180, 840), (160, 810)], fill=(90, 100, 140))
+    assert armas.uma_de_cada(costas, corpo, coisas) == 1 and armas.uma_de_cada(com_duas, corpo, coisas) == 0
+
+    lado, ate = personagens.boneco(ficha, "esquerda", frente), personagens.onde_comeca_o_corpo(ficha, "esquerda", frente)
+    outra = lado.copy()
+    ImageDraw.Draw(outra).polygon([(ate, 500), (ate, 540), (ate - 260, 260), (ate - 240, 230)], fill=(90, 100, 140))
+    minimo = 1 - armas.CFG["sobra"]["ate_de_lado"]
+    assert armas.sem_sobra(outra, lado, ate) < minimo <= armas.sem_sobra(lado, lado, ate)

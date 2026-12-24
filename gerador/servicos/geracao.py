@@ -118,9 +118,23 @@ def _conferencia_das_costas(ficha, base):
         corpo = personagens.boneco_vestido(ficha, "cima", base)
         notas.append((partial(armas.aparecem, boneco=corpo, coisas=coisas), armas.CFG["minimo"]))
         notas.append((partial(armas.sem_sobra, guia=personagens.boneco(ficha, "cima", base)), 1 - armas.CFG["sobra"]["ate"]))
-    if not notas:
-        return None
-    return lambda desenho: min(nota(desenho) / minimo for nota, minimo in notas), {"tentativas": capa.CFG["tentativas"], "minimo": 1}
+        notas.append((lambda desenho: max(armas.CFG["nota_da_repetida"], armas.uma_de_cada(desenho, corpo, coisas)), 1))
+    return _a_pior(notas, capa.CFG["tentativas"]) if notas else None
+
+
+def _conferencia_do_lado(ficha, direcao, base):
+    """De lado valem o corpo virado e uma arma só na frente dele."""
+    notas = [(partial(vista.virou, frente=personagens.do_lado_certo(ficha, direcao, base)), vista.CFG["minimo"])]
+    guia = personagens.boneco(ficha, direcao, base)
+    if guia and personagens.tem_coisas_na_mao(ficha):
+        ate = personagens.onde_comeca_o_corpo(ficha, direcao, base)
+        notas.append((partial(armas.sem_sobra, guia=guia, ate=ate), 1 - armas.CFG["sobra"]["ate_de_lado"]))
+    return _a_pior(notas, vista.CFG["tentativas"])
+
+
+def _a_pior(notas, tentativas):
+    """Nota de 0 a 1 do desenho, pela pior de várias. Cada uma vem com o mínimo dela."""
+    return lambda desenho: min(1, *(nota(desenho) / minimo for nota, minimo in notas)), {"tentativas": tentativas, "minimo": 1}
 
 
 def _conferencia(ficha, direcao, base):
@@ -128,7 +142,7 @@ def _conferencia(ficha, direcao, base):
     if direcao == "cima" and base is not None:
         return _conferencia_das_costas(ficha, base)
     if direcao not in (personagens.FRENTE, "cima") and base is not None:
-        return partial(vista.virou, frente=personagens.do_lado_certo(ficha, direcao, base)), vista.CFG
+        return _conferencia_do_lado(ficha, direcao, base)
     return None
 
 
@@ -147,11 +161,12 @@ def _desenhar(proj, ficha, direcao, base):
     pedido = personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None)
 
     def gerar():
-        dado = motor.gerar(pedido, _semente(), enviadas)
-        return dado if base is None else _em_png(personagens.sem_repetidas(ficha, direcao, base, Image.open(io.BytesIO(dado))))
+        return motor.gerar(pedido, _semente(), enviadas)
 
     conferir = _conferencia(ficha, direcao, base)
     dado = _repetir(gerar, *conferir) if conferir else gerar()
+    if base is not None:
+        dado = _em_png(personagens.sem_repetidas(ficha, direcao, base, Image.open(io.BytesIO(dado))))
     pequeno = personagens.pequeno(proj, ficha, direcao, dado)
     if direcao == personagens.FRENTE and personagens.CORPOS[ficha["corpo"]].get("mais_detalhe"):
         dado = _detalhar(ficha, pequeno)

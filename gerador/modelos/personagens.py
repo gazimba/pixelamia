@@ -153,6 +153,15 @@ def _espelha_de_lado(ficha, coisas):
     return len(_segura(ficha)) == 1 and armas.atras_de_quem_vira(coisas)
 
 
+def tem_coisas_na_mao(ficha):
+    return CORPOS[ficha["corpo"]]["tipo"] == "character" and bool(_segura(ficha))
+
+
+def onde_comeca_o_corpo(ficha, direcao, frente):
+    """Primeira coluna do boneco sem nada na mão."""
+    return int(np.nonzero(armas.corpo(_do_tamanho_certo(ficha, direcao, frente)).any(0))[0][0])
+
+
 def _virado(ficha, direcao):
     return CORPOS[ficha["corpo"]]["tipo"] == "character" and DIRECOES[direcao].get("rosto") == "lado"
 
