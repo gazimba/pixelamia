@@ -270,6 +270,30 @@ def sem_sobra(desenho, guia, ate=None):
     return 1 - float(np.bincount(partes.ravel())[1:].max() / recortar(desenho)[1].sum()) if n else 1.0
 
 
+def braco_solto(desenho, boneco, guia, arma, lado):
+    """De 0 a 1, quanto do vão entre o braço e a arma ficou vazio. Cheio, é um segundo escudo atrás do braço.
+
+    `boneco`: sem nada na mão. `guia`: com as coisas no lugar. `arma`: recorte só dela.
+    """
+    metade = _do_lado(corpo(guia).shape, lado)
+    do_corpo = corpo(boneco) & metade
+    da_arma = (np.asarray(arma)[..., 3] > 0) & metade & ~do_corpo
+    dentro, fora = (do_corpo, da_arma) if lado > 0 else (do_corpo[:, ::-1], da_arma[:, ::-1])
+    vao = np.logical_or.accumulate(dentro, 1) & np.logical_or.accumulate(fora[:, ::-1], 1)[:, ::-1]
+    vao = (vao if lado > 0 else vao[:, ::-1]) & ~ndimage.binary_dilation(corpo(guia), iterations=CFG["vao"]["folga"])
+    return 1 - float(recortar(desenho)[1][vao].mean()) if vao.sum() > CFG["solto"] else 1.0
+
+
+def so_o_escudo(desenho, guia, lado):
+    """De 0 a 1: perde pontos o desenho com outro cabo saindo do lado do escudo, o contrário de `lado`. Só da cintura para cima."""
+    c, m = CFG["cabo_extra"], recortar(desenho)[1]
+    topo, base = _altura(m)
+    fora = m & _do_lado(m.shape, -lado) & ~ndimage.binary_dilation(corpo(guia), iterations=c["folga"])
+    fora[int(topo + c["ate"] * (base - topo)):] = False
+    partes, n = ndimage.label(ndimage.binary_opening(fora, iterations=c["fino"]))
+    return 1 - float(np.bincount(partes.ravel())[1:].max() / m.sum()) if n else 1.0
+
+
 def _repetidas(desenho, boneco, coisas):
     """Onde uma arma aparece também do lado em que estava de frente, e só ali: fora do corpo e longe da arma certa."""
     certas = np.asarray(coisas)[..., 3] > 0

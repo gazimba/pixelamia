@@ -377,6 +377,21 @@ def test_arma_repetida_de_costas_ou_na_frente_do_corpo_e_recusada():
     assert armas.sem_sobra(outra, lado, ate) < minimo <= armas.sem_sobra(lado, lado, ate)
 
 
+def test_segundo_escudo_atras_do_braco_e_cabo_sobrando_sao_recusados():
+    ficha, frente = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}, _guerreiro()
+    corpo, guia = personagens.boneco_vestido(ficha, "cima", frente), personagens.boneco(ficha, "cima", frente)
+    arma, lado = personagens.arma_de_costas(ficha, frente)
+    com_outro = guia.copy()
+    ImageDraw.Draw(com_outro).rectangle((512, 560, 860, 830), fill=(120, 70, 40))  # o vão entre a capa e a espada
+    cheio = 1 - armas.CFG["vao"]["cheio"]
+    assert armas.braco_solto(com_outro, corpo, guia, arma, lado) < cheio <= armas.braco_solto(guia, corpo, guia, arma, lado)
+
+    com_cabo, beira = guia.copy(), int(np.nonzero(armas.corpo(guia).any(0))[0][0 if lado > 0 else -1])
+    ImageDraw.Draw(com_cabo).rectangle((beira - 60, 400, beira + 60, 450), fill=(90, 60, 40))
+    tamanho = 1 - armas.CFG["cabo_extra"]["tamanho"]
+    assert armas.so_o_escudo(com_cabo, guia, lado) < tamanho <= armas.so_o_escudo(guia, guia, lado)
+
+
 def test_de_costas_o_braco_abre_ate_a_arma_que_fica_atras_dele():
     ficha, frente = {"texto": "ferreiro com um martelo", "corpo": "detalhado"}, Image.new("RGB", (1024, 1024), "white")
     d = ImageDraw.Draw(frente)

@@ -227,6 +227,12 @@ def _de_costas(ficha, frente):
     return armas.afastar(armas.so_a_arma(coisas, mao, _arma(ficha).get("cabo_liso", False)), mao)
 
 
+def arma_de_costas(ficha, frente):
+    """(recorte só da arma, lado da tela em que ela fica de costas). None se ele não segurar nenhuma pelo cabo."""
+    coisas, mao = _de_costas(ficha, frente)
+    return (armas.so_a_arma(coisas, mao), mao.lado) if mao else None
+
+
 def _coisas(ficha, frente):
     if not e_gente(ficha) or not _segura(ficha):
         return None

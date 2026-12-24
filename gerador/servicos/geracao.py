@@ -117,8 +117,13 @@ def _conferencia_das_costas(ficha, base):
     if coisas:
         corpo = personagens.boneco_vestido(ficha, "cima", base)
         notas.append((partial(armas.aparecem, boneco=corpo, coisas=coisas), armas.CFG["minimo"]))
-        notas.append((partial(armas.sem_sobra, guia=personagens.boneco(ficha, "cima", base)), 1 - armas.CFG["sobra"]["ate"]))
+        guia, arma = personagens.boneco(ficha, "cima", base), personagens.arma_de_costas(ficha, base)
+        notas.append((partial(armas.sem_sobra, guia=guia), 1 - armas.CFG["sobra"]["ate"]))
         notas.append((lambda desenho: max(armas.CFG["nota_da_repetida"], armas.uma_de_cada(desenho, corpo, coisas)), 1))
+        if arma:
+            recorte, lado = arma
+            notas.append((partial(armas.braco_solto, boneco=corpo, guia=guia, arma=recorte, lado=lado), 1 - armas.CFG["vao"]["cheio"]))
+            notas.append((partial(armas.so_o_escudo, guia=guia, lado=lado), 1 - armas.CFG["cabo_extra"]["tamanho"]))
     return _a_pior(notas, capa.CFG["tentativas"]) if notas else None
 
 
