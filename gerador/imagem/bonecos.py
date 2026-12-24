@@ -38,8 +38,11 @@ def _pe(fase, passo, levanta):
     return passo * (-math.cos(math.pi * t)), levanta * math.sin(math.pi * t)
 
 
-def pose(m, fase, parado=False):
-    """Ossos da pose: lista de (ponto a, ponto b, raio em a, raio em b, tom de cinza)."""
+def pose(m, fase, parado=False, mao_em=None):
+    """Ossos da pose: lista de (ponto a, ponto b, raio em a, raio em b, tom de cinza).
+
+    `mao_em`: (x, z) de uma mão erguida; o braço desse lado dobra até lá.
+    """
     passo, levanta = (0, 0) if parado else (m["passo"], m["levanta"])
     g, ossos = m["grossura"], []
     sobe = 0 if parado else -m["balanco"] * math.cos(4 * math.pi * fase)
@@ -63,6 +66,8 @@ def pose(m, fase, parado=False):
         for lado, f in ((-1, fase + 0.5), (1, fase)):
             dy = 0 if parado else _pe(f, passo * 0.8, 0)[0]
             ombro, mao = (lado * o, 0, alto - 0.03), (lado * (o + 0.03), dy, alto - m["braco"] + abs(dy) * 0.35)
+            if mao_em and mao_em[0] * lado > 0:
+                mao = (mao_em[0], 0, mao_em[1])
             j = _junta(ombro, mao, m["braco"] * 1.03, (0, -1, 0))
             osso(ombro, j, g * 0.85, g * 0.75, 0.66)
             osso(j, mao, g * 0.75, g * 0.8, 0.66)
@@ -133,6 +138,12 @@ def desenhar(ossos, direcao, giro=0, inclinacao=24, lado=1024, altura_px=720, ch
     def img(x):
         return Image.fromarray(np.clip(x, 0, 255).astype(np.uint8)).convert("RGB")
     return img(cor), img(mapa)
+
+
+def ponto_de_costas(x, y, inclinacao=24, lado=1024, altura_px=720, chao_px=900, escala=1.0):
+    """O (x, z) do boneco que `desenhar` põe no ponto (x, y) da tela, visto de costas."""
+    k = altura_px * escala
+    return (x - lado / 2) / k, (chao_px - y) / (k * math.cos(math.radians(inclinacao)))
 
 
 def andar(m, direcao, quadros=8, **camera):

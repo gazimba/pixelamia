@@ -127,15 +127,28 @@ def cor_da_capa(ficha):
     return next((c["cor"] for c in capa.CFG["cores_pelo_nome"]["lista"] if cita(texto, c["palavras"])), None)
 
 
-def _boneco_cinza(ficha, direcao):
+def _boneco_cinza(ficha, direcao, mao_em=None):
     c = CORPOS[ficha["corpo"]]
     m = getattr(bonecos, c["boneco"]) | c.get("ajuste", {}).get(direcao, {})
-    return bonecos.desenhar(bonecos.pose(m, 0, True), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
+    return bonecos.desenhar(bonecos.pose(m, 0, True, mao_em), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
 
 
 def _do_tamanho_certo(ficha, direcao, frente):
     im = _boneco_cinza(ficha, direcao)
     return armas.do_tamanho_de(im, frente) if frente and CORPOS[ficha["corpo"]]["tipo"] == "character" else im
+
+
+def _mao_da_arma(ficha, direcao, frente):
+    """(x, y, altura da figura) da mão que segura a arma, de costas. None se ele não tiver arma."""
+    coisas = coisas_na_mao(ficha, direcao, frente)
+    return armas.achar_mao(frente, coisas) if coisas and any(not x.get("no_braco") for x in _segura(ficha)) else None
+
+
+def _de_braco_dobrado(ficha, direcao, frente, mao):
+    """O boneco de costas com o braço dobrado até a arma: a mão dele, lisa, cobre a do desenho de frente, que mostra os dedos."""
+    x, y = armas.no_boneco(_boneco_cinza(ficha, direcao), frente, *mao[:2])
+    mao_em = bonecos.ponto_de_costas(x, y, escala=CORPOS[ficha["corpo"]].get("escala", 1.0))
+    return armas.do_tamanho_de(_boneco_cinza(ficha, direcao, mao_em), frente)
 
 
 def _boneco_de_lado(ficha, direcao, frente):
@@ -168,8 +181,13 @@ def _virado(ficha, direcao):
 
 def boneco_vestido(ficha, direcao, frente):
     """Boneco cinza que fixa a pose, já de capa quando ela aparece, na cor que ela tem no desenho de `frente`."""
-    im = _do_tamanho_certo(ficha, direcao, frente)
-    return capa.vestir(im, frente, cor_da_capa(ficha), _de_capuz(ficha)) if mostra_capa(ficha, direcao) else im
+    solto, mao = _do_tamanho_certo(ficha, direcao, frente), _mao_da_arma(ficha, direcao, frente)
+    im = _de_braco_dobrado(ficha, direcao, frente, mao) if mao else solto
+    if not mostra_capa(ficha, direcao):
+        return im
+    vestido = capa.vestir(solto, frente, cor_da_capa(ficha), _de_capuz(ficha))  # medida pelo braço dobrado, a capa alargaria
+    pano = (np.asarray(vestido) != np.asarray(solto)).any(2)
+    return Image.composite(vestido, im, Image.fromarray(pano))
 
 
 def boneco(ficha, direcao, frente=None):
@@ -220,11 +238,12 @@ def quem_mostrar(ficha, direcao, frente):
     """
     if not frente or direcao == FRENTE or CORPOS[ficha["corpo"]]["tipo"] != "character":
         return frente
-    lado_certo = do_lado_certo(ficha, direcao, frente)
-    if not mostra_capa(ficha, "cima"):
-        return lado_certo
-    limpa = _sem_a_capa(ficha, frente)
-    return limpa if lado_certo is frente else ImageOps.mirror(limpa)
+    quem = do_lado_certo(ficha, direcao, frente)
+    if mostra_capa(ficha, "cima"):
+        limpa = _sem_a_capa(ficha, frente)
+        quem = limpa if quem is frente else ImageOps.mirror(limpa)
+    mao = _mao_da_arma(ficha, direcao, frente)
+    return armas.sem_dedos(quem, mao) if mao else quem
 
 
 def do_lado_certo(ficha, direcao, frente):

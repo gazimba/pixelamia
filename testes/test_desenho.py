@@ -352,3 +352,18 @@ def test_arma_repetida_de_costas_ou_na_frente_do_corpo_e_recusada():
     ImageDraw.Draw(outra).polygon([(ate, 500), (ate, 540), (ate - 260, 260), (ate - 240, 230)], fill=(90, 100, 140))
     minimo = 1 - armas.CFG["sobra"]["ate_de_lado"]
     assert armas.sem_sobra(outra, lado, ate) < minimo <= armas.sem_sobra(lado, lado, ate)
+
+
+def test_de_costas_o_braco_dobra_ate_a_arma_e_a_mao_fica_sem_dedos():
+    ficha, frente = {"texto": "ferreiro com um martelo", "corpo": "detalhado"}, Image.new("RGB", (1024, 1024), "white")
+    d = ImageDraw.Draw(frente)
+    d.rectangle((412, 120, 612, 920), fill=(70, 80, 50))
+    d.rectangle((290, 200, 310, 600), fill=(90, 60, 40))
+    d.rectangle((260, 180, 340, 240), fill=(90, 100, 140))
+    d.ellipse((268, 460, 332, 524), fill=(210, 140, 110))
+    d.line((275, 492, 325, 492), fill=(20, 10, 10), width=5)  # os dedos
+    x, y, _ = armas.achar_mao(frente, personagens.coisas_na_mao(ficha, "cima", frente))
+    assert abs(x - (1024 - 300)) < 15 and abs(y - 492) < 20
+    guia = np.asarray(personagens.boneco(ficha, "cima", frente))[int(y), int(x)]
+    assert guia[0] == guia[1] == guia[2] < armas.CFG["fundo"]  # a mão cinza do boneco cobre a do desenho
+    assert tuple(np.asarray(personagens.quem_mostrar(ficha, "cima", frente))[492, 1024 - 300]) == (210, 140, 110)

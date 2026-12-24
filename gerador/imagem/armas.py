@@ -21,10 +21,15 @@ def _altura(m):
     return (linhas[0], linhas[-1]) if len(linhas) else (0, m.shape[0])  # desenho sem figura no meio
 
 
+def _encaixe(boneco, frente):
+    """(escala, primeira linha do boneco, primeira linha do personagem) para um ficar do tamanho do outro."""
+    (a0, a1), (b0, b1) = _altura(corpo(boneco)), _altura(recortar(frente)[1])
+    return (b1 - b0) / (a1 - a0), a0, b0
+
+
 def do_tamanho_de(boneco, frente):
     """O boneco na altura e no lugar em que o personagem saiu de frente, para as coisas na mão caírem no lugar."""
-    (a0, a1), (b0, b1) = _altura(corpo(boneco)), _altura(recortar(frente)[1])
-    escala = (b1 - b0) / (a1 - a0)
+    escala, a0, b0 = _encaixe(boneco, frente)
     maior = boneco.convert("RGB").resize([round(n * escala) for n in boneco.size], Image.LANCZOS)
     tela = Image.new("RGB", boneco.size, "white")
     tela.paste(maior, ((tela.width - maior.width) // 2, round(b0 - a0 * escala)))
@@ -94,6 +99,50 @@ def por_atras(boneco, coisas):
     im = boneco.convert("RGB")
     im.paste(coisas, mask=Image.fromarray(_a_mostra(boneco, coisas).astype(np.uint8) * 255))
     return im
+
+
+def achar_mao(frente, coisas):
+    """(x, y, altura da figura) da mão que segura a arma, vista de costas: onde o cabo engrossa, na altura dos braços."""
+    c = CFG["mao"]
+    topo, base = _altura(recortar(frente)[1])
+    altura, tem = base - topo, np.asarray(coisas)[..., 3] > 0
+    meio_da_tela = tem.shape[1] // 2
+    if tem[:, meio_da_tela:].any():  # com arma e escudo, o escudo fica do outro lado
+        tem[:, :meio_da_tela] = False
+    ys, xs = np.nonzero(tem)
+    if not len(xs):
+        return None
+    meio = np.array([xs.mean(), ys.mean()])
+    eixo = np.linalg.svd(np.cov(np.array([xs, ys])))[0][:, 0]
+    longo = ((np.array([xs, ys]).T - meio) @ eixo).round().astype(int)
+    grosso = np.bincount(longo - longo.min()).astype(float)
+    grosso = ndimage.gaussian_filter1d(grosso, c["alisa"] * altura, mode="constant")
+    pontos = meio + (np.arange(len(grosso)) + longo.min())[:, None] * eixo
+    braco = (pontos[:, 1] > topo + c["entre"][0] * altura) & (pontos[:, 1] < topo + c["entre"][1] * altura)
+    braco &= np.abs(pontos[:, 0] - meio_da_tela) < c["ate"] * altura
+    if not braco.any():
+        return None
+    x, y = pontos[np.argmax(np.where(braco, grosso, -1))]
+    return float(x), float(y), float(altura)
+
+
+def no_boneco(boneco, frente, x, y):
+    """O ponto (x, y) da tela no boneco antes de `do_tamanho_de`."""
+    escala, a0, b0 = _encaixe(boneco, frente)
+    return (x - boneco.width / 2) / escala + boneco.width / 2, (y - b0) / escala + a0
+
+
+def sem_dedos(desenho, mao):
+    """O desenho com a mão da arma lisa, da cor dela: vendo os dedos de frente, o modelo os repete nas costas."""
+    x, y, altura = mao
+    rgb, m = recortar(desenho)
+    linhas, colunas = np.ogrid[:m.shape[0], :m.shape[1]]
+    onde = m & (np.hypot(colunas - x, linhas - y) < CFG["mao"]["raio"] * altura)
+    if not onde.any():
+        return desenho
+    saida = np.asarray(desenho.convert("RGB")).copy()
+    saida[onde] = np.median(rgb[onde], 0)
+    return Image.fromarray(saida)
 
 
 def _a_mostra(boneco, coisas):
