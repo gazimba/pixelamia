@@ -71,6 +71,24 @@ def atras_de_quem_vira(coisas):
     return bool(len(xs)) and xs.mean() < coisas.width / 2
 
 
+def ao_lado(boneco, coisas):
+    """O boneco virado para a esquerda com o escudo no braço de perto, por cima do corpo, e a arma na mão da frente.
+
+    Sem isso o modelo deixa o corpo de frente, para as duas coisas caberem onde estavam.
+    """
+    im, c = boneco.convert("RGB"), CFG["de_lado"]
+    ys, xs = np.nonzero(corpo(im))
+    altura, solta = np.ptp(ys), ImageOps.mirror(coisas)
+    metade = solta.width // 2
+    arma, escudo = solta.crop((0, 0, metade, solta.height)), solta.crop((metade, 0, solta.width, solta.height))
+    for coisa, lugar, ponto in ((arma, xs.min() + c["arma"] * altura, 2), (escudo, xs.mean() + c["escudo"] * altura, 1)):
+        caixa = coisa.getbbox()
+        if caixa:  # `ponto`: a arma encosta na mão pela ponta de dentro; o escudo, pelo meio
+            coisa = coisa.crop(caixa)
+            im.paste(coisa, (round(lugar - coisa.width * ponto / 2), caixa[1]), coisa)
+    return im
+
+
 def por_atras(boneco, coisas):
     """O boneco com as coisas na mão atrás dele: de costas, o braço e a capa ficam na frente do escudo."""
     im = boneco.convert("RGB")

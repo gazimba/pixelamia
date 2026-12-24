@@ -307,3 +307,17 @@ def test_iris_nao_pega_o_roxo_do_cabelo():
     im[28:38, 12:20] = im[28:38, 40:48] = (170, 104, 50)
     iris = rosto._iris(im, rosto.Olhos(20, (5, 35), 20, 20), np.array([240, 205, 180]))
     assert iris[0] > iris[1] > iris[2] + 20
+
+
+def test_de_lado_o_escudo_vai_para_cima_do_corpo():
+    ficha = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}
+    guia = np.asarray(personagens.boneco(ficha, "esquerda", _guerreiro())).astype(int)
+    escudo = np.nonzero(np.abs(guia - (120, 70, 40)).max(-1) < 6)
+    espada = np.nonzero(np.abs(guia - (90, 100, 140)).max(-1) < 6)
+    assert abs(escudo[1].mean() - 512) < 90 and espada[1].mean() < escudo[1].min()
+
+
+def test_capa_so_tem_curvas_de_capuz_se_houver_capuz():
+    costas = bonecos.desenhar(bonecos.pose(bonecos.AVENTURA, 0, True), "cima")[0]
+    com, sem = (np.asarray(capa.vestir(costas, capuz=x)).astype(int) for x in (True, False))
+    assert np.abs(com - sem).max(-1).any()

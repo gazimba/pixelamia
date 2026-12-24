@@ -133,20 +133,20 @@ def _tamanho_na_frente(desenho, pedida):
     return min(CFG["largura_maxima"], np.ptp(xs) / 2 / altura), float(barra)
 
 
-def _pregas(u, t):
+def _pregas(u, t, caimento):
     """Quanto cada ponto da capa clareia ou escurece. `u`: de -1 a 1 na largura; `t`: de 0, nos ombros, a 1, na barra."""
     luz = np.zeros(u.shape)
     for em_cima, embaixo, comeco, largura, tom in CFG["pregas"]:
         desce = np.clip((t - comeco) / (1 - comeco), 0, 1)
         centro = em_cima + (embaixo - em_cima) * desce ** 1.5  # cai reta e abre perto da barra
         luz[(t >= comeco) & (np.abs(u - centro) < largura * (0.25 + 0.75 * desce))] = tom
-    for fundura, meia, tom in CFG["caimento"]:  # o pano cede entre os ombros, em curvas
+    for fundura, meia, tom in caimento:  # o pano cede entre os ombros, em curvas
         curva = fundura * (1 - (u / meia) ** 2)
         luz[(np.abs(u) < meia) & (np.abs(t - curva) < CFG["traco_do_caimento"] * (1 - np.abs(u) / meia))] = tom
     return luz
 
 
-def _pano(altura, meia, cor):
+def _pano(altura, meia, cor, caimento):
     """A capa sozinha: cor e recorte de um pano preso nos ombros, com pregas e barra ondulada. `meia`: metade da largura da barra."""
     alto = int(altura * (1 + CFG["onda"]["altura"] * 2))
     y, x = np.mgrid[:alto, -int(meia * 1.05):int(meia * 1.05) + 1]
@@ -156,7 +156,7 @@ def _pano(altura, meia, cor):
     onda = CFG["onda"]
     barra = 1 + onda["altura"] * (np.sin(u * onda["voltas"] * np.pi + onda["comeco"]) + onda["pontas"] * np.abs(u) ** 3)
     dentro = (np.abs(u) <= 1) & (t <= barra) & (t >= CFG["gola"] * (np.abs(u) ** 2))
-    luz = _pregas(u, t / barra)[..., None]
+    luz = _pregas(u, t / barra, caimento)[..., None]
     rgb = np.clip(np.array(cor) * (1 + np.minimum(luz, 0)) + np.maximum(luz, 0) * 255, 0, 255)
     rgb[dentro & ~ndimage.binary_erosion(dentro, iterations=CFG["contorno"])] = np.array(cor) * 0.3
     return Image.fromarray(np.dstack([rgb, dentro * 255]).astype(np.uint8), "RGBA")
@@ -167,17 +167,17 @@ def cor_do_pano(frente, pedida=None):
     return (cor_na_frente(frente, pedida) if frente else None) or tuple(CFG["cinza"])
 
 
-def vestir(boneco, frente=None, cor_pedida=None):
+def vestir(boneco, frente=None, cor_pedida=None, capuz=False):
     """O boneco de costas com uma capa inteira por cima, dos ombros às canelas.
 
     Com o desenho de `frente`, ela tem a cor, a largura e o comprimento de lá. Se fosse menor, o modelo
-    desenharia a sobra como outra capa, atrás do corpo.
+    desenharia a sobra como outra capa, atrás do corpo. Duas curvas fundas entre os ombros viram um `capuz` caído.
     """
     ys, xs = np.nonzero(np.asarray(boneco.convert("L")) < 235)
     corpo, (ombros, barra) = np.ptp(ys), CFG["altura"]
     largura, barra = _tamanho_na_frente(frente, cor_pedida) if frente else (0, barra)
     meia = max(np.ptp(xs) / 2 * CFG["abertura"], largura * corpo)
-    pano = _pano((barra - ombros) * corpo, meia, cor_do_pano(frente, cor_pedida))
+    pano = _pano((barra - ombros) * corpo, meia, cor_do_pano(frente, cor_pedida), CFG["caimento"]["com_capuz" if capuz else "sem_capuz"])
     im = boneco.convert("RGB")
     im.paste(pano, (round((xs.min() + xs.max() - pano.width) / 2), int(ys.min() + ombros * corpo)), pano)
     return im

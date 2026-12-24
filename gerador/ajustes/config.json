@@ -162,7 +162,7 @@
     "lateral": [[0, 0.4], [0.04, 0.56], [0.1, 0.68], [0.25, 0.73], [0.5, 0.77], [0.75, 0.87], [0.92, 0.97], [1.2, 1]],
     "onda": {"altura": 0.022, "voltas": 3.4, "comeco": 0.6, "pontas": 1.6},
     "traco_do_caimento": 0.016,
-    "caimento": [[0.15, 0.62, -0.32], [0.27, 0.5, -0.26]],
+    "caimento": {"com_capuz": [[0.15, 0.62, -0.32], [0.27, 0.5, -0.26]], "sem_capuz": [[0.07, 0.72, -0.24]]},
     "pregas": [
       [-0.86, -0.86, 0.1, 0.1, -0.3], [-0.6, -0.68, 0.14, 0.06, 0.09], [-0.5, -0.47, 0.2, 0.09, -0.3], [-0.3, -0.27, 0.42, 0.06, 0.09],
       [-0.12, -0.1, 0.36, 0.08, -0.3], [0.08, 0.07, 0.5, 0.06, 0.09], [0.26, 0.24, 0.32, 0.07, -0.26], [0.44, 0.44, 0.24, 0.06, 0.09],
@@ -175,6 +175,7 @@
     "do_corpo": 0.17,
     "alcance": 0.24,
     "em_pe": 31,
+    "de_lado": {"arma": 0.06, "escudo": 0.03},
     "pernas": {"abaixo_de": 0.73, "ate": 0.27},
     "folga": 24,
     "folga_das_certas": 7,
@@ -260,9 +261,9 @@
     ],
     "na_mao": [
       {"palavras": ["cajado", "bastao", "lanca", "alabarda", "tridente", "staff", "spear", "halberd", "trident"], "texto": "the hand on the left side of the picture grips the long weapon firmly with the fingers wrapped around it, it stands perfectly upright away from the clothes and the boots, fully visible in one straight piece from its top to its bottom tip on the ground", "de_costas": "the long weapon stands upright exactly where image 2 shows it, fully visible from its top to its bottom tip on the ground, gripped by the hand on that side", "de_lado": "the near hand grips the long weapon upright in front of the body, fully visible from its top to its bottom tip on the ground"},
-      {"palavras": ["espada", "adaga", "cimitarra", "katana", "sword", "dagger", "saber"], "menos": ["duas", "dois", "two", "dual", "pair"], "texto": "holds exactly one weapon in the fist on the left side of the picture, the fist closed around its short handle, the weapon points down and outward away from the body in one straight line, nothing sticks out above the fist, no scabbard, no second weapon on the belt or on the back", "de_costas": "the weapon is fully visible exactly where image 2 shows it, held in the fist on that side, only one weapon", "de_lado": "the fist grips the short handle of the only weapon, pointing down and forward, the blade or head at its far end is fully visible in front of the legs, no scabbard, no second weapon"},
+      {"palavras": ["espada", "adaga", "cimitarra", "katana", "sword", "dagger", "saber"], "menos": ["duas", "dois", "two", "dual", "pair"], "texto": "holds exactly one weapon in the fist on the left side of the picture, the fist closed around its short handle, the weapon points down and outward away from the body in one straight line, nothing sticks out above the fist, no scabbard, no second weapon on the belt or on the back", "de_costas": "the weapon is fully visible exactly where image 2 shows it, held in the fist on that side, only one weapon", "de_lado": "the weapon keeps the same length as in image 1, the fist grips the short handle of the only weapon, pointing down and forward, the blade or head at its far end is fully visible in front of the legs, no scabbard, no second weapon"},
       {"palavras": ["machado", "martelo", "maca", "marreta", "axe", "hammer", "mace"], "menos": ["duas", "dois", "two", "dual", "pair"], "texto": "holds exactly one weapon upright in the hand on the left side of the picture, beside the body, away from the clothes, the fist grips the lower half of the handle, the big heavy head is at the upper end of the handle, above the fist, beside the shoulder, complete and clearly visible, no second weapon on the belt or on the back", "de_costas": "the weapon stands upright exactly where image 2 shows it, its big head at the upper end, held in the fist on that side, only one weapon", "de_lado": "the near fist holds the only weapon upright in front of the body, its big heavy head at the upper end of the handle, in front of the shoulder, complete and clearly visible"},
-      {"palavras": ["escudo", "shield"], "texto": "one shield worn on the forearm on the right side of the picture, beside the body", "de_costas": "the shield is on the arm exactly where image 2 shows it, partly hidden behind that arm, the opposite side has no shield", "de_lado": "only one shield, on the forearm"}
+      {"palavras": ["escudo", "shield"], "texto": "one shield worn on the forearm on the right side of the picture, beside the body", "de_costas": "the shield is on the arm exactly where image 2 shows it, partly hidden behind that arm, the opposite side has no shield", "de_lado": "only one shield, worn on the near arm, it covers the side of the chest"}
     ],
     "olhos": {
       "palavras": ["olho", "olhos", "eye", "eyes", "capacete", "elmo", "mascara", "helmet", "mask", "robo", "robot"],

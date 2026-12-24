@@ -138,13 +138,16 @@ def boneco_vestido(ficha, direcao, frente, coisas):
     im = _boneco_cinza(ficha, direcao)
     if coisas:
         im = armas.do_tamanho_de(im, frente)
-    return capa.vestir(im, frente, cor_da_capa(ficha)) if mostra_capa(ficha, direcao) else im
+    return capa.vestir(im, frente, cor_da_capa(ficha), _de_capuz(ficha)) if mostra_capa(ficha, direcao) else im
 
 
 def boneco(ficha, direcao, frente=None):
     """O guia que o modelo segue: o boneco vestido e, de costas, com as armas e o escudo no lugar. None no corpo livre."""
     if not CORPOS[ficha["corpo"]]["boneco"]:
         return None
+    if frente and DIRECOES[direcao].get("rosto") == "lado" and len(_segura(ficha)) > 1:
+        coisas = _coisas(ficha, frente)
+        return armas.ao_lado(armas.do_tamanho_de(_boneco_cinza(ficha, direcao), frente), coisas)
     coisas = coisas_na_mao(ficha, direcao, frente)
     im = boneco_vestido(ficha, direcao, frente, coisas)
     return armas.por_atras(im, coisas) if coisas else im
