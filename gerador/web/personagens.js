@@ -129,17 +129,20 @@ function escolher(m) {
   )
   $('#inventar').hidden = m !== 'outro'
   $('#animar').hidden = m === 'parado' || !!feito
-  $('#animar').disabled = !cfg.video_pronto
+  const semVideo = !cfg.video_pronto && !info?.por_codigo
+  $('#animar').disabled = semVideo
   $('#animar').textContent =
     m === 'outro' ? 'Fazer o movimento' : `Fazer ${info?.nome.toLowerCase()} nas ${cfg.direcoes.length} direções`
   $('#dicaMovimento').textContent =
-    !cfg.video_pronto && m !== 'parado'
+    semVideo && m !== 'parado'
       ? 'Falta o modelo que faz os movimentos. Feche o programa e abra "Instalar personagens.bat".'
       : feito
         ? 'Alguma direção saiu ruim? Refaça só ela.'
         : m === 'parado'
           ? 'Escolha um movimento para animar.'
-          : 'Leva alguns minutos. Dá para fazer outras coisas enquanto espera, menos jogar.'
+          : info?.por_codigo
+            ? 'Fica pronto na hora e não usa a placa de vídeo.'
+            : 'Leva alguns minutos. Dá para fazer outras coisas enquanto espera, menos jogar.'
   $('#refazMovimento').replaceChildren(
     ...(feito
       ? desenhadas().map(d => {
@@ -196,8 +199,10 @@ function pintar() {
   setTimeout(girar, m?.tempos?.[quadro % m.quadros] || m?.ms || 120)
 })()
 async function pedirMovimento(p) {
-  await api(P(`/${atual.id}/movimento`), p)
-  recado('Pedido na fila.')
+  const { pronto } = await api(P(`/${atual.id}/movimento`), p)
+  if (!pronto) return recado('Pedido na fila.')
+  abrir(pronto)
+  carregar()
 }
 $('#dIntensidade').onchange = tentar(async () => {
   abrir(await api(P(`/${atual.id}/cores`), { intensidade: $('#dIntensidade').value }))

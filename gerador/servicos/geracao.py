@@ -232,11 +232,16 @@ def video_pronto():
 
 
 def pedir_movimento(proj, ident, nome, direcoes, texto=None):
+    """Põe o movimento na fila. O que é feito por código fica pronto na hora: aí devolve a ficha."""
     ficha = personagens.ler(proj, ident)
     movimento = personagens.escolher_movimento(ficha, nome, texto)
     quais = personagens.desenhadas(direcoes)
     if any(d not in ficha["direcoes"] for d in quais):
         raise ErroDePedido("Crie essa direção antes de animar.")
+    if movimento.get("por_codigo"):
+        for d in quais:
+            ficha = personagens.por_codigo(proj, ident, d, movimento)
+        return ficha
     if not video_pronto():
         raise AgoraNao('Falta o modelo que faz os movimentos. Feche o programa e abra "Instalar personagens.bat".')
     passos = [partial(_filmar_direcao, proj=proj, ident=ident, direcao=d, movimento=movimento) for d in quais]

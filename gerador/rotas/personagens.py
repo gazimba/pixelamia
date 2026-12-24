@@ -48,8 +48,7 @@ def mudar_cores(proj: str, ident: str, p: Cores):
 
 @rotas.post(RAIZ + "/{ident}/movimento")
 def animar(proj: str, ident: str, p: Movimento):
-    geracao.pedir_movimento(proj, ident, p.movimento, p.direcoes, p.texto)
-    return {"ok": True}
+    return {"ok": True, "pronto": geracao.pedir_movimento(proj, ident, p.movimento, p.direcoes, p.texto)}
 
 
 @rotas.post(RAIZ + "/{ident}/salvar")

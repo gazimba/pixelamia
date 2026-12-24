@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw
 
 from gerador.imagem import bonecos, ciclo
 from gerador.imagem.ciclo import cambalhota, para_pixels, sprites_do_filme
+from gerador.imagem.efeitos import explosao
 from gerador.modelos import personagens
 
 
@@ -102,10 +103,36 @@ def test_cambalhota_gira_o_quadro_mais_baixo_sem_sair_do_chao():
     assert all(set(im.getdata()) <= {(0, 0, 0, 0), (200, 40, 40, 255), (0, 0, 255, 255)} for im in s)
 
 
-def test_explosao_pode_sumir_no_fim():
-    cheios = [Image.new("RGB", (640, 640), "white") for _ in range(12)]
-    for i, q in enumerate(cheios):
-        q.paste((200, 40, 40), (320 - 12 * i - 40, 280, 320 + 12 * i + 40, 360))
-    vazio = [Image.new("RGB", (640, 640), "white")] * 6
-    s = sprites_do_filme(cheios + vazio, _parado(), 8, repete=False, some=True)
-    assert len(s) == 8 and all(im.getbbox() for im in s)
+def _fogo():
+    im = Image.new("RGBA", (64, 64))
+    d = ImageDraw.Draw(im)
+    for r, cor in ((18, (60, 10, 40)), (15, (250, 40, 0)), (10, (250, 200, 0)), (5, (250, 250, 230))):
+        d.ellipse((32 - r, 32 - r, 32 + r, 32 + r), fill=cor)
+    return im
+
+
+def test_explosao_abre_e_some_com_as_cores_do_desenho():
+    fogo = _fogo()
+    s = explosao(fogo, 8)
+    cheios = [int((np.asarray(q)[..., 3] > 0).sum()) for q in s]
+    assert len(s) == 8 and s[0] == fogo and min(cheios) > 0
+    assert cheios[-1] < max(cheios) / 5
+    assert {tuple(c) for q in s for c in ciclo.cores_de(q)} <= {tuple(c) for c in ciclo.cores_de(fogo)}
+
+
+def test_brilho_que_tinge_o_quadro_volta_as_cores_do_desenho():
+    base = np.asarray(_parado().convert("RGBA"))
+    cores = base[base[..., 3] > 0][:, :3].astype(np.float32)
+    tons = ciclo.tons_de(cores)
+    rosado = np.clip(cores * [1.2, 1, 1.1] + [45, 10, 25], 0, 255)
+    volta = ciclo.igualar_tons(rosado, tons)
+    assert np.abs(volta - cores).mean() < np.abs(rosado - cores).mean() / 3
+    assert np.allclose(ciclo.igualar_tons(cores + 5, tons), cores + 5)
+
+
+def test_magia_no_ar_fica_sem_sombra():
+    base = np.asarray(_fogo()).copy()
+    com = base.copy()
+    com[49:51, 10:54] = (60, 10, 40, 255)
+    sem = ciclo.tirar_sombra(com, base)
+    assert not sem[49:51, :22, 3].any() and (sem[:47] == base[:47]).all()

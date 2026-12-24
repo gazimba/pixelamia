@@ -20,6 +20,7 @@ from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno
 from ..imagem.ciclo import cambalhota, cores_de, sprites_do_filme
 from ..imagem.cores import INTENSIDADES, intensidade, pintar
+from ..imagem.efeitos import POR_CODIGO
 from ..imagem.reduzir import passo_para, reduzir, reduzir_serie
 from ..textos import temas
 from ..textos.dicionario import cita, traduzir, trecho
@@ -355,7 +356,7 @@ def pedido_de_filme(ficha, direcao, texto, fundo):
 
 def termina_como_comeca(direcao, movimento):
     """Prende o último quadro ao primeiro, para o personagem não acabar em outra pose nem virado."""
-    return DIRECOES[direcao].get("volta", False) or not any(movimento.get(x) for x in ("repete", "fim_livre", "some"))
+    return DIRECOES[direcao].get("volta", False) or not any(movimento.get(x) for x in ("repete", "fim_livre"))
 
 
 # ---------- arquivos ----------
@@ -467,14 +468,26 @@ def por_direcao(proj, ident, direcao, dado, sprite):
 
 def por_movimento(proj, ident, direcao, mov, quadros):
     """Transforma o vídeo em sprites. `mov` traz id, nome, repete, quadros, ms e texto."""
-    ficha, d = ler(proj, ident), pasta(proj, ident)
-    parado = Image.open(d / f"{direcao}.png").convert("RGBA")
+    ficha = ler(proj, ident)
+    parado = Image.open(pasta(proj, ident) / f"{direcao}.png").convert("RGBA")
     s = sprites_do_filme([Image.open(io.BytesIO(q)).convert("RGB") for q in quadros], parado, mov["quadros"], mov["repete"],
-                         some=mov.get("some", False))
+                         no_ar=CORPOS[ficha["corpo"]].get("no_ar", False))
     if mov.get("fim_livre") and not termina_como_comeca(direcao, mov):
         s[-1] = parado  # o vídeo acabou em outra pose: fecha com o desenho parado
     if mov.get("giros") and DIRECOES[direcao].get("rosto") == "lado":
         s = cambalhota(s, mov["giros"])
+    return _guardar_movimento(proj, ficha, direcao, mov, s)
+
+
+def por_codigo(proj, ident, direcao, mov):
+    """Movimento desenhado por código, na hora e sem a placa."""
+    ficha = ler(proj, ident)
+    parado = Image.open(pasta(proj, ident) / f"{direcao}.png").convert("RGBA")
+    return _guardar_movimento(proj, ficha, direcao, mov, POR_CODIGO[mov["por_codigo"]](parado, mov["quadros"]))
+
+
+def _guardar_movimento(proj, ficha, direcao, mov, s):
+    d = pasta(proj, ficha["id"])
     folha(s).save(d / f"{mov['id']}-{direcao}.png")
     prontas = {direcao}
     for outra, v in DIRECOES.items():
@@ -487,6 +500,7 @@ def por_movimento(proj, ident, direcao, mov, quadros):
         "tempos": tempos(mov), "direcoes": [x for x in DIRECOES if x in prontas]}
     ficha.update(versao=ficha["versao"] + 1, salvo=None)
     gravar(proj, ficha)
+    return ficha
 
 
 def _tiras(d, ficha, mov):

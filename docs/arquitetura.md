@@ -66,6 +66,7 @@ Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho p
 | Capa, mochila e outras coisas vistas de costas | `ajustes/config.json`, em `personagens.nas_costas` |
 | Quantidade de cores, sombras e brilho | `imagem/cores.py` e `ajustes/config.json`, em `cores` |
 | Salto ou sujeira no andar | `imagem/ciclo.py` |
+| Uma explosão ou outra magia feita por código | `imagem/efeitos.py`, e `por_codigo` no movimento em `ajustes/config.json` |
 | Um efeito de luz | `imagem/animar.py` e `ajustes/config.json`, em `animacao.efeitos` |
 | Trocar o modelo que desenha | `servicos/motor.py` e `ajustes/config.json`; o download fica em `instalar.py` |
 | Um botão ou campo na tela | `web/`, o formato em `rotas/formatos.py` e a rota do assunto em `rotas/` |

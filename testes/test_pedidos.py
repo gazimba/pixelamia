@@ -74,7 +74,7 @@ def test_quem_tem_cajado_conjura_com_ele():
 
 def test_magia_tem_os_movimentos_dela():
     fogo, gente = {"texto": "bola de fogo", "corpo": "efeito"}, {"texto": "maga", "corpo": "detalhado"}
-    assert not personagens.termina_como_comeca("baixo", personagens.escolher_movimento(fogo, "estourar"))
+    assert personagens.escolher_movimento(fogo, "estourar")["por_codigo"] in personagens.POR_CODIGO
     pedido = personagens.pedido_de_desenho(fogo, "baixo", "pixel art game prop", True)
     assert "fireball" in pedido and "character sprite" not in pedido
     for ficha, nome in ((fogo, "andar"), (gente, "estourar")):
