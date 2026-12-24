@@ -27,7 +27,7 @@ def test_pedido_traz_o_texto_e_nenhuma_lacuna():
     fogo = {"texto": "bola de fogo", "tipo": "projetil"}
     pedidos = [magias.pedido_de_desenho(fogo, d["id"], ["red"]) for d in magias.TIPOS["projetil"]["desenhos"] if "momento" in d]
     pedidos += [magias.pedido_de_filme(fogo, f["id"]) for f in magias.TIPOS["projetil"]["fases"]]
-    assert all("fireball" in p and "{" not in p and "black background" in p for p in pedidos)
+    assert all(("fireball" in p or "smoke left" in p) and "{" not in p and "black background" in p for p in pedidos)
     assert "Colors: red" in magias.pedido_de_desenho(fogo, "estouro", ["red"])
     for errado in (magias.fase, magias.desenho):
         with pytest.raises(ErroDePedido):

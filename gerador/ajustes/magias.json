@@ -32,7 +32,7 @@
         {"id": "faisca", "nome": "Faísca", "por_codigo": {"estrela": 5, "soltas": 9, "raio": 0.16}},
         {"id": "carregada", "nome": "Carregada", "ocupa": 0.48, "momento": "the gathered energy of {texto} before the launch, one round compact glowing orb with bright cracks and short curling tongues around its edge"},
         {"id": "estouro", "nome": "Estouro", "ocupa": 0.46, "momento": "the impact burst of {texto}, a jagged spiky star bursting outward from a white center, curling lobes and hot fragments flying outward"},
-        {"id": "fumaca", "nome": "Fumaça", "ocupa": 0.62, "no_tom": 0.6, "momento": "the smoke left behind by {texto}, a cluster of round smoke lobes with a lit side and a shadow side, breaking into holes, thin wisps, dark and cooled down, no light in the center"},
+        {"id": "fumaca", "nome": "Fumaça", "ocupa": 0.62, "no_tom": 0.6, "momento": "the smoke left behind after a magic explosion, no projectile, only a cluster of round smoke lobes with a lit side and a shadow side, breaking into holes, thin wisps, dark and cooled down, no light in the center"},
         {"id": "resto", "nome": "Resto", "por_codigo": {"estrela": 0, "soltas": 12, "raio": 0.3}}
       ],
       "fases": [
