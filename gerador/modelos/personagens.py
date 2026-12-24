@@ -47,7 +47,7 @@ def escolher_movimento(ficha, nome, texto=None):
         m = dict(MOVIMENTOS[nome])
         m["texto"] = m.get("por_corpo", {}).get(ficha["corpo"], m["texto"])
         if m["id"] == "atacar" and e_gente(ficha) and _arma(ficha):
-            m["texto"] = _arma(ficha)["ataque"]
+            m |= {"texto": _arma(ficha)["ataque"], "fim_livre": _arma(ficha).get("fim_livre", False)}
     elif texto:  # inventado: começa e termina parado
         m = CFG["movimento_inventado"] | {"id": projetos.apelido(nome, "movimento"), "nome": nome.strip()[:40]}
         if m["id"] in {*MOVIMENTOS, "parado", "bruto"}:

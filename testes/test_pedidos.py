@@ -60,6 +60,10 @@ def test_movimento_muda_com_a_vista_e_com_a_arma():
         assert personagens.texto_na_vista(proprio, "baixo") == proprio["texto"]
     assert "slash" in personagens.escolher_movimento(gente, "atacar")["texto"]
     assert "slash" not in personagens.escolher_movimento(bicho, "atacar")["texto"]
+    # solto no fim, o golpe de espada se completa; o de machado sairia duas vezes
+    do_anao = personagens.escolher_movimento(gente | {"texto": "guerreiro com um machado"}, "atacar")
+    assert personagens.termina_como_comeca("esquerda", do_anao)
+    assert not personagens.termina_como_comeca("esquerda", personagens.escolher_movimento(gente, "atacar"))
 
 
 def test_temas_misturam_com_um_principal():
