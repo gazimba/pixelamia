@@ -171,3 +171,24 @@ def sprites_do_filme(quadros, parado, quantos=8, repete=True, **limites):
         i, f = _agitado(s)
         s = [s[i + round(k * (f - i) / quantos)] for k in range(quantos)]
     return [Image.fromarray(q) for q in s]
+
+
+def cambalhota(sprites, giros=3):
+    """Um rolamento a partir de quadros em que ele só se abaixa e levanta: o quadro mais baixo gira de lado a lado no chão.
+
+    Gira de 90 em 90 graus, que não borra nenhum pixel, para o lado esquerdo, que é para onde ele olha.
+    """
+    alturas = [im.getbbox()[3] - im.getbbox()[1] for im in sprites]
+    baixo, n = int(np.argmin(alturas)), len(sprites)
+    depois = (n - giros - 1) // 2
+    descendo = np.linspace(0, baixo, n - giros - depois).round().astype(int)
+    subindo = np.linspace(baixo, n - 1, depois + 1).round().astype(int)[1:]
+    encolhido = sprites[baixo]
+    x0, _, x1, chao = encolhido.getbbox()
+    girados = []
+    for k in range(1, giros + 1):
+        g = encolhido.crop(encolhido.getbbox()).rotate(90 * k, expand=True)
+        tela = Image.new("RGBA", encolhido.size)
+        tela.paste(g, ((x0 + x1 - g.width) // 2, chao - g.height))
+        girados.append(tela)
+    return [sprites[i] for i in descendo] + girados + [sprites[i] for i in subindo]

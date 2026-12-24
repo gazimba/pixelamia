@@ -314,9 +314,9 @@
       {"id": "correr", "nome": "Correr", "repete": true, "quadros": 8, "ms": 70, "texto": "runs in place fast with long energetic strides",
         "por_corpo": {"quatro-patas": "gallops in place on all four legs like a dog", "livre": "moves forward in place very fast, bouncing"}},
       {"id": "respirar", "nome": "Respirar", "repete": true, "quadros": 6, "ms": 160, "texto": "stands still and breathes gently, the chest and head moving slightly up and down, feet not moving"},
-      {"id": "atacar", "nome": "Atacar", "repete": false, "quadros": 8, "ms": 80, "texto": "does one quick attack forward and returns to the starting pose"},
+      {"id": "atacar", "nome": "Atacar", "repete": false, "fim_livre": true, "quadros": 8, "ms": 80, "texto": "does one quick attack forward and returns to the starting pose"},
       {"id": "pular", "nome": "Pular", "repete": false, "quadros": 8, "ms": 90, "texto": "crouches, jumps straight up once and lands back in the starting pose"},
-      {"id": "rolar", "nome": "Rolar", "repete": false, "quadros": 8, "ms": 80, "texto": "dodges with one forward roll, tucks the head and knees into a tight ball, rolls once over the back on the ground and stands up again in the starting pose"}
+      {"id": "rolar", "nome": "Rolar", "repete": false, "giros": 3, "quadros": 8, "ms": 80, "texto": "crouches down into a tight ball close to the ground, head tucked in, knees against the chest and both arms close to the body, then stands up again in the starting pose"}
     ],
     "movimento_inventado": {"repete": false, "quadros": 8, "ms": 90},
     "fundos_do_filme": [

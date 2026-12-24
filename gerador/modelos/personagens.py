@@ -18,7 +18,7 @@ from ..erros import AgoraNao, ErroDePedido, NaoExiste
 from ..imagem import armas, bonecos, capa
 from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno
-from ..imagem.ciclo import cores_de, sprites_do_filme
+from ..imagem.ciclo import cambalhota, cores_de, sprites_do_filme
 from ..imagem.cores import INTENSIDADES, intensidade, pintar
 from ..imagem.reduzir import passo_para, reduzir, reduzir_serie
 from ..textos import temas
@@ -343,7 +343,7 @@ def pedido_de_filme(ficha, direcao, texto, fundo):
 
 def termina_como_comeca(direcao, movimento):
     """Prende o último quadro ao primeiro, para o personagem não acabar em outra pose nem virado."""
-    return not movimento["repete"] or DIRECOES[direcao].get("volta", False)
+    return DIRECOES[direcao].get("volta", False) or not (movimento["repete"] or movimento.get("fim_livre"))
 
 
 # ---------- arquivos ----------
@@ -458,6 +458,10 @@ def por_movimento(proj, ident, direcao, mov, quadros):
     ficha, d = ler(proj, ident), pasta(proj, ident)
     parado = Image.open(d / f"{direcao}.png").convert("RGBA")
     s = sprites_do_filme([Image.open(io.BytesIO(q)).convert("RGB") for q in quadros], parado, mov["quadros"], mov["repete"])
+    if not mov["repete"] and not termina_como_comeca(direcao, mov):
+        s[-1] = parado  # o vídeo acabou em outra pose: fecha com o desenho parado
+    if mov.get("giros") and DIRECOES[direcao].get("rosto") == "lado":
+        s = cambalhota(s, mov["giros"])
     folha(s).save(d / f"{mov['id']}-{direcao}.png")
     prontas = {direcao}
     for outra, v in DIRECOES.items():
