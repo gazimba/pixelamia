@@ -66,6 +66,12 @@ def test_movimento_muda_com_a_vista_e_com_a_arma():
     assert not personagens.termina_como_comeca("esquerda", personagens.escolher_movimento(gente, "atacar"))
 
 
+def test_golpe_sobe_devagar_e_bate_rapido():
+    golpe = personagens.tempos(personagens.MOVIMENTOS["atacar"])
+    assert len(golpe) == 8 and golpe[2] > 2 * golpe[3] and golpe[5] > 2 * golpe[4]
+    assert personagens.tempos({"ms": 100, "quadros": 4}) == [100] * 4
+
+
 def test_temas_misturam_com_um_principal():
     um, dois = temas.frase(["medieval"], "objeto"), temas.frase(["medieval", "futurista"], "objeto")
     assert "medieval" in um and "futuristic" not in um

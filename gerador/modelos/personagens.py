@@ -65,6 +65,12 @@ def texto_na_vista(movimento, direcao):
     return pronto.get("por_vista", {}).get(direcao, movimento["texto"]) if movimento["texto"] == pronto.get("texto") else movimento["texto"]
 
 
+def tempos(mov):
+    """Quantos ms dura cada quadro. `ritmo` estica ou encurta cada um: a arma sobe devagar, bate rápido e para um instante."""
+    ritmo = mov.get("ritmo", ())
+    return [round(mov["ms"] * r) for r in (ritmo if len(ritmo) == mov["quadros"] else [1] * mov["quadros"])]
+
+
 def modelos_do_filme():
     """Arquivos de vídeo que precisam existir na pasta models do motor."""
     f = CFG["filme"]
@@ -471,7 +477,7 @@ def por_movimento(proj, ident, direcao, mov, quadros):
     velho = ficha["movimentos"].get(mov["id"], {})
     prontas |= set(velho.get("direcoes", ())) if velho.get("quadros") == mov["quadros"] else set()
     ficha["movimentos"][mov["id"]] = {k: mov[k] for k in ("nome", "quadros", "ms", "texto", "repete")} | {
-        "direcoes": [x for x in DIRECOES if x in prontas]}
+        "tempos": tempos(mov), "direcoes": [x for x in DIRECOES if x in prontas]}
     ficha.update(versao=ficha["versao"] + 1, salvo=None)
     gravar(proj, ficha)
 
@@ -506,13 +512,14 @@ def salvar(proj, ident, nome):
         f.save(s / f"{base}-{m}.png")
         mov = ficha["movimentos"].get(m)
         info["folhas"][m] = {"imagem": f"{base}-{m}.png", "linhas": list(linhas), "quadros": colunas,
-                             "ms_por_quadro": mov["ms"] if mov else 0, "repete": bool(mov and mov["repete"])}
+                             "ms_por_quadro": mov["ms"] if mov else 0,
+                             "ms_de_cada_quadro": mov.get("tempos", tempos(mov)) if mov else [0], "repete": bool(mov and mov["repete"])}
         if mov:
             lado = [Image.new("RGBA", (larg * len(linhas), alt)) for _ in range(colunas)]
             for j, t in enumerate(linhas.values()):
                 for i, q in enumerate(t):
                     lado[i].paste(q.crop(caixa), (j * larg, 0))
-            partes, opcoes = gif(lado, mov["ms"], projetos.ler(proj)["fundo"])
+            partes, opcoes = gif(lado, mov.get("tempos", tempos(mov)), projetos.ler(proj)["fundo"])
             partes[0].save(s / f"{base}-{m}.gif", **opcoes)
     projetos.gravar_json(s / f"{base}.json", info)
     ficha["salvo"] = base

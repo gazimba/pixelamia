@@ -192,7 +192,8 @@ function pintar() {
 ;(function girar() {
   quadro++
   pintar()
-  setTimeout(girar, atual?.movimentos[mov]?.ms || 120)
+  const m = atual?.movimentos[mov]
+  setTimeout(girar, m?.tempos?.[quadro % m.quadros] || m?.ms || 120)
 })()
 async function pedirMovimento(p) {
   await api(P(`/${atual.id}/movimento`), p)
