@@ -129,11 +129,12 @@ function escolher(m) {
   )
   $('#inventar').hidden = m !== 'outro'
   $('#animar').hidden = m === 'parado' || !!feito
-  $('#animar').disabled = !cfg.video_pronto
+  const semVideo = !cfg.video_pronto
+  $('#animar').disabled = semVideo
   $('#animar').textContent =
     m === 'outro' ? 'Fazer o movimento' : `Fazer ${info?.nome.toLowerCase()} nas ${cfg.direcoes.length} direções`
   $('#dicaMovimento').textContent =
-    !cfg.video_pronto && m !== 'parado'
+    semVideo && m !== 'parado'
       ? 'Falta o modelo que faz os movimentos. Feche o programa e abra "Instalar personagens.bat".'
       : feito
         ? 'Alguma direção saiu ruim? Refaça só ela.'
@@ -192,7 +193,8 @@ function pintar() {
 ;(function girar() {
   quadro++
   pintar()
-  setTimeout(girar, atual?.movimentos[mov]?.ms || 120)
+  const m = atual?.movimentos[mov]
+  setTimeout(girar, m?.tempos?.[quadro % m.quadros] || m?.ms || 120)
 })()
 async function pedirMovimento(p) {
   await api(P(`/${atual.id}/movimento`), p)
@@ -279,19 +281,19 @@ $('#pasta').onclick = tentar(async () =>
     return
   }
   montarEscolhas(geral)
+  $('#px').append(...cfg.tamanhos.map(t => el('option', { value: t.px, textContent: `${t.nome}, ${t.px} px` })))
   $('#corpos').append(
     ...cfg.corpos.map(c => {
       const b = el('button', { textContent: c.nome })
       b.onclick = () => {
         corpo = c.id
+        $('#px').value = c.px
         $('#corpos').childNodes.forEach(x => marcar(x, x === b))
       }
       return b
     }),
   )
   $('#corpos').firstChild.click()
-  $('#px').append(...cfg.tamanhos.map(t => el('option', { value: t.px, textContent: `${t.nome}, ${t.px} px` })))
-  $('#px').value = 64
   for (let n = 1; n <= geral.tentativas_max; n++) $('#quantas').append(el('option', { value: n, textContent: n }))
   $('#quantas').value = cfg.tentativas_padrao
   for (const d of desenhadas().filter(d => d.id !== 'baixo')) {

@@ -6,7 +6,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from gerador.imagem import bonecos, ciclo
-from gerador.imagem.ciclo import para_pixels, sprites_do_filme
+from gerador.imagem.ciclo import cambalhota, para_pixels, sprites_do_filme
 from gerador.modelos import personagens
 
 
@@ -88,3 +88,25 @@ def test_ciclo_tapa_cisco_claro_que_o_desenho_nao_tem():
     s[14:16, 12] = (250, 250, 250, 255)
     limpo = ciclo.tapar_ciscos(s, base)
     assert (limpo == base).all()
+
+
+def test_cambalhota_gira_o_quadro_mais_baixo_sem_sair_do_chao():
+    def em_pe(altura):
+        im = Image.new("RGBA", (40, 40))
+        im.paste((200, 40, 40, 255), (14, 36 - altura, 26, 36))
+        im.putpixel((14, 36 - altura), (0, 0, 255, 255))
+        return im
+    s = cambalhota([em_pe(a) for a in (30, 30, 24, 18, 18, 24, 30, 30)])
+    assert len(s) == 8 and [im.getbbox()[3] for im in s] == [36] * 8
+    assert [im.getbbox()[3] - im.getbbox()[1] for im in s] == [30, 24, 18, 12, 18, 12, 24, 30]
+    assert all(set(im.getdata()) <= {(0, 0, 0, 0), (200, 40, 40, 255), (0, 0, 255, 255)} for im in s)
+
+
+def test_brilho_que_tinge_o_quadro_volta_as_cores_do_desenho():
+    base = np.asarray(_parado().convert("RGBA"))
+    cores = base[base[..., 3] > 0][:, :3].astype(np.float32)
+    tons = ciclo.tons_de(cores)
+    rosado = np.clip(cores * [1.2, 1, 1.1] + [45, 10, 25], 0, 255)
+    volta = ciclo.igualar_tons(rosado, tons)
+    assert np.abs(volta - cores).mean() < np.abs(rosado - cores).mean() / 3
+    assert np.allclose(ciclo.igualar_tons(cores + 5, tons), cores + 5)

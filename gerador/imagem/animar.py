@@ -118,7 +118,7 @@ def folha(quadros):
 
 
 def gif(quadros, ms, fundo, escala=4):
-    """GIF de prévia, sobre a cor de fundo do projeto (GIF não tem meia transparência)."""
+    """GIF de prévia, sobre a cor de fundo do projeto (GIF não tem meia transparência). `ms`: um tempo só ou um para cada quadro."""
     saida = []
     for q in quadros:
         t = Image.new("RGBA", q.size, fundo)

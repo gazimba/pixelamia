@@ -87,6 +87,21 @@ class Direcoes(BaseModel):
     direcoes: list[str] = Field(min_length=1, max_length=8)
 
 
+class NovaMagia(BaseModel):
+    texto: Descricao
+    quantas: Quantas
+    tipo: str
+    px: Px
+
+
+class Fases(BaseModel):
+    fases: list[str] = Field(min_length=1, max_length=8)
+
+
+class DesenhosDeMagia(BaseModel):
+    desenhos: list[str] = Field(min_length=1, max_length=8)
+
+
 class Movimento(Direcoes):
     movimento: str
     texto: str | None = Field(None, min_length=2, max_length=300)

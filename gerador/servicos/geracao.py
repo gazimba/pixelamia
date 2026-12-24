@@ -7,7 +7,7 @@ from PIL import Image
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
-from ..imagem import capa, grade
+from ..imagem import armas, capa, grade, vista
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
 from ..modelos import objetos, personagens, projetos
@@ -21,7 +21,7 @@ fila = Fila(motor)
 RETOQUE = CONFIG["retoque"]
 
 
-def _semente():
+def semente_nova():
     return random.randrange(2**31)
 
 
@@ -32,12 +32,12 @@ def _nos_estilos(projeto, estilos, temas_pedidos):
 
 
 def _retocar(sprite, pedido, cores):
-    """Segundo passo: o modelo melhora o sprite já pequeno. É o que faz olhos e detalhes ficarem nítidos."""
+    """Segundo passo: o modelo melhora o sprite já pequeno, pixel por pixel. Se nenhuma tentativa servir, fica o próprio sprite."""
     if not RETOQUE["ligado"] or cores < RETOQUE["cores_minimas"]:
         return sprite
     grande = motor.enviar(grade.ampliar(sprite), "pixelamia-retoque.png")
     for _ in range(RETOQUE["tentativas"]):
-        novo = grade.ler(Image.open(io.BytesIO(motor.gerar(RETOQUE[pedido], _semente(), [grande]))), sprite)
+        novo = grade.ler(Image.open(io.BytesIO(motor.gerar(RETOQUE[pedido], semente_nova(), [grande]))), sprite)
         if novo is not sprite:
             return novo
     return sprite
@@ -45,7 +45,7 @@ def _retocar(sprite, pedido, cores):
 
 # ---------- objetos ----------
 def _desenhar_objeto(ident, proj, referencia, ficha):
-    semente = _semente()
+    semente = semente_nova()
     enviadas = [motor.enviar(referencia)] if referencia is not None else []
     dado = motor.gerar(ficha["pedido"], semente, enviadas)
     projeto = projetos.com_estilo(projetos.ler(proj), ficha["estilo"])
@@ -91,40 +91,95 @@ def pedir_mudanca(proj, ident, texto, quantas):
 def _detalhar(ficha, pequeno):
     """Redesenha a frente com dobras, bolsos e costuras do tamanho certo para o sprite. As outras direções copiam deste desenho."""
     grande = motor.enviar(grade.ampliar(pequeno), "pixelamia-roupa.png")
-    return motor.gerar(personagens.pedido_de_detalhe(ficha), _semente(), [grande])
+    return motor.gerar(personagens.pedido_de_detalhe(ficha), semente_nova(), [grande])
 
 
-def _capa_inteira(gerar):
-    """Repete o desenho de costas até a capa sair numa peça só. Se nenhum sair, fica o melhor."""
-    melhor, nota = None, -1
-    for _ in range(capa.CFG["tentativas"]):
+def _repetir(gerar, nota, cfg):
+    """Repete o desenho até a nota dele chegar ao mínimo. Se nenhum chegar, fica o melhor."""
+    melhor, maior = None, -1
+    for _ in range(cfg["tentativas"]):
         dado = gerar()
-        agora = capa.inteira(Image.open(io.BytesIO(dado)))
-        if agora > nota:
-            melhor, nota = dado, agora
-        if nota >= capa.CFG["inteira"]:
+        agora = nota(Image.open(io.BytesIO(dado)))
+        if agora > maior:
+            melhor, maior = dado, agora
+        if maior >= cfg["minimo"]:
             break
     return melhor
+
+
+def _conferencia_das_costas(ficha, base):
+    """De costas valem a roupa, a capa inteira e as armas no lugar. A nota é a da pior parte, em relação ao mínimo dela."""
+    notas = [(partial(vista.vestido, frente=base), vista.CFG["vestido"])] if personagens.e_gente(ficha) else []
+    if personagens.mostra_capa(ficha, "cima"):
+        cor = capa.cor_do_pano(base, personagens.cor_da_capa(ficha))
+        notas.append((partial(capa.inteira, cor=cor), capa.CFG["minimo"]))
+    coisas = personagens.coisas_na_mao(ficha, "cima", base)
+    if coisas:
+        corpo = personagens.boneco_vestido(ficha, "cima", base)
+        notas.append((partial(armas.aparecem, boneco=corpo, coisas=coisas), armas.CFG["minimo"]))
+        guia, arma = personagens.boneco(ficha, "cima", base), personagens.arma_de_costas(ficha, base)
+        notas.append((partial(armas.sem_sobra, guia=guia), 1 - armas.CFG["sobra"]["ate"]))
+        notas.append((lambda desenho: max(armas.CFG["nota_da_repetida"], armas.uma_de_cada(desenho, corpo, coisas)), 1))
+        if arma:
+            recorte, lado = arma
+            notas.append((partial(armas.braco_solto, boneco=corpo, guia=guia, arma=recorte, lado=lado), 1 - armas.CFG["vao"]["cheio"]))
+            notas.append((partial(armas.so_o_escudo, guia=guia, lado=lado), 1 - armas.CFG["cabo_extra"]["tamanho"]))
+    return _a_pior(notas, capa.CFG["tentativas"]) if notas else None
+
+
+def _conferencia_do_lado(ficha, direcao, base):
+    """De lado valem o corpo virado e uma arma só na frente dele."""
+    notas = [(partial(vista.virou, frente=personagens.do_lado_certo(ficha, direcao, base)), vista.CFG["minimo"])]
+    guia = personagens.boneco(ficha, direcao, base)
+    if guia and personagens.tem_coisas_na_mao(ficha):
+        ate = personagens.onde_comeca_o_corpo(ficha, direcao, base)
+        notas.append((partial(armas.sem_sobra, guia=guia, ate=ate), 1 - armas.CFG["sobra"]["ate_de_lado"]))
+    return _a_pior(notas, vista.CFG["tentativas"])
+
+
+def _a_pior(notas, tentativas):
+    """Nota de 0 a 1 do desenho, pela pior de várias. Cada uma vem com o mínimo dela."""
+    return lambda desenho: min(1, *(nota(desenho) / minimo for nota, minimo in notas)), {"tentativas": tentativas, "minimo": 1}
+
+
+def _conferencia(ficha, direcao, base):
+    """O que conferir no desenho desta direção: (nota, ajustes), ou None quando não há o que conferir."""
+    if direcao == "cima" and base is not None:
+        return _conferencia_das_costas(ficha, base)
+    if direcao not in (personagens.FRENTE, "cima") and base is not None:
+        return _conferencia_do_lado(ficha, direcao, base)
+    return None
+
+
+def _em_png(im):
+    saida = io.BytesIO()
+    im.save(saida, "PNG")
+    return saida.getvalue()
 
 
 def _desenhar(proj, ficha, direcao, base):
     """Desenho grande e sprite de uma direção, sobre o boneco cinza que fixa a pose. `base` é a imagem que mostra quem é o personagem."""
     projeto = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
     estilo = projeto["estilo"]
-    referencias = [i for i in (base, personagens.boneco(ficha, direcao)) if i is not None]
+    referencias = [i for i in (personagens.quem_mostrar(ficha, direcao, base), personagens.boneco(ficha, direcao, base)) if i is not None]
     enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(referencias)]
     pedido = personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None)
 
     def gerar():
-        return motor.gerar(pedido, _semente(), enviadas)
+        return motor.gerar(pedido, semente_nova(), enviadas)
 
-    dado = _capa_inteira(gerar) if personagens.mostra_capa(ficha, direcao) else gerar()
-    pequeno = personagens.pequeno(proj, ficha, dado)
+    conferir = _conferencia(ficha, direcao, base)
+    dado = _repetir(gerar, *conferir) if conferir else gerar()
+    if base is not None:
+        dado = _em_png(personagens.sem_repetidas(ficha, direcao, base, Image.open(io.BytesIO(dado))))
+    pequeno = personagens.pequeno(proj, ficha, direcao, dado)
     if direcao == personagens.FRENTE and personagens.CORPOS[ficha["corpo"]].get("mais_detalhe"):
         dado = _detalhar(ficha, pequeno)
         ficha.pop("passo")  # o desenho é outro: a escala sai dele
-        pequeno = personagens.pequeno(proj, ficha, dado)
-    return dado, _retocar(pequeno, "de_costas" if direcao == "cima" else "personagem", projeto["cores"])
+        pequeno = personagens.pequeno(proj, ficha, direcao, dado)
+    if personagens.CORPOS[ficha["corpo"]].get("retoque", True):
+        pequeno = _retocar(pequeno, "de_costas" if direcao == "cima" else "personagem", projeto["cores"])
+    return dado, pequeno
 
 
 def _desenhar_frente(ident, proj, ficha, imagem):
@@ -145,9 +200,9 @@ def _filmar_direcao(_, proj, ident, direcao, movimento):
         sprite = im.convert("RGBA")
     fundo = personagens.fundo_do_filme(sprite)
     inicio = motor.enviar(personagens.comeco_do_filme(sprite, fundo), "pixelamia-inicio.png")
-    pedido = personagens.pedido_de_filme(ficha, direcao, movimento["texto"], fundo)
-    quadros = motor.filmar(personagens.CFG["filme"], pedido, _semente(), inicio,
-                           volta=personagens.termina_como_comeca(direcao, movimento))
+    pedido = personagens.pedido_de_filme(ficha, direcao, personagens.texto_na_vista(movimento, direcao), fundo)
+    quadros = motor.filmar(personagens.CFG["filme"], pedido, semente_nova(), inicio,
+                           fim=inicio if personagens.termina_como_comeca(direcao, movimento) else None)
     personagens.por_movimento(proj, ident, direcao, movimento, quadros)
 
 
@@ -176,13 +231,17 @@ def video_pronto():
     return all((modelos / m).exists() for m in personagens.modelos_do_filme())
 
 
+def exigir_video():
+    if not video_pronto():
+        raise AgoraNao('Falta o modelo que faz os movimentos. Feche o programa e abra "Instalar personagens.bat".')
+
+
 def pedir_movimento(proj, ident, nome, direcoes, texto=None):
     ficha = personagens.ler(proj, ident)
     movimento = personagens.escolher_movimento(ficha, nome, texto)
     quais = personagens.desenhadas(direcoes)
     if any(d not in ficha["direcoes"] for d in quais):
         raise ErroDePedido("Crie essa direção antes de animar.")
-    if not video_pronto():
-        raise AgoraNao('Falta o modelo que faz os movimentos. Feche o programa e abra "Instalar personagens.bat".')
+    exigir_video()
     passos = [partial(_filmar_direcao, proj=proj, ident=ident, direcao=d, movimento=movimento) for d in quais]
     fila.por(Trabalho(proj, f"{movimento['nome']}: {ficha['texto']}", passos, filme=True))

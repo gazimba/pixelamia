@@ -19,6 +19,11 @@ def cita(texto, palavras):
     return bool(set(re.findall(r"\w+", _sem_acento(texto))) & {_sem_acento(p) for p in palavras})
 
 
+def trecho(texto, palavras):
+    """O pedaço do texto, entre vírgulas ou "e", que fala de alguma das palavras. Vazio se nenhum falar."""
+    return next((t for t in re.split(r"[,;.]|\b(?:e|and|com|with)\b", texto) if cita(t, palavras)), "")
+
+
 def traduzir(texto):
     """"baú de madeira" -> "treasure chest with a curved lid de madeira". O resto do texto fica como está."""
     texto = unicodedata.normalize("NFC", texto)

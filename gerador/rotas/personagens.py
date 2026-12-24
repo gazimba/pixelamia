@@ -14,7 +14,7 @@ RAIZ = "/api/p/{proj}/personagens"
 def opcoes():
     c = personagens.CFG
     return {"tentativas_padrao": c["tentativas_padrao"], "tamanhos": c["tamanhos"], "movimentos": c["movimentos"],
-            "corpos": [{"id": x["id"], "nome": x["nome"]} for x in c["corpos"]],
+            "corpos": [{"id": x["id"], "nome": x["nome"], "px": x.get("px", c["px_padrao"])} for x in c["corpos"]],
             "direcoes": [{"id": x["id"], "nome": x["nome"], "espelho": x.get("espelho")} for x in c["direcoes"]],
             "video_pronto": geracao.video_pronto()}
 
