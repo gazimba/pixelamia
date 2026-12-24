@@ -23,6 +23,8 @@ Antes do pull request, rode `ruff check .` e `python -m pytest`. Se mudou a tela
 
 O [mapa da arquitetura](docs/arquitetura.md) mostra as partes do programa e onde mexer para cada tipo de mudança.
 
+O que aprendemos com [outras ferramentas de pixel art](docs/pesquisa/outras-ferramentas.md) está em `docs/pesquisa/`, com as próximas ideias.
+
 ## Como escrevemos o código
 
 - **Português** em nomes, mensagens e comentários. Nomes dizem o que a coisa é: `quadros`, não `q2`.
