@@ -4,15 +4,30 @@ from PIL import Image
 from scipy import ndimage
 
 from ..configuracao import CONFIG
-from .cores import para_lab
+from .cores import para_lab, para_rgb
 from .reduzir import recortar
 
 CFG = CONFIG["capa"]
 
 
-def cor_na_frente(desenho):
-    """Cor da capa no desenho de frente, onde ela aparece dos dois lados das pernas."""
+def _pontos_do_matiz(rgb, m, cor):
+    """Pixels da figura, abaixo da cintura, com o matiz pedido: um escudo ou uma espada na frente da capa não contam."""
+    c, linhas = CFG["cores_pelo_nome"], np.nonzero(m.sum(1) > 3)[0]
+    comeco, fim = (int(linhas[0] + x * np.ptp(linhas)) for x in CFG["cor_da_frente"]["faixa"])
+    pontos = rgb[comeco:fim][m[comeco:fim]]
+    lab, alvo = para_lab(pontos), para_lab(np.array([cor]))[0]
+    volta = np.arctan2(lab[:, 2], lab[:, 1]) - np.arctan2(alvo[2], alvo[1])
+    perto = np.abs(np.angle(np.exp(1j * volta))) < c["matiz"]
+    return pontos[perto & (np.hypot(lab[:, 1], lab[:, 2]) > c["croma"])]
+
+
+def cor_na_frente(desenho, pedida=None):
+    """Cor da capa no desenho de frente, onde ela aparece dos dois lados das pernas. `pedida`: a cor que o texto deu a ela."""
     rgb, m = recortar(desenho)
+    if pedida:
+        pontos = _pontos_do_matiz(rgb, m, pedida)
+        if len(pontos) >= CFG["cores_pelo_nome"]["minimo_de_pontos"]:
+            return _do_lado_de_fora(_tom_claro(pontos))
     c, linhas = CFG["cor_da_frente"], np.nonzero(m.sum(1) > 3)[0]
     topo, altura = linhas[0], np.ptp(linhas)
     perto, longe = (int(x * np.ptp(np.nonzero(m.any(0))[0])) for x in c["beirada"])  # o começo é o contorno
@@ -23,9 +38,22 @@ def cor_na_frente(desenho):
             pontos += [rgb[y, xs[0] + perto:xs[0] + longe], rgb[y, xs[-1] - longe:xs[-1] - perto]]
     if not pontos:
         return None
-    pontos = np.concatenate(pontos)
+    return _tom_claro(np.concatenate(pontos))
+
+
+def _do_lado_de_fora(cor):
+    """Se de frente só o forro escuro aparece, clareia: de costas se vê o lado que pega luz."""
+    lab, claro = para_lab(np.array([cor])), CFG["cor_da_frente"]["escuro"]
+    if lab[0, 0] >= claro:
+        return cor
+    lab[0] *= claro / lab[0, 0]
+    return tuple(int(v) for v in para_rgb(lab)[0])
+
+
+def _tom_claro(pontos):
+    """A cor que mais aparece fora da sombra: o forro, por dentro, é mais escuro."""
     lab = para_lab(pontos)
-    claros = lab[:, 0] > min(c["escuro"], np.quantile(lab[:, 0], 0.7))  # o forro, por dentro, é mais escuro
+    claros = lab[:, 0] > min(CFG["cor_da_frente"]["escuro"], np.quantile(lab[:, 0], CFG["cor_da_frente"]["mais_claros"]))
     pontos, lab = pontos[claros], lab[claros]
     meio = np.median(lab, 0)
     iguais = np.hypot(lab[:, 1] - meio[1], lab[:, 2] - meio[2]) < CFG["tinta"]
@@ -89,7 +117,7 @@ def _pano(altura, meia, cor):
     return Image.fromarray(np.dstack([rgb, dentro * 255]).astype(np.uint8), "RGBA")
 
 
-def vestir(boneco, frente=None):
+def vestir(boneco, frente=None, cor_pedida=None):
     """O boneco de costas com uma capa inteira por cima, dos ombros às canelas.
 
     Com o desenho de `frente`, ela tem a cor de lá e cobre toda a largura que aparece lá. Se fosse mais estreita, o modelo
@@ -97,12 +125,23 @@ def vestir(boneco, frente=None):
     """
     ys, xs = np.nonzero(np.asarray(boneco.convert("L")) < 235)
     corpo, (ombros, barra) = np.ptp(ys), CFG["altura"]
-    cor = cor_na_frente(frente) if frente else None
+    cor = cor_na_frente(frente, cor_pedida) if frente else None
     meia = max(np.ptp(xs) / 2 * CFG["abertura"], _largura_na_frente(frente) * corpo if frente else 0)
     pano = _pano((barra - ombros) * corpo, meia, cor or CFG["cinza"])
     im = boneco.convert("RGB")
     im.paste(pano, (round((xs.min() + xs.max() - pano.width) / 2), int(ys.min() + ombros * corpo)), pano)
     return im
+
+
+def _mesmo_pano(lab, cor):
+    """Pixels da cor da capa, na luz ou na sombra das pregas: a sombra muda a claridade e a força da cor, não o matiz."""
+    croma = np.hypot(cor[1], cor[2])
+    if croma > CFG["cinza_ate"]:
+        a, b = cor[1:] / croma
+        tinta = (np.abs(lab[..., 1] * b - lab[..., 2] * a) < CFG["tinta"]) & (lab[..., 1] * a + lab[..., 2] * b > croma / 3)
+    else:
+        tinta = np.hypot(lab[..., 1] - cor[1], lab[..., 2] - cor[2]) < CFG["tinta"]
+    return tinta & (np.abs(lab[..., 0] - cor[0]) < CFG["claridade"])
 
 
 def inteira(desenho):
@@ -116,5 +155,4 @@ def inteira(desenho):
     meio, perto = (xs[0] + xs[-1]) // 2, max(2, np.ptp(xs) // 10)
     miolo = np.s_[:, meio - perto:meio + perto]
     cor = np.median(lab[miolo][m[miolo]], 0)
-    igual = (np.hypot(lab[..., 1] - cor[1], lab[..., 2] - cor[2]) < CFG["tinta"]) & (np.abs(lab[..., 0] - cor[0]) < CFG["claridade"])
-    return float(((igual & m).sum(1) / np.maximum(1, m.sum(1))).mean())
+    return float(((_mesmo_pano(lab, cor) & m).sum(1) / np.maximum(1, m.sum(1))).mean())

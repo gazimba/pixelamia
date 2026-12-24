@@ -22,7 +22,7 @@ from ..imagem.ciclo import cores_de, sprites_do_filme
 from ..imagem.cores import INTENSIDADES, intensidade, pintar
 from ..imagem.reduzir import passo_para, reduzir, reduzir_serie
 from ..textos import temas
-from ..textos.dicionario import cita, traduzir
+from ..textos.dicionario import cita, traduzir, trecho
 from . import projetos
 
 CFG = CONFIG["personagens"]
@@ -109,6 +109,12 @@ def mostra_capa(ficha, direcao):
     return CORPOS[ficha["corpo"]]["tipo"] == "character" and any(x.get("capa") for x in _nas_costas(ficha, direcao))
 
 
+def cor_da_capa(ficha):
+    """A cor que o texto dá à capa, como referência de matiz. None se ele não disser."""
+    texto = trecho(ficha["texto"], [p for x in CFG["nas_costas"] if x.get("capa") for p in x["palavras"]])
+    return next((c["cor"] for c in capa.CFG["cores_pelo_nome"]["lista"] if cita(texto, c["palavras"])), None)
+
+
 def boneco(ficha, direcao, frente=None):
     """Boneco cinza que fixa a pose, já de capa quando ela aparece, na cor que ela tem no desenho de `frente`."""
     c = CORPOS[ficha["corpo"]]
@@ -116,7 +122,9 @@ def boneco(ficha, direcao, frente=None):
         return None
     m = getattr(bonecos, c["boneco"]) | c.get("ajuste", {}).get(direcao, {})
     im = bonecos.desenhar(bonecos.pose(m, 0, True), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
-    return capa.vestir(im, frente) if mostra_capa(ficha, direcao) else im
+    if not mostra_capa(ficha, direcao):
+        return im
+    return capa.vestir(im, frente, cor_da_capa(ficha))
 
 
 def quem_mostrar(ficha, direcao, frente):

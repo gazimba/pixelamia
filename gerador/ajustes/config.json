@@ -122,13 +122,29 @@
   },
   "capa": {
     "tentativas": 4,
-    "minimo": 0.83,
+    "minimo": 0.65,
     "faixa": [0.5, 0.82],
     "tinta": 0.05,
     "barra": [0.6, 0.86],
-    "cor_da_frente": {"faixa": [0.62, 0.8], "beirada": [0.02, 0.09], "escuro": 0.42},
+    "cor_da_frente": {"faixa": [0.62, 0.8], "beirada": [0.02, 0.09], "escuro": 0.46, "mais_claros": 0.7},
     "abas": [[0.66, 0.88, 0.175], [0.88, 0.94, 0.215]],
-    "claridade": 0.17,
+    "claridade": 0.3,
+    "cinza_ate": 0.04,
+    "cores_pelo_nome": {
+      "matiz": 0.35,
+      "croma": 0.08,
+      "minimo_de_pontos": 200,
+      "lista": [
+        {"palavras": ["azul", "blue"], "cor": [50, 100, 200]},
+        {"palavras": ["vermelho", "vermelha", "red", "crimson"], "cor": [190, 40, 45]},
+        {"palavras": ["verde", "green"], "cor": [50, 130, 60]},
+        {"palavras": ["roxo", "roxa", "purple", "violet"], "cor": [110, 60, 160]},
+        {"palavras": ["amarelo", "amarela", "dourado", "dourada", "yellow", "gold", "golden"], "cor": [220, 180, 50]},
+        {"palavras": ["laranja", "orange"], "cor": [225, 120, 40]},
+        {"palavras": ["marrom", "brown"], "cor": [120, 75, 45]},
+        {"palavras": ["rosa", "pink"], "cor": [225, 120, 170]}
+      ]
+    },
     "cinza": [150, 150, 158],
     "altura": [0.345, 0.83],
     "abertura": 1.12,

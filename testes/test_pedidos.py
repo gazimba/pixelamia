@@ -116,3 +116,9 @@ def test_de_costas_o_que_esta_na_mao_troca_de_lado():
     ficha = {"texto": "mago com cajado", "corpo": "detalhado"}
     assert personagens.quem_mostrar(ficha, "cima", frente).getpixel((6, 4)) == (0, 0, 0)
     assert personagens.quem_mostrar(ficha, "esquerda", frente).getpixel((1, 4)) == (0, 0, 0)
+
+
+def test_cor_da_capa_vem_do_trecho_que_fala_dela():
+    azul = personagens.cor_da_capa({"texto": "capa azul"})
+    assert azul and personagens.cor_da_capa({"texto": "knight in white armor, red hair, long blue cape on his back, a sword"}) == azul
+    assert personagens.cor_da_capa({"texto": "cavaleiro de cabelo vermelho e capa comprida"}) is None
