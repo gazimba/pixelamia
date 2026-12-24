@@ -1,6 +1,7 @@
 """O que é escrito para o modelo: estilos, temas, dicionário e grafos."""
 
 import pytest
+from PIL import Image
 
 import instalar
 from gerador import configuracao
@@ -102,3 +103,16 @@ def test_cor_dos_olhos_so_e_pedida_quando_falta():
 def test_mochila_de_lado_fica_atras_dele():
     ficha = {"texto": "menino com mochila", "corpo": "detalhado"}
     assert "behind him" in personagens.pedido_de_desenho(ficha, "esquerda", "x")
+
+
+def test_manto_e_roupa_e_nao_capa():
+    assert personagens.mostra_capa({"texto": "cavaleiro de capa azul", "corpo": "detalhado"}, "cima")
+    assert not personagens.mostra_capa({"texto": "curandeira de manto branco", "corpo": "detalhado"}, "cima")
+
+
+def test_de_costas_o_que_esta_na_mao_troca_de_lado():
+    frente = Image.new("RGB", (8, 8), "white")
+    frente.putpixel((1, 4), (0, 0, 0))
+    ficha = {"texto": "mago com cajado", "corpo": "detalhado"}
+    assert personagens.quem_mostrar(ficha, "cima", frente).getpixel((6, 4)) == (0, 0, 0)
+    assert personagens.quem_mostrar(ficha, "esquerda", frente).getpixel((1, 4)) == (0, 0, 0)

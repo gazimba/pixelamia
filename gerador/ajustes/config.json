@@ -208,7 +208,7 @@
       {"id": "livre", "nome": "Outro formato", "boneco": null, "tipo": "creature", "modelo": "", "texto": "a non-human game creature with exactly the body shape described and nothing more, no human body, no human arms, no human legs"}
     ],
     "nas_costas": [
-      {"palavras": ["capa", "manto", "cape", "cloak"], "capa": true, "texto": "the cape has the same shape and the same color as the cape in image 2, it is one single piece of cloth in front of the body, it falls in soft vertical folds with darker shadows between them, it covers the whole back, both arms and both sides from the shoulders down to the calves, its two side edges are the outline of the figure, nothing hangs behind it, only the head shows above it and the boots below it"},
+      {"palavras": ["capa", "cape", "cloak"], "capa": true, "texto": "the cape has the same shape and the same color as the cape in image 2, it is one single piece of cloth in front of the body, it falls in soft vertical folds with darker shadows between them, it covers the whole back, both arms and both sides from the shoulders down to the calves, its two side edges are the outline of the figure, nothing hangs behind it, a hood seen in image 1 rests folded behind the neck, only the head shows above it and the boots below it"},
       {"palavras": ["mochila", "backpack"], "de_frente": "wears a backpack, its two straps go over the shoulders", "de_lado": "the backpack hangs behind him, on the right side of the picture, against his back, only its strap shows on the chest", "texto": "the backpack is drawn in front of the body and covers the middle of the back"}
     ],
     "na_mao": [
@@ -216,7 +216,7 @@
     ],
     "olhos": {
       "palavras": ["olho", "olhos", "eye", "eyes", "capacete", "elmo", "mascara", "helmet", "mask", "robo", "robot"],
-      "texto": "natural dark brown eyes"
+      "texto": "natural warm brown eyes"
     },
     "costas_vazias": {
       "menos": ["costas", "asa", "asas", "aljava", "back", "wing", "wings", "quiver", "violao", "alaude"],

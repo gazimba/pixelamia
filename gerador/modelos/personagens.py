@@ -120,8 +120,13 @@ def boneco(ficha, direcao, frente=None):
 
 
 def quem_mostrar(ficha, direcao, frente):
-    """A imagem que diz ao modelo quem é o personagem nesta direção."""
-    return capa.sem_abas(frente) if frente and mostra_capa(ficha, direcao) else frente
+    """A imagem que diz ao modelo quem é o personagem nesta direção.
+
+    De costas ela vai espelhada: o que está na mão esquerda de quem olha passa para a direita, como acontece de verdade.
+    """
+    if frente and mostra_capa(ficha, direcao):
+        frente = capa.sem_abas(frente)
+    return ImageOps.mirror(frente) if frente and direcao == "cima" and CORPOS[ficha["corpo"]]["tipo"] == "character" else frente
 
 
 def _vista(ficha, direcao):
