@@ -313,7 +313,7 @@ def _vista(ficha, direcao):
 def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
     c = CORPOS[ficha["corpo"]]
     qual = ("primeiro" if primeiro else "direcao") + ("" if c["boneco"] else "_livre")
-    for de, para in CFG["trocas_no_estilo"].items():
+    for de, para in [*CFG["trocas_no_estilo"].items(), *c.get("no_estilo", {}).items()]:
         estilo = estilo.replace(de, para)
     estilo = f"{estilo}, {CFG['acabamento']}"
     descricao = [traduzir(ficha["texto"])]
