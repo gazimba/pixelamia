@@ -21,7 +21,7 @@ fila = Fila(motor)
 RETOQUE = CONFIG["retoque"]
 
 
-def _semente():
+def semente_nova():
     return random.randrange(2**31)
 
 
@@ -37,7 +37,7 @@ def _retocar(sprite, pedido, cores):
         return sprite
     grande = motor.enviar(grade.ampliar(sprite), "pixelamia-retoque.png")
     for _ in range(RETOQUE["tentativas"]):
-        novo = grade.ler(Image.open(io.BytesIO(motor.gerar(RETOQUE[pedido], _semente(), [grande]))), sprite)
+        novo = grade.ler(Image.open(io.BytesIO(motor.gerar(RETOQUE[pedido], semente_nova(), [grande]))), sprite)
         if novo is not sprite:
             return novo
     return sprite
@@ -45,7 +45,7 @@ def _retocar(sprite, pedido, cores):
 
 # ---------- objetos ----------
 def _desenhar_objeto(ident, proj, referencia, ficha):
-    semente = _semente()
+    semente = semente_nova()
     enviadas = [motor.enviar(referencia)] if referencia is not None else []
     dado = motor.gerar(ficha["pedido"], semente, enviadas)
     projeto = projetos.com_estilo(projetos.ler(proj), ficha["estilo"])
@@ -91,7 +91,7 @@ def pedir_mudanca(proj, ident, texto, quantas):
 def _detalhar(ficha, pequeno):
     """Redesenha a frente com dobras, bolsos e costuras do tamanho certo para o sprite. As outras direções copiam deste desenho."""
     grande = motor.enviar(grade.ampliar(pequeno), "pixelamia-roupa.png")
-    return motor.gerar(personagens.pedido_de_detalhe(ficha), _semente(), [grande])
+    return motor.gerar(personagens.pedido_de_detalhe(ficha), semente_nova(), [grande])
 
 
 def _repetir(gerar, nota, cfg):
@@ -166,7 +166,7 @@ def _desenhar(proj, ficha, direcao, base):
     pedido = personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None)
 
     def gerar():
-        return motor.gerar(pedido, _semente(), enviadas)
+        return motor.gerar(pedido, semente_nova(), enviadas)
 
     conferir = _conferencia(ficha, direcao, base)
     dado = _repetir(gerar, *conferir) if conferir else gerar()
@@ -201,8 +201,8 @@ def _filmar_direcao(_, proj, ident, direcao, movimento):
     fundo = personagens.fundo_do_filme(sprite)
     inicio = motor.enviar(personagens.comeco_do_filme(sprite, fundo), "pixelamia-inicio.png")
     pedido = personagens.pedido_de_filme(ficha, direcao, personagens.texto_na_vista(movimento, direcao), fundo)
-    quadros = motor.filmar(personagens.CFG["filme"], pedido, _semente(), inicio,
-                           volta=personagens.termina_como_comeca(direcao, movimento))
+    quadros = motor.filmar(personagens.CFG["filme"], pedido, semente_nova(), inicio,
+                           fim=inicio if personagens.termina_como_comeca(direcao, movimento) else None)
     personagens.por_movimento(proj, ident, direcao, movimento, quadros)
 
 
@@ -231,18 +231,17 @@ def video_pronto():
     return all((modelos / m).exists() for m in personagens.modelos_do_filme())
 
 
+def exigir_video():
+    if not video_pronto():
+        raise AgoraNao('Falta o modelo que faz os movimentos. Feche o programa e abra "Instalar personagens.bat".')
+
+
 def pedir_movimento(proj, ident, nome, direcoes, texto=None):
-    """Põe o movimento na fila. O que é feito por código fica pronto na hora: aí devolve a ficha."""
     ficha = personagens.ler(proj, ident)
     movimento = personagens.escolher_movimento(ficha, nome, texto)
     quais = personagens.desenhadas(direcoes)
     if any(d not in ficha["direcoes"] for d in quais):
         raise ErroDePedido("Crie essa direção antes de animar.")
-    if movimento.get("por_codigo"):
-        for d in quais:
-            ficha = personagens.por_codigo(proj, ident, d, movimento)
-        return ficha
-    if not video_pronto():
-        raise AgoraNao('Falta o modelo que faz os movimentos. Feche o programa e abra "Instalar personagens.bat".')
+    exigir_video()
     passos = [partial(_filmar_direcao, proj=proj, ident=ident, direcao=d, movimento=movimento) for d in quais]
     fila.por(Trabalho(proj, f"{movimento['nome']}: {ficha['texto']}", passos, filme=True))

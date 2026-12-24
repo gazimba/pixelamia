@@ -10,7 +10,7 @@ A organização segue a ideia do **MVC** (modelo, visão e controle), com uma pa
 gerador/
 ├── web/           Visão: as telas. Mostram e pedem, não decidem nada
 ├── rotas/         Controle: recebem o pedido da tela e chamam quem resolve
-├── modelos/       Modelo: projetos, objetos e personagens, e como ficam guardados
+├── modelos/       Modelo: projetos, objetos, personagens e magias, e como ficam guardados
 ├── servicos/      Gerar: montar o pedido, organizar a fila e falar com o motor
 ├── imagem/        Transformar o desenho grande em pixel art e em animação
 ├── textos/        Temas e tradução das palavras difíceis
@@ -47,6 +47,8 @@ flowchart LR
 
 Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho pedido, amplia sem borrar, o modelo melhora e cada pixel é lido de volta no lugar exato. A claridade volta à de antes; se o resultado sair da grade, ou mudar a silhueta ou as cores, ele tenta de novo e, por fim, fica com o anterior. Nos corpos marcados com `mais_detalhe`, a frente é antes redesenhada com dobras, bolsos e costuras, e as outras direções copiam dela. Corpos com `"retoque": false` (os humanos detalhados) ficam com o desenho reduzido direto: em rosto de poucos pixels, o retoque trocava olhos, barba e cor do cabelo. Neles (`"rosto": true`) o módulo `imagem/rosto.py` acha os olhos e a boca no desenho grande e os redesenha limpos no tamanho do sprite, com os moldes de `rosto.moldes`. A busca tenta cada tom de `rosto.tons_de_pele`, do claro para o escuro. De lado é igual, com um olho só (`perfil` de cada molde). O lado é refeito quando sai com a mesma silhueta da frente (`imagem/vista.py`).
 
+**Magias** seguem outro caminho, porque são feitas de luz e não têm contorno. O motor desenha momentos soltos sobre fundo preto (faísca, voo, estouro, fumaça), sempre copiando as cores do desenho principal. Depois, um vídeo curto leva de um desenho ao outro: é uma fase (carregar, voar, bater, sumir). O fundo é separado pela claridade, todas as fases usam a mesma paleta, e uma fase que se desfaz é cortada ali (`acaba_em`), porque o vídeo costuma juntar tudo de novo no fim. Os pedidos ficam em `servicos/magia.py` e a ficha em `modelos/magias.py`.
+
 ## Onde mexer
 
 | Quero mudar | Mexa em |
@@ -66,7 +68,7 @@ Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho p
 | Capa, mochila e outras coisas vistas de costas | `ajustes/config.json`, em `personagens.nas_costas` |
 | Quantidade de cores, sombras e brilho | `imagem/cores.py` e `ajustes/config.json`, em `cores` |
 | Salto ou sujeira no andar | `imagem/ciclo.py` |
-| Uma explosão ou outra magia feita por código | `imagem/efeitos.py`, e `por_codigo` no movimento em `ajustes/config.json` |
+| Magias: fases, desenhos-chave, textos, tempos e tamanhos | `ajustes/magias.json`; o recorte pelo brilho fica em `imagem/brilho.py` |
 | Um efeito de luz | `imagem/animar.py` e `ajustes/config.json`, em `animacao.efeitos` |
 | Trocar o modelo que desenha | `servicos/motor.py` e `ajustes/config.json`; o download fica em `instalar.py` |
 | Um botão ou campo na tela | `web/`, o formato em `rotas/formatos.py` e a rota do assunto em `rotas/` |

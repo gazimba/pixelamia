@@ -73,8 +73,8 @@ def montar_grafo(cfg, pedido, semente, referencias=()):
     return g
 
 
-def montar_filme(cfg, pedido, semente, inicio, volta=False):
-    """Pedido para o Wan 2.2: um vídeo curto que começa no desenho `inicio`. Com volta=True, termina nele também."""
+def montar_filme(cfg, pedido, semente, inicio, fim=None):
+    """Pedido para o Wan 2.2: um vídeo curto que começa no desenho `inicio` e, se houver, termina no desenho `fim`."""
     passos, meio, lado = cfg["passos"], cfg["passos"] // 2, cfg["lado"]
     g = {
         "leitor": _no("CLIPLoader", clip_name=cfg["leitor_de_texto"], type="wan", device="default"),
@@ -89,7 +89,11 @@ def montar_filme(cfg, pedido, semente, inicio, volta=False):
         g[k + "_pronto"] = _no("ModelSamplingSD3", model=[k + "_rapido", 0], shift=5.0)
     comum = dict(positive=["sim", 0], negative=["nao", 0], vae=["vae", 0], width=lado, height=lado, length=cfg["quadros"],
                  batch_size=1, start_image=["img", 0])
-    g["cena"] = _no("WanFirstLastFrameToVideo", end_image=["img", 0], **comum) if volta else _no("WanImageToVideo", **comum)
+    if fim:
+        g["img_fim"] = _no("LoadImage", image=fim)
+        g["cena"] = _no("WanFirstLastFrameToVideo", end_image=["img_fim", 0], **comum)
+    else:
+        g["cena"] = _no("WanImageToVideo", **comum)
     passo = dict(steps=passos, cfg=1.0, sampler_name="euler", scheduler="simple", noise_seed=semente,
                  positive=["cena", 0], negative=["cena", 1])
     g["parte1"] = _no("KSamplerAdvanced", model=["comeco_pronto", 0], add_noise="enable", latent_image=["cena", 2],
@@ -206,7 +210,7 @@ class Motor:
         self._usar("desenho")
         return self.executar(montar_grafo(self.cfg, pedido, semente, referencias), self.cfg["espera_imagem_s"])[0]
 
-    def filmar(self, cfg, pedido, semente, inicio, volta=False):
+    def filmar(self, cfg, pedido, semente, inicio, fim=None):
         """Devolve os quadros do vídeo, em PNG."""
         self._usar("filme")
-        return self.executar(montar_filme(cfg, pedido, semente, inicio, volta), cfg["espera_s"])
+        return self.executar(montar_filme(cfg, pedido, semente, inicio, fim), cfg["espera_s"])

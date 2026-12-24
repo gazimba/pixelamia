@@ -521,6 +521,15 @@ details img {
   color: var(--texto);
   font-weight: 600;
 }
+.palco {
+  display: flex;
+  justify-content: center;
+  background: var(--chao);
+  border-radius: 6px;
+}
+.palco canvas {
+  image-rendering: pixelated;
+}
 .vistas {
   display: grid;
   grid-template-columns: 1fr 1fr;

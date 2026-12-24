@@ -20,7 +20,6 @@ from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno
 from ..imagem.ciclo import cambalhota, cores_de, sprites_do_filme
 from ..imagem.cores import INTENSIDADES, intensidade, pintar
-from ..imagem.efeitos import POR_CODIGO
 from ..imagem.reduzir import passo_para, reduzir, reduzir_serie
 from ..textos import temas
 from ..textos.dicionario import cita, traduzir, trecho
@@ -45,9 +44,6 @@ def desenhadas(pedidas):
 def escolher_movimento(ficha, nome, texto=None):
     """Um movimento da lista, um já feito neste personagem ou um inventado, descrito em `texto`."""
     if nome in MOVIMENTOS:
-        corpo = ficha["corpo"]
-        if MOVIMENTOS[nome].get("so_em") != (corpo if CORPOS[corpo].get("movimentos_proprios") else None):
-            raise ErroDePedido("Esse movimento não serve para este tipo de desenho.")
         m = dict(MOVIMENTOS[nome])
         m["texto"] = m.get("por_corpo", {}).get(ficha["corpo"], m["texto"])
         arma = _arma(ficha) if e_gente(ficha) else None
@@ -307,14 +303,14 @@ def do_lado_certo(ficha, direcao, frente):
 
 def _vista(ficha, direcao):
     """Como a pessoa vê o personagem: arma comprida inteira e, de costas, onde ficam a capa e a mochila, se ele tiver."""
-    vista = CORPOS[ficha["corpo"]].get("vistas", {}).get(direcao, DIRECOES[direcao]["desenho"])
+    vista = DIRECOES[direcao]["desenho"]
     return "; ".join([vista, *_carrega(ficha, direcao), *_na_mao(ficha, direcao)])
 
 
 def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
     c = CORPOS[ficha["corpo"]]
     qual = ("primeiro" if primeiro else "direcao") + ("" if c["boneco"] else "_livre")
-    for de, para in [*CFG["trocas_no_estilo"].items(), *c.get("no_estilo", {}).items()]:
+    for de, para in CFG["trocas_no_estilo"].items():
         estilo = estilo.replace(de, para)
     estilo = f"{estilo}, {CFG['acabamento']}"
     descricao = [traduzir(ficha["texto"])]
@@ -470,24 +466,12 @@ def por_movimento(proj, ident, direcao, mov, quadros):
     """Transforma o vídeo em sprites. `mov` traz id, nome, repete, quadros, ms e texto."""
     ficha = ler(proj, ident)
     parado = Image.open(pasta(proj, ident) / f"{direcao}.png").convert("RGBA")
-    s = sprites_do_filme([Image.open(io.BytesIO(q)).convert("RGB") for q in quadros], parado, mov["quadros"], mov["repete"],
-                         no_ar=CORPOS[ficha["corpo"]].get("no_ar", False))
+    s = sprites_do_filme([Image.open(io.BytesIO(q)).convert("RGB") for q in quadros], parado, mov["quadros"], mov["repete"])
     if mov.get("fim_livre") and not termina_como_comeca(direcao, mov):
         s[-1] = parado  # o vídeo acabou em outra pose: fecha com o desenho parado
     if mov.get("giros") and DIRECOES[direcao].get("rosto") == "lado":
         s = cambalhota(s, mov["giros"])
-    return _guardar_movimento(proj, ficha, direcao, mov, s)
-
-
-def por_codigo(proj, ident, direcao, mov):
-    """Movimento desenhado por código, na hora e sem a placa."""
-    ficha = ler(proj, ident)
-    parado = Image.open(pasta(proj, ident) / f"{direcao}.png").convert("RGBA")
-    return _guardar_movimento(proj, ficha, direcao, mov, POR_CODIGO[mov["por_codigo"]](parado, mov["quadros"]))
-
-
-def _guardar_movimento(proj, ficha, direcao, mov, s):
-    d = pasta(proj, ficha["id"])
+    d = pasta(proj, ident)
     folha(s).save(d / f"{mov['id']}-{direcao}.png")
     prontas = {direcao}
     for outra, v in DIRECOES.items():
@@ -500,7 +484,6 @@ def _guardar_movimento(proj, ficha, direcao, mov, s):
         "tempos": tempos(mov), "direcoes": [x for x in DIRECOES if x in prontas]}
     ficha.update(versao=ficha["versao"] + 1, salvo=None)
     gravar(proj, ficha)
-    return ficha
 
 
 def _tiras(d, ficha, mov):

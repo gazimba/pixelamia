@@ -3,6 +3,7 @@
 Uso: python testes/motor_falso.py   (porta 8188)
 """
 import io
+import json
 import math
 import random
 import time
@@ -38,6 +39,19 @@ def andando(fase, lado=640):
     d.rectangle((meio - 70, 200, meio + 70, 400), fill=(60, 110, 190), outline=(46, 34, 47), width=10)
     d.ellipse((meio - 90, 60, meio + 90, 230), fill=(240, 190, 150), outline=(46, 34, 47), width=10)
     return im
+
+
+def magia(semente, lado=1024, fase=24):
+    """Bola que brilha no fundo preto: cresce até o meio do vídeo e se desfaz."""
+    im = Image.new("RGB", (lado, lado))
+    d, r = ImageDraw.Draw(im), round(lado * (0.05 + 0.35 * math.sin(math.pi * fase / 48))) + semente % 9
+    for parte, cor in ((1, (120, 20, 30)), (0.75, (240, 90, 20)), (0.4, (255, 240, 200))):
+        d.ellipse([lado // 2 - r * parte] * 2 + [lado // 2 + r * parte] * 2, fill=cor)
+    return im
+
+
+def e_magia(pedido):
+    return "solid black background" in pedido
 
 
 @app.get("/system_stats")
@@ -76,7 +90,11 @@ def ver(filename: str):
     ident, n = filename.split("-")
     g = pedidos[ident][0]
     b = io.BytesIO()
-    (andando(int(n)) if "cena" in g else desenho(g["ruido"]["inputs"]["noise_seed"])).save(b, "PNG")
+    if e_magia(json.dumps(g)):
+        im = magia(0, 640, int(n)) if "cena" in g else magia(g["ruido"]["inputs"]["noise_seed"])
+    else:
+        im = andando(int(n)) if "cena" in g else desenho(g["ruido"]["inputs"]["noise_seed"])
+    im.save(b, "PNG")
     return Response(b.getvalue(), media_type="image/png")
 
 

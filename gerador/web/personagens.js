@@ -15,7 +15,7 @@ const nomeDe = d => cfg.direcoes.find(x => x.id === d).nome,
   feitas4 = i => i.direcoes.length === cfg.direcoes.length
 const desenhadas = () => cfg.direcoes.filter(d => !d.espelho)
 function movimentosDe(i) {
-  const m = cfg.movimentos.filter(x => (x.so_em || 'todos') === (i.corpo === 'efeito' ? 'efeito' : 'todos'))
+  const m = [...cfg.movimentos]
   for (const [id, x] of Object.entries(i.movimentos)) if (!m.some(y => y.id === id)) m.push({ id, ...x })
   return m
 }
@@ -129,7 +129,7 @@ function escolher(m) {
   )
   $('#inventar').hidden = m !== 'outro'
   $('#animar').hidden = m === 'parado' || !!feito
-  const semVideo = !cfg.video_pronto && !info?.por_codigo
+  const semVideo = !cfg.video_pronto
   $('#animar').disabled = semVideo
   $('#animar').textContent =
     m === 'outro' ? 'Fazer o movimento' : `Fazer ${info?.nome.toLowerCase()} nas ${cfg.direcoes.length} direções`
@@ -140,9 +140,7 @@ function escolher(m) {
         ? 'Alguma direção saiu ruim? Refaça só ela.'
         : m === 'parado'
           ? 'Escolha um movimento para animar.'
-          : info?.por_codigo
-            ? 'Fica pronto na hora e não usa a placa de vídeo.'
-            : 'Leva alguns minutos. Dá para fazer outras coisas enquanto espera, menos jogar.'
+          : 'Leva alguns minutos. Dá para fazer outras coisas enquanto espera, menos jogar.'
   $('#refazMovimento').replaceChildren(
     ...(feito
       ? desenhadas().map(d => {
@@ -199,10 +197,8 @@ function pintar() {
   setTimeout(girar, m?.tempos?.[quadro % m.quadros] || m?.ms || 120)
 })()
 async function pedirMovimento(p) {
-  const { pronto } = await api(P(`/${atual.id}/movimento`), p)
-  if (!pronto) return recado('Pedido na fila.')
-  abrir(pronto)
-  carregar()
+  await api(P(`/${atual.id}/movimento`), p)
+  recado('Pedido na fila.')
 }
 $('#dIntensidade').onchange = tentar(async () => {
   abrir(await api(P(`/${atual.id}/cores`), { intensidade: $('#dIntensidade').value }))

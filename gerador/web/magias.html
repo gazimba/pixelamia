@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Magias · Pixelamia</title>
+    <link rel="stylesheet" href="/web/estilo.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Pixelamia</h1>
+      <nav class="abas">
+        <a href="/">Objetos</a><a href="/personagens">Personagens</a><a href="/magias" aria-current="page">Magias</a>
+      </nav>
+      <label for="projeto" class="oculto">Projeto</label
+      ><select id="projeto"></select>
+      <div class="motor" id="motor"><i></i><span></span><button id="desligar" hidden>Desligar motor</button></div>
+    </header>
+
+    <aside id="form">
+      <div>
+        <label for="texto">Que magia você quer criar?</label>
+        <textarea id="texto" maxlength="600" placeholder="Ex.: bola de fogo"></textarea>
+        <p class="dica">Diga o que é e as cores. Só a magia: quem lança é feito na tela Personagens, com o movimento Conjurar.</p>
+      </div>
+      <div>
+        <span class="rotulo">Como ela age</span>
+        <div class="opcoes" id="tipos"></div>
+        <p class="dica" id="dicaTipo"></p>
+      </div>
+      <div class="linha">
+        <div style="flex: 1.6">
+          <label for="px">Tamanho</label
+          ><select id="px"></select>
+        </div>
+        <div>
+          <label for="quantas">Tentativas</label
+          ><select id="quantas"></select>
+        </div>
+      </div>
+      <button class="principal" id="gerar">Criar magia</button>
+    </aside>
+
+    <main>
+      <div id="aviso" role="alert"></div>
+      <div id="andamento" role="status">
+        <div>
+          <p></p>
+          <progress max="1" value="0"></progress>
+        </div>
+        <button id="cancelar">Cancelar</button>
+      </div>
+      <div class="filtro" id="filtro"><button id="pasta">Abrir pasta dos salvos</button><span></span></div>
+      <div id="galeria"></div>
+    </main>
+
+    <aside id="detalhe" aria-label="Magia escolhida">
+      <div class="topo">
+        <h2 id="dNome"></h2>
+        <button id="fechar" aria-label="Fechar">✕</button>
+      </div>
+      <div class="palco"><canvas id="cena"></canvas></div>
+      <div>
+        <span class="rotulo">Ver</span>
+        <div class="opcoes" id="fases"></div>
+      </div>
+      <div>
+        <button class="principal inteiro" id="animar"></button>
+        <p class="dica" id="dicaFase"></p>
+        <div class="opcoes" id="refazer"></div>
+      </div>
+      <div>
+        <label for="dSalvar">Salvar para o jogo</label>
+        <div class="linha">
+          <input type="text" id="dSalvar" maxlength="60" /><button id="salvar" style="flex: 0 0 auto">Salvar</button>
+        </div>
+        <p class="dica" id="dSalvo"></p>
+      </div>
+      <button id="descartar">Descartar</button>
+    </aside>
+    <div id="recado" role="status"><span></span><button hidden>Desfazer</button></div>
+
+    <script src="/web/comum.js"></script>
+    <script src="/web/magias.js"></script>
+  </body>
+</html>

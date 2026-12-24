@@ -21,9 +21,10 @@ def test_grafo_encadeia_referencias():
 
 
 def test_grafo_do_filme():
-    for volta in (False, True):
-        g = montar_filme(personagens.CFG["filme"], "x", 1, "a.png", volta)
-        assert ("end_image" in g["cena"]["inputs"]) == volta
+    for fim in (None, "b.png"):
+        g = montar_filme(personagens.CFG["filme"], "x", 1, "a.png", fim)
+        assert ("end_image" in g["cena"]["inputs"]) == bool(fim)
+        assert g.get("img_fim", {}).get("inputs", {}).get("image") == fim
         assert {v[0] for no in g.values() for v in no["inputs"].values() if isinstance(v, list)} <= set(g)
     assert {m for m, _ in instalar.MODELOS_PERSONAGENS} == set(personagens.modelos_do_filme())
 
@@ -70,16 +71,6 @@ def test_quem_tem_cajado_conjura_com_ele():
     com, sem = ({"texto": t, "corpo": "detalhado"} for t in ("maga com um cajado", "maga"))
     assert "long weapon" in personagens.escolher_movimento(com, "conjurar")["texto"]
     assert "free hand" in personagens.escolher_movimento(sem, "conjurar")["texto"]
-
-
-def test_magia_tem_os_movimentos_dela():
-    fogo, gente = {"texto": "bola de fogo", "corpo": "efeito"}, {"texto": "maga", "corpo": "detalhado"}
-    assert personagens.escolher_movimento(fogo, "estourar")["por_codigo"] in personagens.POR_CODIGO
-    pedido = personagens.pedido_de_desenho(fogo, "baixo", "pixel art game prop", True)
-    assert "fireball" in pedido and "character sprite" not in pedido
-    for ficha, nome in ((fogo, "andar"), (gente, "estourar")):
-        with pytest.raises(ErroDePedido):
-            personagens.escolher_movimento(ficha, nome)
 
 
 def test_golpe_sobe_devagar_e_bate_rapido():

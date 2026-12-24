@@ -80,17 +80,6 @@ def igualar_tons(cores, tons, limite=16):
                      for c in range(3)], axis=1)
 
 
-def tirar_sombra(s, base, altura=3):
-    """Apaga, nas últimas linhas do desenho `base` e abaixo delas, o que passa dos lados dele."""
-    cheio = base[..., 3] > 0
-    chao = np.nonzero(cheio.any(1))[0].max() - altura + 1
-    sombra = ~ndimage.binary_dilation(cheio, np.ones((3, 3)))
-    sombra[:chao] = False
-    r = s.copy()
-    r[sombra] = 0
-    return r
-
-
 def _borda(figura):
     """Pontos do desenho que encostam no vazio por um dos quatro lados."""
     return figura & ndimage.binary_dilation(~np.pad(figura, 1))[1:-1, 1:-1]
@@ -182,11 +171,10 @@ def _agitado(sprites, minimo=0.22):
     return max(0, int(mexe[0]) - 1), min(len(sprites) - 1, int(mexe[-1]) + 1)
 
 
-def sprites_do_filme(quadros, parado, quantos=8, repete=True, no_ar=False, **limites):
+def sprites_do_filme(quadros, parado, quantos=8, repete=True, **limites):
     """Quadros do vídeo -> `quantos` sprites do tamanho de `parado`, o desenho que deu início ao vídeo.
 
     repete=True procura um trecho que se repete (andar, correr). False usa o vídeo inteiro (atacar, pular).
-    no_ar=True é para o que não encosta no chão (magia): apaga a sombra que o vídeo põe embaixo.
     """
     base = np.asarray(parado.convert("RGBA"))
     paleta, celula = cores_de(parado), quadros[0].width // parado.width
@@ -194,8 +182,6 @@ def sprites_do_filme(quadros, parado, quantos=8, repete=True, no_ar=False, **lim
     tons = tons_de(base[base[..., 3] > 0][:, :3])
     s = [para_pixels(q, celula, paleta, da_borda=borda, tons=tons) for q in quadros]
     s = [tapar_ciscos(q, base) for q in s]
-    if no_ar:
-        s = [tirar_sombra(q, base) for q in s]
     if not all(q[..., 3].any() for q in s):
         raise ValueError("O personagem sumiu no meio do vídeo. Gere de novo.")
     if repete:

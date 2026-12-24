@@ -1,0 +1,107 @@
+"""Magias: desenhos-chave, fases e o recorte pela claridade."""
+import json
+
+import motor_falso
+import numpy as np
+import pytest
+from apoio import esperar, png
+from PIL import Image
+
+from gerador.erros import ErroDePedido
+from gerador.imagem import brilho
+from gerador.modelos import magias
+from gerador.servicos import geracao
+
+
+def test_ajustes_combinam():
+    for t in magias.CFG["tipos"]:
+        desenhos = {d["id"] for d in t["desenhos"]}
+        assert t["principal"] in desenhos and "parada" not in {f["id"] for f in t["fases"]}
+        for f in t["fases"]:
+            assert {f["de"], f["ate"]} <= desenhos and f["quadros"] == sorted(f["quadros"])
+            assert not f["repete"] or f["de"] == f["ate"]
+    assert all(magias.LADO % t["px"] == 0 for t in magias.CFG["tamanhos"])
+
+
+def test_pedido_traz_o_texto_e_nenhuma_lacuna():
+    fogo = {"texto": "bola de fogo", "tipo": "projetil"}
+    pedidos = [magias.pedido_de_desenho(fogo, d["id"], copia) for d in magias.TIPOS["projetil"]["desenhos"] for copia in (False, True)]
+    pedidos += [magias.pedido_de_filme(fogo, f["id"]) for f in magias.TIPOS["projetil"]["fases"]]
+    assert all("fireball" in p and "{" not in p and "black background" in p for p in pedidos)
+    assert "image 1" not in magias.pedido_de_desenho(fogo, "voo", True)
+    for errado in (magias.fase, magias.desenho):
+        with pytest.raises(ErroDePedido):
+            errado(fogo, "nada")
+
+
+def test_so_o_que_brilha_fica_e_nas_cores_dadas():
+    im = motor_falso.magia(0, 640)
+    cores = brilho.paleta([im], 128, 8, 40)
+    s = np.asarray(brilho.para_sprite(im, 128, cores, 40))
+    assert s.shape == (128, 128, 4) and s[64, 64, 3] == 255 and not s[0, 0].any()
+    assert {tuple(int(v) for v in c) for c in s[s[..., 3] > 0][:, :3]} <= set(cores)
+
+
+def test_desenho_fica_no_centro_com_o_tamanho_pedido():
+    im = Image.new("RGB", (1024, 1024), (9, 5, 12))
+    im.paste((250, 90, 20), (30, 50, 230, 150))
+    x0, y0, x1, y1 = brilho.no_centro(im, 640, 0.5, 28).getbbox()
+    assert (x0, x1) == (160, 480) and (y0, y1) == (240, 400)
+    with pytest.raises(ValueError):
+        brilho.no_centro(Image.new("RGB", (64, 64)), 640, 0.5, 28)
+
+
+def test_fase_acaba_quando_a_magia_se_desfaz():
+    quadros = [motor_falso.magia(0, 640, n) for n in range(49)]
+    fim = brilho.onde_acaba(quadros, 64, 0.3, 40)
+    assert 24 < fim < 48 and brilho.onde_acaba(quadros[:20], 64, 0.3, 40) == 19
+
+
+def _projeto(api):
+    return api.post("/api/projetos", json={"nome": "Jogo", "estilo": "fofo"}).json()["id"]
+
+
+@pytest.mark.parametrize("tipo", magias.TIPOS)
+def test_magia_completa(api, tmp_path, tipo):
+    p = _projeto(api)
+    b, t = f"/api/p/{p}/magias", magias.TIPOS[tipo]
+    fases = [f["id"] for f in t["fases"]]
+    assert api.post(b, json={"texto": "bola de fogo", "tipo": tipo, "px": 64, "quantas": 2}).status_code == 200
+    esperar(api)
+    fichas = api.get(b).json()
+    assert len(fichas) == 2 and fichas[0]["desenhos"] == [t["principal"]]
+    i = fichas[0]["id"]
+    assert Image.open(tmp_path / p / "magias" / i / "parada.png").size == (64, 64)
+    assert api.post(f"{b}/{i}/fases", json={"fases": fases}).status_code == 200
+    esperar(api)
+    f = magias.ler(p, i)
+    assert set(f["fases"]) == set(fases) and len(f["desenhos"]) == len(t["desenhos"])
+    assert api.get(f"{b}/{i}/{fases[0]}.png").status_code == 200 and api.get(f"{b}/{i}/ficha.png").status_code == 404
+    salvo = api.post(f"{b}/{i}/salvar", json={"nome": "Fogo"}).json()["salvo"]
+    s = tmp_path / p / "salvos"
+    info = json.loads((s / f"{salvo}.json").read_text(encoding="utf-8"))
+    for x in info["folhas"].values():
+        assert Image.open(s / x["imagem"]).size == (64 * x["quadros"], 64)
+    assert (s / f"{salvo}.gif").exists()
+    # trocar um desenho derruba só as fases que saíam dele, e o principal não troca
+    assert api.post(f"{b}/{i}/desenhos", json={"desenhos": [t["principal"]]}).status_code == 400
+    api.post(f"{b}/{i}/desenhos", json={"desenhos": ["faisca"]})
+    esperar(api)
+    assert set(magias.ler(p, i)["fases"]) == set(fases[1:])
+
+
+def test_recusas_de_magia(api):
+    b = f"/api/p/{_projeto(api)}/magias"
+    pedido = {"texto": "bola de fogo", "tipo": "projetil", "px": 128, "quantas": 1}
+    for errado in ({"tipo": "x"}, {"px": 100}):
+        assert api.post(b, json=pedido | errado).status_code == 400
+    assert api.post(b + "/nada/fases", json={"fases": ["voar"]}).status_code == 404
+
+
+def test_cenario_no_lugar_do_fundo_preto_e_refeito(api, monkeypatch):
+    saidas = [Image.new("RGB", (1024, 1024), (90, 120, 200)), motor_falso.magia(1)]
+    monkeypatch.setattr(geracao.motor, "gerar", lambda *_: png(saidas.pop(0)))
+    b = f"/api/p/{_projeto(api)}/magias"
+    api.post(b, json={"texto": "bola de fogo", "tipo": "projetil", "px": 128, "quantas": 1})
+    esperar(api)
+    assert not saidas and len(api.get(b).json()) == 1
