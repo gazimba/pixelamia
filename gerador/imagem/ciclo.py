@@ -151,17 +151,21 @@ def _agitado(sprites, minimo=0.22):
     return max(0, int(mexe[0]) - 1), min(len(sprites) - 1, int(mexe[-1]) + 1)
 
 
-def sprites_do_filme(quadros, parado, quantos=8, repete=True, **limites):
+def sprites_do_filme(quadros, parado, quantos=8, repete=True, some=False, **limites):
     """Quadros do vídeo -> `quantos` sprites do tamanho de `parado`, o desenho que deu início ao vídeo.
 
     repete=True procura um trecho que se repete (andar, correr). False usa o vídeo inteiro (atacar, pular).
+    some=True aceita que o desenho desapareça no fim (explosão): os quadros vazios saem.
     """
     base = np.asarray(parado.convert("RGBA"))
     paleta, celula = cores_de(parado), quadros[0].width // parado.width
     borda = _cores_da_borda(parado)
     s = [para_pixels(q, celula, paleta, da_borda=borda) for q in quadros]
     s = [tapar_ciscos(q, base) for q in s]
-    if not all(q[..., 3].any() for q in s):
+    if some:
+        vazio = next((k for k, q in enumerate(s) if not q[..., 3].any()), len(s))
+        s = s[:max(vazio, quantos)]
+    elif not all(q[..., 3].any() for q in s):
         raise ValueError("O personagem sumiu no meio do vídeo. Gere de novo.")
     if repete:
         s = centrar(s, _meio(base))

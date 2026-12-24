@@ -100,3 +100,12 @@ def test_cambalhota_gira_o_quadro_mais_baixo_sem_sair_do_chao():
     assert len(s) == 8 and [im.getbbox()[3] for im in s] == [36] * 8
     assert [im.getbbox()[3] - im.getbbox()[1] for im in s] == [30, 24, 18, 12, 18, 12, 24, 30]
     assert all(set(im.getdata()) <= {(0, 0, 0, 0), (200, 40, 40, 255), (0, 0, 255, 255)} for im in s)
+
+
+def test_explosao_pode_sumir_no_fim():
+    cheios = [Image.new("RGB", (640, 640), "white") for _ in range(12)]
+    for i, q in enumerate(cheios):
+        q.paste((200, 40, 40), (320 - 12 * i - 40, 280, 320 + 12 * i + 40, 360))
+    vazio = [Image.new("RGB", (640, 640), "white")] * 6
+    s = sprites_do_filme(cheios + vazio, _parado(), 8, repete=False, some=True)
+    assert len(s) == 8 and all(im.getbbox() for im in s)

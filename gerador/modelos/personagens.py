@@ -44,10 +44,16 @@ def desenhadas(pedidas):
 def escolher_movimento(ficha, nome, texto=None):
     """Um movimento da lista, um já feito neste personagem ou um inventado, descrito em `texto`."""
     if nome in MOVIMENTOS:
+        corpo = ficha["corpo"]
+        if MOVIMENTOS[nome].get("so_em") != (corpo if CORPOS[corpo].get("movimentos_proprios") else None):
+            raise ErroDePedido("Esse movimento não serve para este tipo de desenho.")
         m = dict(MOVIMENTOS[nome])
         m["texto"] = m.get("por_corpo", {}).get(ficha["corpo"], m["texto"])
-        if m["id"] == "atacar" and e_gente(ficha) and _arma(ficha):
-            m |= {"texto": _arma(ficha)["ataque"], "fim_livre": _arma(ficha).get("fim_livre", False)}
+        arma = _arma(ficha) if e_gente(ficha) else None
+        if arma and m["id"] == "atacar":
+            m |= {"texto": arma["ataque"], "fim_livre": arma.get("fim_livre", False)}
+        elif arma and m["id"] == "conjurar":
+            m["texto"] = arma.get("conjura", m["texto"])
     elif texto:  # inventado: começa e termina parado
         m = CFG["movimento_inventado"] | {"id": projetos.apelido(nome, "movimento"), "nome": nome.strip()[:40]}
         if m["id"] in {*MOVIMENTOS, "parado", "bruto"}:
@@ -349,7 +355,7 @@ def pedido_de_filme(ficha, direcao, texto, fundo):
 
 def termina_como_comeca(direcao, movimento):
     """Prende o último quadro ao primeiro, para o personagem não acabar em outra pose nem virado."""
-    return DIRECOES[direcao].get("volta", False) or not (movimento["repete"] or movimento.get("fim_livre"))
+    return DIRECOES[direcao].get("volta", False) or not any(movimento.get(x) for x in ("repete", "fim_livre", "some"))
 
 
 # ---------- arquivos ----------
@@ -463,8 +469,9 @@ def por_movimento(proj, ident, direcao, mov, quadros):
     """Transforma o vídeo em sprites. `mov` traz id, nome, repete, quadros, ms e texto."""
     ficha, d = ler(proj, ident), pasta(proj, ident)
     parado = Image.open(d / f"{direcao}.png").convert("RGBA")
-    s = sprites_do_filme([Image.open(io.BytesIO(q)).convert("RGB") for q in quadros], parado, mov["quadros"], mov["repete"])
-    if not mov["repete"] and not termina_como_comeca(direcao, mov):
+    s = sprites_do_filme([Image.open(io.BytesIO(q)).convert("RGB") for q in quadros], parado, mov["quadros"], mov["repete"],
+                         some=mov.get("some", False))
+    if mov.get("fim_livre") and not termina_como_comeca(direcao, mov):
         s[-1] = parado  # o vídeo acabou em outra pose: fecha com o desenho parado
     if mov.get("giros") and DIRECOES[direcao].get("rosto") == "lado":
         s = cambalhota(s, mov["giros"])

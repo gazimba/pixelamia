@@ -66,6 +66,20 @@ def test_movimento_muda_com_a_vista_e_com_a_arma():
     assert not personagens.termina_como_comeca("esquerda", personagens.escolher_movimento(gente, "atacar"))
 
 
+def test_quem_tem_cajado_conjura_com_ele():
+    com, sem = ({"texto": t, "corpo": "detalhado"} for t in ("maga com um cajado", "maga"))
+    assert "long weapon" in personagens.escolher_movimento(com, "conjurar")["texto"]
+    assert "free hand" in personagens.escolher_movimento(sem, "conjurar")["texto"]
+
+
+def test_magia_tem_os_movimentos_dela():
+    fogo, gente = {"texto": "bola de fogo", "corpo": "efeito"}, {"texto": "maga", "corpo": "detalhado"}
+    assert not personagens.termina_como_comeca("baixo", personagens.escolher_movimento(fogo, "estourar"))
+    for ficha, nome in ((fogo, "andar"), (gente, "estourar")):
+        with pytest.raises(ErroDePedido):
+            personagens.escolher_movimento(ficha, nome)
+
+
 def test_golpe_sobe_devagar_e_bate_rapido():
     golpe = personagens.tempos(personagens.MOVIMENTOS["atacar"])
     assert len(golpe) == 8 and golpe[2] > 2 * golpe[3] and golpe[5] > 2 * golpe[4]

@@ -15,7 +15,7 @@ const nomeDe = d => cfg.direcoes.find(x => x.id === d).nome,
   feitas4 = i => i.direcoes.length === cfg.direcoes.length
 const desenhadas = () => cfg.direcoes.filter(d => !d.espelho)
 function movimentosDe(i) {
-  const m = [...cfg.movimentos]
+  const m = cfg.movimentos.filter(x => (x.so_em || 'todos') === (i.corpo === 'efeito' ? 'efeito' : 'todos'))
   for (const [id, x] of Object.entries(i.movimentos)) if (!m.some(y => y.id === id)) m.push({ id, ...x })
   return m
 }
