@@ -50,8 +50,9 @@ Os textos em inglês são sugestões nossas e ainda não foram comparados na pla
 
 - `personagens.corpos` guarda a proporção e o texto do rosto de cada corpo.
 - `personagens.pedidos.mais_detalhe` põe dobras e bolsos na roupa. Pedir detalhe demais já trocou a armadura de um personagem, então o pedido repete o que não pode mudar.
-- `retoque.personagem` é o segundo passo, que deixa os olhos nítidos.
-- Pôr sombra na testa e no queixo por conta, sem o modelo, **não funcionou** no nosso teste: criou manchas no nariz. Essa parte precisa vir do desenho.
+- `imagem/rosto.py` acha os olhos no desenho grande e desenha olhos e boca de propósito, no tamanho do sprite.
+- Os corpos Proporcional, Esguio e Detalhado não usam o retoque: ele trocava rosto, barba e cor do cabelo.
+- Pôr sombra na testa e no queixo por código **não funcionou** no nosso teste: criou manchas no nariz. Essa parte precisa vir do desenho.
 
 ## Fontes
 

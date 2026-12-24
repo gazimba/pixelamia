@@ -1,8 +1,10 @@
 # 6. O que mudar na Pixelamia
 
-Conclusões de 23/12/2026, com o que foi medido e o que ainda é hipótese.
+O que foi medido em 23/12/2026, o que já mudou e o que falta.
 
 ## O que medimos
+
+Estes números são de antes das mudanças da tabela seguinte. Vale medir de novo.
 
 Comparamos nove sprites da Pixelamia de 64 px (herói, ferreiro e cavaleiro, de frente, de lado e de costas) com um herói de referência do mesmo tamanho, muito detalhado. É uma amostra pequena: mostra a direção, não uma média.
 
@@ -21,49 +23,30 @@ O que isso diz:
 - **Não é sujeira.** A referência tem até mais pixels soltos que os nossos. Limpar pixels não nos aproxima dela.
 - **O contorno escolhido se perdia no retoque.** `reduzir()` pinta a borda com a cor do estilo, mas `_retocar()` devolve o desenho com a borda que o modelo quis. Isso já foi corrigido em `suavizar_borda()`; a tabela é de antes da correção.
 
-## Em ordem
+## O que aconteceu com cada ideia
 
-| | Mudança | Onde | Placa? | Situação |
-| --- | --- | --- | --- | --- |
-| 1 | Contorno no tom de cada cor, **depois** do retoque | `suavizar_borda()` em `imagem/cores.py` | Não | Feito |
-| 2 | Retocar só a cabeça, ampliada, e colar de volta | `servicos/geracao.py` e `imagem/grade.py` | Sim | Hipótese: hoje cada pixel de um sprite de 64 ocupa 13 na imagem grande; só a cabeça permitiria 16 ou mais |
-| 3 | Pedir o tom do meio e o lugar da sombra, em vez de "mais contraste" | `retoque` em `ajustes/config.json` | Sim | Hipótese |
-| 4 | Pedido próprio para as costas: mechas no cabelo, dobras na capa | `retoque.de_costas` | Sim | Hipótese |
-| 5 | Entre as tentativas, ficar com a menos lisa | `servicos/geracao.py`, com a medida acima | Não para medir | Hipótese |
-| 6 | Tempo por quadro no ataque | `personagens.movimentos` | Não | Regra conhecida, falta fazer |
+Situação em 24/12/2026.
 
-### 1. Contorno depois do retoque
+| Ideia | Resultado |
+| --- | --- |
+| Contorno no tom de cada cor, depois do retoque | Feito em `suavizar_borda()`, com os valores em `cores.borda` |
+| Retocar só a cabeça, ampliada | Testado e retirado: os olhos ficavam claros, mas a pessoa mudava |
+| Desenhar olhos e boca por código, no tamanho do sprite | Feito em `imagem/rosto.py` |
+| Pedir tons do meio no retoque | Testado: não ficou melhor que o pedido de hoje |
+| Reduzir direto do desenho grande, sem retoque | Feito nos humanos: o retoque estragava rosto e roupa |
+| Sprite maior, para caber mais detalhe | Feito: corpo Detalhado, de 104 px |
+| Dobras na capa de costas | Feito, com o caimento já no boneco (`imagem/capa.py`) |
+| Tempo por quadro no ataque | Feito, em `ritmo` |
+| Entre as tentativas, ficar com a menos lisa | Falta testar |
+| Contorno nos estilos sombrio e retrô, que pedem borda quase preta | Falta conferir |
 
 ![Antes e depois do contorno com a cor do material](contorno.png)
 
-- O traço escuro de fora vira um tom fundo da cor vizinha, menos escuro em cima e à esquerda.
-- Os valores ficam em `cores.borda`, no `ajustes/config.json`.
-- Vale para todos os estilos. Falta conferir o sombrio e o retrô, que pedem borda quase preta.
-
-Isso melhora a borda. **Não cria detalhe**: para isso são os itens 2 a 4.
-
-### 3 e 4. Textos para comparar
-
-Trocar "richer shading and contrast" e "dark outline" por:
-
-```
-Smooth shading with three or four close tones in every material, no large flat areas.
-Soft shadow under the hair fringe and under the chin, warm light on the cheek.
-Outline in a dark shade of each material's own color, never pure black.
-```
-
-Para as costas:
-
-```
-Hair in separate locks with shadows between them and a band of grouped highlights.
-Cloth with a few long soft folds from the shoulders down, three close tones.
-```
-
-Compare com a mesma semente e o mesmo sprite de entrada, uma mudança por vez.
+O contorno melhora a borda, mas **não cria detalhe**. O detalhe veio de um desenho grande melhor e de mais pixels no sprite.
 
 ## O que já não deu certo
 
 - "Luz dramática" no retoque: escurece tudo.
-- Sombra no rosto feita por conta: mancha o nariz.
-- Sombra em volta de cada mancha lisa feita por conta: vira linha dentro da capa, o defeito dos degraus paralelos.
+- Sombra no rosto feita por código: mancha o nariz.
+- Sombra em volta de cada mancha lisa feita por código: vira linha dentro da capa, o defeito dos degraus paralelos.
 - Tom do meio automático nos cantos: quase não se nota em 64 px.

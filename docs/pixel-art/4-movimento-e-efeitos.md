@@ -61,9 +61,10 @@ A tabela é uma proposta nossa.
 
 ## Na Pixelamia
 
-- `personagens.movimentos` tem **um tempo só por movimento** (`ms`). O ataque pede uma lista de tempos, um por quadro.
-- "Atacar" tem 8 quadros iguais de 80 ms. Uma lista com fim de golpe mais longo já deve dar mais peso, sem gerar nada de novo.
-- O programa não gera efeitos separados. Pelo que o código faz hoje, dá para começar por efeitos desenhados por conta, como o brilho de `imagem/animar.py`: anéis, faíscas e raios em pixels exatos, sem a placa.
+- `ritmo`, em `personagens.movimentos` (`ajustes/config.json`), multiplica o tempo de cada quadro. "Atacar" e "Conjurar" já usam.
+- "Rolar" gira o corpo por código, e só de lado (`cambalhota`, em `imagem/ciclo.py`).
+- Magias têm folha e tela próprias. Fases, cores e tempos ficam em `ajustes/magias.json`; o fundo preto é separado pela claridade, em `imagem/brilho.py`.
+- Faísca, começo e fim da magia saem por código. O modelo desenha o voo, o estouro e a fumaça.
 
 ## Fontes
 
