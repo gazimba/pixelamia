@@ -1,6 +1,7 @@
 """Limpeza de personagens: fecha buraquinhos do fundo e tira pixels claros soltos, que no sprite viram pontos brancos."""
 import numpy as np
 from PIL import Image, ImageFilter
+from scipy import ndimage
 
 from ..configuracao import CONFIG
 from .cores import para_lab
@@ -56,4 +57,20 @@ def tirar_soltos(sprite):
         if (claros[y, x] and longe.min() > c["parecido"]) or iguais.sum() >= c["area_lisa"]:
             j, i = volta[int(np.argmin(longe))]
             a[y - 1, x - 1] = np.asarray(sprite)[j - 1, i - 1]
+    return Image.fromarray(a)
+
+
+def tirar_pontos_escuros(sprite):
+    """Apaga riscos e rebites que viraram pontinhos escuros no meio de uma parte clara. Só serve de costas: de frente seriam olhos."""
+    c, a = CFG["pontos_escuros"], np.asarray(sprite).copy()
+    dentro, luz = a[..., 3] > 0, np.zeros(a.shape[:2])
+    luz[dentro] = para_lab(a[dentro][:, :3])[:, 0]
+    todos = np.ones((3, 3), bool)
+    pontos, n = ndimage.label(dentro & (luz < c["escuro"]), todos)
+    for ponto in (pontos == i for i in range(1, n + 1)):
+        volta = ndimage.binary_dilation(ponto, todos) & ~ponto
+        if ponto.sum() > c["maior"] or not dentro[volta].all() or luz[volta].min() < c["claro"]:
+            continue
+        cores, quantos = np.unique(a[volta], axis=0, return_counts=True)
+        a[ponto] = cores[quantos.argmax()]
     return Image.fromarray(a)

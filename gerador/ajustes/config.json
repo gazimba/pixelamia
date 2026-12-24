@@ -197,7 +197,8 @@
   },
   "limpeza": {
     "vaos": {"abaixo_de": 0.36, "menor": 30, "perto_do_fundo": 42, "traco_escuro": 110, "cercado": 0.68, "puro": 0.6},
-    "soltos": {"claro": 0.72, "sem_cor": 0.07, "parecido": 0.13, "diferente": 0.09, "area_lisa": 7}
+    "soltos": {"claro": 0.72, "sem_cor": 0.07, "parecido": 0.13, "diferente": 0.09, "area_lisa": 7},
+    "pontos_escuros": {"escuro": 0.35, "claro": 0.6, "maior": 3}
   },
   "vista": {
     "tentativas": 4,

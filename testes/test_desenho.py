@@ -212,6 +212,22 @@ def test_vao_do_braco_e_ponto_claro_somem():
     assert limpeza.tirar_soltos(solto).getpixel((4, 4)) == (90, 60, 150, 255)
 
 
+def test_pontinhos_escuros_somem_das_costas_claras():
+    costas = Image.new("RGBA", (12, 12), (190, 197, 190, 255))
+    for p in ((4, 4), (5, 4), *((8, y) for y in range(12))):  # um rebite de dois pixels e um vinco comprido
+        costas.putpixel(p, (46, 34, 47, 255))
+    limpas = limpeza.tirar_pontos_escuros(costas)
+    assert limpas.getpixel((4, 4)) == limpas.getpixel((5, 4)) == (190, 197, 190, 255)
+    assert limpas.getpixel((8, 6)) == (46, 34, 47, 255)
+
+
+def test_cor_forte_nao_passa_do_contorno():
+    a = np.full((20, 20, 3), 200, np.uint8)
+    a[10, 10] = 46, 34, 47
+    novo = cores.realcar(a, np.ones((20, 20), bool), cores.intensidade(), 1)
+    assert np.abs(novo[10, 10].astype(int) - (46, 34, 47)).max() <= 3
+
+
 def test_pele_clara_nao_vira_o_branco_da_armadura():
     armadura, pele_na_sombra = [246, 244, 232], [242, 212, 176]
     tons = cores.para_lab(np.array([armadura, pele_na_sombra]))

@@ -84,12 +84,12 @@ def realcar(rgb, m, i, passo):
     lab = np.zeros(rgb.shape)
     lab[m] = para_lab(rgb[m])
     # detalhe: o que é mais escuro que a vizinhança escurece bem; o claro sobe pouco, para a pele não estourar
-    raio = passo * 1.3
+    raio, piso = passo * 1.3, max(.02, lab[m][:, 0].min(initial=1))  # nada fica mais preto que o contorno
     peso = np.maximum(ndimage.gaussian_filter(m.astype(np.float32), raio), 1e-3)
     d = lab[..., 0] - ndimage.gaussian_filter((lab[..., 0] * m).astype(np.float32), raio) / peso
     luz = lab[..., 0] + i["detalhe"] * np.where(d < 0, d, d * .35)
     z = luz - np.median(luz[m])
-    lab[..., 0] = np.clip(luz - z + np.where(z < 0, z * i["contraste"], z) - i["escurece"], .02, .97)
+    lab[..., 0] = np.clip(luz - z + np.where(z < 0, z * i["contraste"], z) - i["escurece"], piso, .97)
     croma = np.hypot(lab[..., 1], lab[..., 2]) + 1e-6
     alvo = np.minimum(croma * i["croma"], np.maximum(croma, CFG["croma_teto"]))
     lab[..., 1:] *= (alvo / croma)[..., None]

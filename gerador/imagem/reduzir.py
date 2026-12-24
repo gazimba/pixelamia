@@ -241,6 +241,8 @@ def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escur
     if vista:
         prontos = [rosto.desenhar(limpeza.tirar_soltos(s), *parte, origem, passo, vista)
                    for s, parte, origem in zip(prontos, partes, origens)]
+    if vista == "costas":
+        prontos = [limpeza.tirar_pontos_escuros(s) for s in prontos]
     return prontos
 
 
