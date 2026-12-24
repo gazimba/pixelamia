@@ -4,7 +4,7 @@ Toda ajuda é bem-vinda: relato de erro, estilo novo, tradução ou código.
 
 ## O jeito mais fácil: um estilo novo
 
-Copie um arquivo de `estilos/`, mude os textos e as cores e abra um pull request com duas ou três imagens geradas nele. Não precisa mexer no código. Não use nome de jogo, estúdio ou artista no texto do estilo.
+Copie um arquivo de `estilos/`, mude os textos e as cores e abra um pull request com duas ou três imagens geradas nele. Não precisa mexer no código. Não use nome de jogo, estúdio ou artista no texto do estilo. O [guia de pixel art](docs/pixel-art/README.md) ajuda a escolher cores, luz e contorno.
 
 ## Mexer no código sem placa de vídeo
 
