@@ -1,4 +1,4 @@
-// O que as duas telas usam.
+// O que as três telas usam.
 const $ = s => document.querySelector(s)
 let tempoRecado,
   feitas = -1
@@ -124,7 +124,7 @@ async function olhar() {
           : s.motor === 'ligando'
             ? 'Abrindo o motor de imagem. Pode levar um minuto.'
             : t.filme
-              ? `Animando a direção ${n}. ${t.texto}`
+              ? `Animando ${n}. ${t.texto}`
               : `Desenhando ${n}: ${t.texto}`) + mais
       const p = $('#andamento progress')
       if (s.motor === 'ligando') p.removeAttribute('value')

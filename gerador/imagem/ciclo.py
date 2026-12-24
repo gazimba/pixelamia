@@ -11,10 +11,11 @@ def _perto(cores, paleta):
     return ((a[:, None] - b[None]) ** 2).sum(-1).argmin(1)
 
 
-def para_pixels(quadro, celula, paleta, parecido=62, da_borda=None):
+def para_pixels(quadro, celula, paleta, parecido=62, da_borda=None, tons=None):
     """Quadro ampliado -> sprite na grade original, com as cores do desenho e fundo transparente.
 
     da_borda: cores que o desenho original tem no contorno. A borda só usa essas, para não piscar ponto claro nela.
+    tons: os `tons_de` do desenho original, para desfazer a mudança de cor que um brilho forte causa no vídeo todo.
     """
     a = np.asarray(quadro.convert("RGB")).astype(np.float32)
     # a cor do fundo sai dos cantos de cima, porque o vídeo muda um pouco o tom
@@ -51,6 +52,8 @@ def para_pixels(quadro, celula, paleta, parecido=62, da_borda=None):
             linha_do_chao = alt <= 2 and larg >= 6
             if t < 3 or linha_do_chao or not (corpo & parte).any():
                 figura[parte] = False
+    if tons is not None and figura.any():
+        g[figura] = igualar_tons(g[figura], tons)
     s = np.zeros((n, m, 4), np.uint8)
     s[figura, :3] = paleta[_perto(g[figura], paleta)]
     s[figura, 3] = 255
@@ -58,6 +61,23 @@ def para_pixels(quadro, celula, paleta, parecido=62, da_borda=None):
         b = _borda(figura)
         s[b, :3] = da_borda[_perto(g[b], da_borda)]
     return s
+
+
+FAIXAS = np.linspace(0.05, 0.95, 19)
+
+
+def tons_de(cores):
+    """Como o claro e o escuro se espalham em cada canal de cor."""
+    return np.quantile(cores.astype(np.float32), FAIXAS, axis=0)
+
+
+def igualar_tons(cores, tons, limite=16):
+    """Devolve as cores ao tom do desenho original se o quadro inteiro mudou mais que `limite`; andar e atacar ficam abaixo."""
+    agora = tons_de(cores)
+    if np.abs((agora - tons).mean(0)).max() <= limite:
+        return cores
+    return np.stack([np.interp(cores[:, c], np.maximum.accumulate(agora[:, c]) + np.arange(len(FAIXAS)) * 1e-3, tons[:, c])
+                     for c in range(3)], axis=1)
 
 
 def _borda(figura):
@@ -159,7 +179,8 @@ def sprites_do_filme(quadros, parado, quantos=8, repete=True, **limites):
     base = np.asarray(parado.convert("RGBA"))
     paleta, celula = cores_de(parado), quadros[0].width // parado.width
     borda = _cores_da_borda(parado)
-    s = [para_pixels(q, celula, paleta, da_borda=borda) for q in quadros]
+    tons = tons_de(base[base[..., 3] > 0][:, :3])
+    s = [para_pixels(q, celula, paleta, da_borda=borda, tons=tons) for q in quadros]
     s = [tapar_ciscos(q, base) for q in s]
     if not all(q[..., 3].any() for q in s):
         raise ValueError("O personagem sumiu no meio do vídeo. Gere de novo.")
@@ -171,3 +192,24 @@ def sprites_do_filme(quadros, parado, quantos=8, repete=True, **limites):
         i, f = _agitado(s)
         s = [s[i + round(k * (f - i) / quantos)] for k in range(quantos)]
     return [Image.fromarray(q) for q in s]
+
+
+def cambalhota(sprites, giros=3):
+    """Um rolamento a partir de quadros em que ele só se abaixa e levanta: o quadro mais baixo gira de lado a lado no chão.
+
+    Gira de 90 em 90 graus, que não borra nenhum pixel, para o lado esquerdo, que é para onde ele olha.
+    """
+    alturas = [im.getbbox()[3] - im.getbbox()[1] for im in sprites]
+    baixo, n = int(np.argmin(alturas)), len(sprites)
+    depois = (n - giros - 1) // 2
+    descendo = np.linspace(0, baixo, n - giros - depois).round().astype(int)
+    subindo = np.linspace(baixo, n - 1, depois + 1).round().astype(int)[1:]
+    encolhido = sprites[baixo]
+    x0, _, x1, chao = encolhido.getbbox()
+    girados = []
+    for k in range(1, giros + 1):
+        g = encolhido.crop(encolhido.getbbox()).rotate(90 * k, expand=True)
+        tela = Image.new("RGBA", encolhido.size)
+        tela.paste(g, ((x0 + x1 - g.width) // 2, chao - g.height))
+        girados.append(tela)
+    return [sprites[i] for i in descendo] + girados + [sprites[i] for i in subindo]

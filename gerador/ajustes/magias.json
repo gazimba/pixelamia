@@ -1,0 +1,62 @@
+{
+  "tentativas_padrao": 3,
+  "px_padrao": 128,
+  "tamanhos": [
+    {"px": 64, "nome": "Pequena"}, {"px": 128, "nome": "Média"}, {"px": 160, "nome": "Grande"}
+  ],
+  "cores": 28,
+  "brilho_do_fundo": 28,
+  "brilho_minimo": 40,
+  "tentativas_do_fundo": 3,
+  "nomes_das_cores": {
+    "white": [250, 250, 245], "pale yellow": [255, 240, 150], "gold": [250, 200, 40], "orange": [245, 130, 25], "red": [215, 40, 30],
+    "crimson": [140, 20, 35], "dark wine": [70, 10, 30], "pink": [250, 130, 190], "magenta": [210, 40, 180], "purple": [130, 50, 200],
+    "indigo": [60, 40, 150], "dark navy": [15, 25, 70], "blue": [40, 90, 220], "sky blue": [90, 170, 245], "cyan": [70, 230, 240],
+    "ice blue": [190, 235, 250], "teal": [20, 140, 130], "green": [50, 190, 70], "pale green": [170, 245, 170], "dark green": [15, 75, 40],
+    "lime": [170, 235, 50], "brown": [120, 75, 40], "gray": [130, 130, 135], "dark gray": [55, 55, 62]
+  },
+  "acabamento": "One single frame of a professional game VFX sprite sheet, small and centered in a big empty space. Highly detailed 16-bit pixel art, hand-placed pixel clusters, big square pixels, crisp hard edges, asymmetric organic shapes, plain solid black background, no soft glow, no text, no borders, no characters, no hands, no weapons, no faces",
+  "pedidos": {
+    "principal": "A magic spell, {texto}: {momento}. {acabamento}",
+    "outro": "Side view of {momento}. Colors: {cores}. {acabamento}",
+    "filme": "The magic is {texto}. {movimento} Pixel art game effect animation, the effect stays in the center of the frame. Static camera. The background is completely empty, plain solid black background. Crisp pixels, flat colors, no blur, no character, no face, no text."
+  },
+  "tipos": [
+    {
+      "id": "projetil",
+      "nome": "Voa até o alvo",
+      "dica": "Bola de fogo, lança de gelo, flecha de luz.",
+      "principal": "voo",
+      "desenhos": [
+        {"id": "voo", "nome": "Voando", "ocupa": 0.86, "momento": "it flies to the left at high speed, seen from the side, the solid head at the left and behind it at the right a long tail of separate curling tongues and loose fragments"},
+        {"id": "faisca", "nome": "Faísca", "por_codigo": {"estrela": 5, "soltas": 9, "raio": 0.16}},
+        {"id": "carregada", "nome": "Carregada", "ocupa": 0.48, "momento": "the gathered energy of {texto} before the launch, one round compact glowing orb with bright cracks and short curling tongues around its edge"},
+        {"id": "estouro", "nome": "Estouro", "ocupa": 0.46, "momento": "the impact burst of {texto}, a jagged spiky star bursting outward from a white center, curling lobes and hot fragments flying outward"},
+        {"id": "fumaca", "nome": "Fumaça", "ocupa": 0.62, "no_tom": 0.6, "momento": "the smoke left behind after a magic explosion, no projectile, only a cluster of round smoke lobes with a lit side and a shadow side, breaking into holes, thin wisps, dark and cooled down, no light in the center"},
+        {"id": "resto", "nome": "Resto", "por_codigo": {"estrela": 0, "soltas": 12, "raio": 0.3}}
+      ],
+      "fases": [
+        {"id": "carregar", "nome": "Carregar", "de": "faisca", "ate": "carregada", "repete": false, "ms": 70, "quadros": [0, 3, 6, 9, 12, 15, 18, 24, 32, 38, 43, 48], "texto": "A tiny spark pulls in swirling particles and ribbons of energy from all sides and grows into a glowing core."},
+        {"id": "voar", "nome": "Voar", "de": "voo", "ate": "voo", "repete": true, "ms": 50, "quadros": [2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46], "texto": "It flies to the left at high speed. The trail streams to the right, waves, curls and breaks off into particles in a steady loop. The bright head keeps its size and place."},
+        {"id": "bater", "nome": "Bater", "de": "estouro", "ate": "fumaca", "repete": false, "ms": 65, "quadros": [0, 5, 10, 15, 20, 26, 32, 38, 43, 48], "acaba_em": 0.3, "texto": "The burst shoots outward very fast, tears apart into fragments, then cools down into rolling smoke. No new ball appears in the center."},
+        {"id": "sumir", "nome": "Sumir", "de": "fumaca", "ate": "resto", "repete": false, "ms": 90, "quadros": [2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 43, 48], "acaba_em": 0.04, "entra_antes": 4, "texto": "The smoke rolls slowly, breaks into holes and thin wisps, and fades until only a few small particles float."}
+      ]
+    },
+    {
+      "id": "parada",
+      "nome": "Acontece no lugar",
+      "dica": "Cura, raio que cai do céu, escudo, portal.",
+      "principal": "auge",
+      "desenhos": [
+        {"id": "auge", "nome": "No auge", "ocupa": 0.86, "momento": "at full power, standing in one place, seen straight on"},
+        {"id": "faisca", "nome": "Faísca", "por_codigo": {"estrela": 5, "soltas": 9, "raio": 0.16}},
+        {"id": "resto", "nome": "Resto", "por_codigo": {"estrela": 0, "soltas": 12, "raio": 0.3}}
+      ],
+      "fases": [
+        {"id": "surgir", "nome": "Surgir", "de": "faisca", "ate": "auge", "repete": false, "ms": 65, "quadros": [0, 3, 6, 9, 12, 15, 18, 24, 30, 36, 42, 48], "texto": "A small spark flares up and very quickly grows into the full effect."},
+        {"id": "agir", "nome": "Agir", "de": "auge", "ate": "auge", "repete": true, "ms": 70, "quadros": [2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46], "texto": "At full power it keeps glowing, flowing and flickering in place in a steady loop, small particles drift around it."},
+        {"id": "sumir", "nome": "Sumir", "de": "auge", "ate": "resto", "repete": false, "ms": 90, "quadros": [2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 43, 48], "acaba_em": 0.04, "texto": "It loses strength, breaks apart into thin wisps, and fades until only a few small particles float."}
+      ]
+    }
+  ]
+}

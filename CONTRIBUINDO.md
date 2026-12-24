@@ -17,11 +17,13 @@ python -m venv .venv
 .venv/bin/python -m gerador                                             # em outro
 ```
 
-Antes do pull request, rode `ruff check .` e `python -m pytest`. Se mudou a tela, rode também `node testes/tela.js` e depois `node testes/tela-personagens.js` (precisa do Playwright).
+Antes do pull request, rode `ruff check .` e `python -m pytest`. Se mudou a tela, rode também `node testes/tela.js` e depois `node testes/tela-personagens.js` e `node testes/tela-magias.js` (precisa do Playwright).
 
 ## Onde fica cada coisa
 
 O [mapa da arquitetura](docs/arquitetura.md) mostra as partes do programa e onde mexer para cada tipo de mudança.
+
+O que aprendemos com [outras ferramentas de pixel art](docs/pesquisa/outras-ferramentas.md) está em `docs/pesquisa/`, com as próximas ideias.
 
 ## Como escrevemos o código
 

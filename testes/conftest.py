@@ -11,13 +11,23 @@ from gerador.modelos import personagens, projetos
 from gerador.servicos import geracao
 
 
+def _gerar(pedido, semente, refs=()):
+    return png((motor_falso.magia if motor_falso.e_magia(pedido) else motor_falso.desenho)(semente))
+
+
+def _filmar(cfg, pedido, *_, **__):
+    if motor_falso.e_magia(pedido):
+        return [png(motor_falso.magia(0, 640, n)) for n in range(49)]
+    return [png(motor_falso.andando(n)) for n in range(49)]
+
+
 @pytest.fixture
 def api(tmp_path, monkeypatch):
     monkeypatch.setattr(projetos, "PROJETOS", tmp_path)
     monkeypatch.setattr(geracao.motor, "vivo", lambda: True)
     monkeypatch.setattr(geracao.motor, "enviar", lambda im, nome="": "ref.png")
-    monkeypatch.setattr(geracao.motor, "gerar", lambda pedido, semente, refs=(): png(motor_falso.desenho(semente)))
-    monkeypatch.setattr(geracao.motor, "filmar", lambda *a, **k: [png(motor_falso.andando(n)) for n in range(49)])
+    monkeypatch.setattr(geracao.motor, "gerar", _gerar)
+    monkeypatch.setattr(geracao.motor, "filmar", _filmar)
     monkeypatch.setattr(geracao, "pasta_do_motor", lambda: tmp_path / "motor")
     for m in personagens.modelos_do_filme():
         (tmp_path / "motor" / "models" / m).parent.mkdir(parents=True, exist_ok=True)

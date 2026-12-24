@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 
 from ..configuracao import CONFIG
-from .cores import para_lab
+from . import cores as tintas
 from .reduzir import espalhar
 
 CFG = CONFIG["retoque"]
@@ -28,7 +28,7 @@ def ampliar(sprite):
 
 
 def ler(grande, sprite):
-    """O sprite retocado, ou o original se o modelo saiu da grade, mudou a silhueta ou a claridade."""
+    """O sprite retocado, com a claridade de antes, ou o original se o modelo saiu da grade ou mudou a silhueta ou as cores."""
     grande = np.asarray(grande.convert("RGB").resize((CFG["lado"], CFG["lado"])))
     k, (x, y) = _medidas(sprite.size)
     w, h = sprite.size
@@ -46,9 +46,10 @@ def ler(grande, sprite):
     if igual < CFG["silhueta_minima"] or miolo[cheio].std(1).mean() > CFG["borrado_maximo"]:
         return sprite
     comuns = cheio & antes
-    claridade = [para_lab(c[comuns])[:, 0].mean() for c in (cor, np.asarray(sprite.convert("RGB")))]
-    if abs(claridade[0] - claridade[1]) > CFG["claridade_maxima"]:  # escureceu ou lavou tudo: perdeu as cores do personagem
+    original = np.asarray(sprite.convert("RGB"))
+    if tintas.quanto_mudou(cor[comuns], original[comuns]) > CFG["cor_mudada_maxima"]:  # trocou a roupa ou tirou a barba
         return sprite
+    cor[cheio] = tintas.igualar_claridade(cor[cheio], cor[comuns], original[comuns])
     novo = np.zeros((h, w, 4), np.uint8)
     novo[cheio, :3] = cor[cheio]
     novo[cheio, 3] = 255

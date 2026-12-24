@@ -10,11 +10,11 @@ from fastapi.responses import JSONResponse
 
 from .configuracao import CONFIG
 from .erros import ErroDePedido
-from .rotas import geral, objetos, personagens, projetos
+from .rotas import geral, magias, objetos, personagens, projetos
 from .servicos.geracao import fila, motor
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-for parte in (geral, projetos, objetos, personagens):
+for parte in (geral, projetos, objetos, personagens, magias):
     app.include_router(parte.rotas)
 
 
@@ -31,8 +31,9 @@ async def so_daqui(req: Request, seguir):
     if req.headers.get("host") not in casa or (origem and origem.split("//")[-1] not in casa):
         return JSONResponse({"detail": "Acesso recusado."}, 403)
     r = await seguir(req)
-    # as imagens dos personagens trazem a versão no endereço, então podem ficar guardadas
-    guardar = "/personagens/" in req.url.path and req.url.path.endswith(".png") and "v" in req.query_params and r.status_code == 200
+    # as imagens de personagens e magias trazem a versão no endereço, então podem ficar guardadas
+    com_versao = any(x in req.url.path for x in ("/personagens/", "/magias/")) and "v" in req.query_params
+    guardar = com_versao and req.url.path.endswith(".png") and r.status_code == 200
     r.headers["Cache-Control"] = "private, max-age=86400" if guardar else "no-store"
     return r
 

@@ -28,7 +28,7 @@
     "branco": 238,
     "silhueta_minima": 0.88,
     "borrado_maximo": 14,
-    "claridade_maxima": 0.1,
+    "cor_mudada_maxima": 0.2,
     "tentativas": 2,
     "personagem": "Improve this pixel art game sprite. Keep the same pixel grid, big square pixels, same pose, same size and same colors. Clear readable face with two eyes, sharper details, visible clothing folds, seams and small highlights, richer shading and contrast. Crisp 16-bit pixel art, dark outline, plain solid flat white background, no floor, no shadow",
     "de_costas": "Improve this pixel art game sprite seen from behind. Keep the same pixel grid, big square pixels, same pose, same size and same colors. Back of the head only, no face, no eyes. Sharper details, richer shading and contrast. Crisp 16-bit pixel art, dark outline, plain solid flat white background, no floor, no shadow",
@@ -55,6 +55,7 @@
     ]
   },
   "cores": {
+    "peso_do_tom": 1.8,
     "intensidade_padrao": "vivo",
     "intensidades": [
       {"id": "opaco", "nome": "Opaco", "croma": 0.75, "contraste": 1.0, "detalhe": 0.2, "escurece": 0.0},
@@ -70,21 +71,142 @@
     "tinta_nos_escuros": 0.8,
     "luz_clara": 0.6,
     "luz_viva": 0.13,
+    "cor_trocada": 0.08,
+    "croma_ao_clarear": 1.35,
     "borda": {"escura": 0.4, "luz": 0.42, "sombra": 0.18, "cor": 1.3},
     "traco_escuro": 110,
     "vao_cercado": 0.78,
     "sombra_altura": 0.18,
+    "sombra_presa": {"menor": 150, "folga": 5, "dos_dois_lados": 0.7},
     "sombra_clara": 0.55,
     "sombra_desbotada": 0.1,
     "encaixes": 5
   },
+  "rosto": {
+    "cabeca": 0.36,
+    "pontos": 4,
+    "janela": [9, 11],
+    "distancia": [13, 33],
+    "tons_de_pele": [
+      {"pele": [0.62, 1.01], "escuro": 0.42, "branco": 0, "tom_do_branco": 1},
+      {"pele": [0.33, 0.68], "escuro": 0.27, "branco": 0.025, "tom_do_branco": 0.84}
+    ],
+    "escuro_minimo": 0.2,
+    "escuro_maximo": 0.85,
+    "pele_embaixo": 0.6,
+    "pele_entre": 0.5,
+    "nota_minima": 1.2,
+    "pesos": {"escuro": 1.6, "branco": 0.8, "embaixo": 0.4, "diferenca": 2.5},
+    "perfil": {
+      "janela": [9, 9],
+      "pele_dos_lados": 0.6,
+      "ate_a_frente": 4.5,
+      "pesos": {"escuro": 1, "branco": 2.5, "embaixo": 1, "atras": 0.4, "na_frente": 0.5, "longe": 0.1}
+    },
+    "perto_da_pele": 45,
+    "pele_palida": {"claridade": 0.9, "croma": [0.008, 0.055], "amarelo": 0.006, "area": 0.002, "meio": {"frente": [0.15, 0.85], "lado": [0, 0.6]}, "abaixo_de": 0.2, "rosada": 0.12, "vira": [0.905, 0.024, 0.036], "relevo": 0.5},
+    "altura_de_medida": 62,
+    "moldes": [
+      {"ate": 52, "linhas": ["TT", "BI"], "perfil": ["T", "I"], "boca": 1},
+      {"ate": 80, "linhas": ["TT", "BT", "SI"], "perfil": ["TT", "IB"], "boca": 2},
+      {"ate": 999, "linhas": ["TTTP", "BTIP", "BTIP", "PPPP"], "perfil": ["TTT", "TIB", "IIB"], "boca": 3}
+    ],
+    "branco": [250, 248, 244],
+    "branco_na_sombra": [205, 208, 222],
+    "sobra_do_branco": 0.12,
+    "iris_para_dentro": 0.65,
+    "iris": {"altura": [0.35, 1.1], "claridade": [0.4, 0.72], "tom": 0.8, "croma": 0.05, "longe_da_pele": 0.035, "sombra": [-1.6, 0.6], "roxo_ate": -0.2, "roxo_vivo": 0.09, "pontos": 12, "sem_cor": [110, 66, 44]},
+    "pele_ate": 3,
+    "boca": {"de": 3, "ate": 9, "risco": 45, "largura": 0.45, "tom": [0.78, 0.6, 0.6]}
+  },
   "capa": {
     "tentativas": 4,
-    "inteira": 0.72,
-    "faixa": [0.5, 0.74],
+    "minimo": 0.75,
+    "miolo": 0.13,
+    "largura_maxima": 0.32,
+    "faixa": [0.5, 0.82],
     "tinta": 0.05,
-    "claridade": 0.17,
-    "contorno": [[-0.5, 0.355], [0.5, 0.355], [1, 0.42], [1.12, 0.83], [-1.12, 0.83], [-1, 0.42]]
+    "barra": [0.6, 0.86],
+    "cor_da_frente": {"faixa": [0.62, 0.8], "beirada": [0.02, 0.09], "escuro": 0.46, "mais_claros": 0.7},
+    "abas": {"folga": 16, "escuro": 0.42, "escuro_ate": 0.88, "pano_ate": 0.91, "miolo_do_corpo": 14, "de_fora": 0.55, "cisco": 900},
+    "claridade": 0.3,
+    "cinza_ate": 0.04,
+    "pano": {
+      "abaixo_de": 0.42,
+      "desce_ate": 0.68,
+      "matiz_da_sombra": -1.2,
+      "luz": {"matiz": 0.25, "na_sombra": 0, "croma": 0.075, "claridade": [0.36, 1], "fino": 3, "area": 80},
+      "forro": {"matiz": 0.15, "na_sombra": 0.7, "croma": 0.03, "claridade": [0.2, 0.36], "fino": 4, "area": 500}
+    },
+    "beira_do_pano": 8,
+    "cores_pelo_nome": {
+      "matiz": 0.35,
+      "croma": 0.08,
+      "minimo_de_pontos": 200,
+      "lista": [
+        {"palavras": ["azul", "blue"], "cor": [50, 100, 200]},
+        {"palavras": ["vermelho", "vermelha", "red", "crimson"], "cor": [190, 40, 45]},
+        {"palavras": ["verde", "green"], "cor": [50, 130, 60]},
+        {"palavras": ["roxo", "roxa", "purple", "violet"], "cor": [110, 60, 160]},
+        {"palavras": ["amarelo", "amarela", "dourado", "dourada", "yellow", "gold", "golden"], "cor": [220, 180, 50]},
+        {"palavras": ["laranja", "orange"], "cor": [225, 120, 40]},
+        {"palavras": ["marrom", "brown"], "cor": [120, 75, 45]},
+        {"palavras": ["rosa", "pink"], "cor": [225, 120, 170]}
+      ]
+    },
+    "cinza": [150, 150, 158],
+    "de_lado": {
+      "pano": [[-0.02, 0.35], [0.07, 0.345], [0.13, 0.42], [0.17, 0.62], [0.23, 0.86], [0.13, 0.875], [0.03, 0.855], [0.05, 0.62], [0.02, 0.46]],
+      "pregas": [[[0.05, 0.4], [0.09, 0.62], [0.09, 0.84]], [[0.09, 0.42], [0.13, 0.62], [0.17, 0.84]]],
+      "tom_da_prega": 0.7,
+      "traco": 0.012
+    },
+    "altura": [0.345, 0.83],
+    "comprimento": [0.8, 0.9],
+    "pontas_soltas": 60,
+    "abertura": 1.06,
+    "gola": 0.09,
+    "contorno": 4,
+    "lateral": [[0, 0.4], [0.04, 0.56], [0.1, 0.68], [0.25, 0.73], [0.5, 0.77], [0.75, 0.87], [0.92, 0.97], [1.2, 1]],
+    "onda": {"altura": 0.022, "voltas": 3.4, "comeco": 0.6, "pontas": 1.6},
+    "traco_do_caimento": 0.016,
+    "caimento": {"com_capuz": [[0.15, 0.62, -0.32], [0.27, 0.5, -0.26]], "sem_capuz": [[0.07, 0.72, -0.24]]},
+    "pregas": [
+      [-0.86, -0.86, 0.1, 0.1, -0.3], [-0.6, -0.68, 0.14, 0.06, 0.09], [-0.5, -0.47, 0.2, 0.09, -0.3], [-0.3, -0.27, 0.42, 0.06, 0.09],
+      [-0.12, -0.1, 0.36, 0.08, -0.3], [0.08, 0.07, 0.5, 0.06, 0.09], [0.26, 0.24, 0.32, 0.07, -0.26], [0.44, 0.44, 0.24, 0.06, 0.09],
+      [0.54, 0.62, 0.14, 0.09, -0.34], [0.9, 0.9, 0.08, 0.11, -0.34]
+    ]
+  },
+  "armas": {
+    "fundo": 235,
+    "meio": 0.04,
+    "do_corpo": 0.17,
+    "alcance": 0.24,
+    "em_pe": 31,
+    "de_lado": {"arma": 0.06, "escudo": 0.03},
+    "pernas": {"abaixo_de": 0.73, "ate": 0.27},
+    "mao": {"entre": [0.38, 0.68], "ate": 0.27, "alisa": 0.02, "raio": 0.045, "meio_cabo": 0.022, "ombro": 0.28, "pulseira": 0.1, "gira": 14, "desvia": 0.03, "amostra": 6000, "retalho": 0.1, "ponta": {"cabo_curto": 0.3, "ate": 0.09, "continua": 0.15}, "longe": 0.29, "beira": 12},
+    "sobra": {"folga": 40, "ate": 0.016, "ate_de_lado": 0.03},
+    "vao": {"folga": 4, "cheio": 0.085},
+    "cabo_extra": {"folga": 6, "fino": 8, "ate": 0.62, "tamanho": 0.0017},
+    "nota_da_repetida": 0.9,
+    "folga": 24,
+    "folga_das_certas": 7,
+    "repetida": 0.45,
+    "solto": 400,
+    "fino": 4,
+    "minimo": 0.65
+  },
+  "limpeza": {
+    "vaos": {"abaixo_de": 0.36, "menor": 30, "perto_do_fundo": 42, "traco_escuro": 110, "cercado": 0.68, "puro": 0.6},
+    "soltos": {"claro": 0.72, "sem_cor": 0.07, "parecido": 0.13, "diferente": 0.09, "area_lisa": 7},
+    "pontos_escuros": {"escuro": 0.35, "claro": 0.6, "maior": 3}
+  },
+  "vista": {
+    "tentativas": 4,
+    "minimo": 0.12,
+    "vestido": 0.75,
+    "tronco": {"entre": [0.4, 0.52], "lado": 0.09, "claro": 150, "amarelo": [25, 130]}
   },
   "personagens": {
     "tentativas_padrao": 3,
@@ -95,8 +217,9 @@
       "warm light from the upper left": "soft even light from above",
       "soft light from the upper left": "soft even light from above"
     },
+    "px_padrao": 64,
     "tamanhos": [
-      {"px": 32, "nome": "Pequeno"}, {"px": 48, "nome": "Médio"}, {"px": 64, "nome": "Grande"}, {"px": 96, "nome": "Enorme"}
+      {"px": 32, "nome": "Pequeno"}, {"px": 48, "nome": "Médio"}, {"px": 64, "nome": "Grande"}, {"px": 96, "nome": "Enorme"}, {"px": 104, "nome": "Detalhado"}
     ],
     "corpos": [
       {
@@ -104,17 +227,33 @@
         "nome": "Proporcional",
         "boneco": "AVENTURA",
         "mais_detalhe": true,
+        "retoque": false,
+        "rosto": true,
         "tipo": "character",
         "modelo": "mannequin",
         "texto": "stylized RPG hero proportions about three heads tall, sturdy body, slightly large head, big readable face with large expressive eyes, big hands and boots, standing on two legs",
         "vistas": {
-          "cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden"
+          "cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden, the back covered by the same clothes and armor as in image 1"
+        }
+      },
+      {
+        "id": "detalhado",
+        "nome": "Detalhado",
+        "px": 104,
+        "boneco": "AVENTURA",
+        "retoque": false,
+        "rosto": true,
+        "tipo": "character",
+        "modelo": "mannequin",
+        "texto": "stylized RPG hero proportions about three heads tall, readable face with expressive eyes, both irises of the same color, clothing built in layers with collar, belt, pouches, buckles, seams, patches and folds where they fit the outfit, sturdy boots, standing on two legs",
+        "vistas": {
+          "cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden, the back covered by the same clothes and armor as in image 1"
         }
       },
       {"id": "cabecudo", "nome": "Cabeçudo", "boneco": "BIPEDE", "tipo": "character", "modelo": "mannequin", "texto": "cute chibi proportions with a big head, standing on two legs",
-        "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden"}},
-      {"id": "adulto", "nome": "Esguio", "boneco": "ADULTO", "mais_detalhe": true, "tipo": "character", "modelo": "mannequin", "texto": "adult proportions, standing on two legs",
-        "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden"}},
+        "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden, the back covered by the same clothes and armor as in image 1"}},
+      {"id": "adulto", "nome": "Esguio", "boneco": "ADULTO", "mais_detalhe": true, "retoque": false, "rosto": true, "tipo": "character", "modelo": "mannequin", "texto": "adult proportions, standing on two legs",
+        "vistas": {"cima": "back view, the whole body turned away from the viewer, we see the back of the head, the shoulder blades and the heels, no face, no chest, no buttons, no belt buckle, toes hidden, the back covered by the same clothes and armor as in image 1"}},
       {"id": "quatro-patas", "nome": "Quatro patas", "boneco": "QUADRUPEDE", "escala": 0.82, "giro": {
           "baixo": -30,
           "cima": -20,
@@ -133,19 +272,33 @@
       {"id": "livre", "nome": "Outro formato", "boneco": null, "tipo": "creature", "modelo": "", "texto": "a non-human game creature with exactly the body shape described and nothing more, no human body, no human arms, no human legs"}
     ],
     "nas_costas": [
-      {"palavras": ["capa", "manto", "cape", "cloak"], "capa": true, "texto": "the cape has the same shape as the gray cape in image 2, it is one single piece of cloth in front of the body, it covers the whole back, both arms and both sides from the shoulders down to the calves, its two side edges are the outline of the figure, nothing hangs behind it, only the head shows above it and the boots below it"},
-      {"palavras": ["mochila", "backpack"], "texto": "the backpack is drawn in front of the body and covers the middle of the back"}
+      {"palavras": ["capa", "cape", "cloak"], "capa": true, "de_frente": "the long cape hangs straight down behind the legs to the calves, calm, without wind, its hem whole and even", "de_lado": "the cape hangs down behind his back only, on the right side of the picture, like in image 2, none of it shows in front of the legs", "capuz": {"palavras": ["capuz", "hood"], "com": "its hood rests folded behind the neck", "sem": "the upper edge of the cape is one plain flat seam from shoulder to shoulder, the cloth right below it is smooth and flat, nothing is folded behind the neck"}, "texto": "the cape has the same shape and the same color as the cape in image 2, it is one single piece of cloth in front of the body, heavy cloth hanging naturally, irregular soft folds running from the shoulders to the hem with dark shadows between them, one whole wavy hem, it hangs from both shoulders over the whole back down to the calves and gets wider toward the hem, the forearms are equally visible outside its two side edges, no lining and no second cloth shows behind it, only the head shows above it and the boots below it"},
+      {"palavras": ["mochila", "backpack"], "de_frente": "wears a backpack, its two straps go over the shoulders", "de_lado": "the backpack hangs behind him, on the right side of the picture, against his back, only its strap shows on the chest", "texto": "the backpack is drawn in front of the body and covers the middle of the back"}
     ],
+    "na_mao": [
+      {"palavras": ["cajado", "bastao", "lanca", "alabarda", "tridente", "staff", "spear", "halberd", "trident"], "conjura": "lifts the long weapon, points its top forward as if casting a spell, holds it for a moment, then returns to the starting pose, the weapon keeps its length, no light beam, no fire, no magic effect in the picture", "ataque": "thrusts the long weapon forward once with both feet planted, then pulls it back to the starting pose, the weapon keeps its length and stays in the same hand", "texto": "the hand on the left side of the picture grips the long weapon firmly with the fingers wrapped around it, it stands perfectly upright away from the clothes and the boots, fully visible in one straight piece from its top to its bottom tip on the ground", "de_costas": "the long weapon stands upright exactly where image 2 shows it, fully visible from its top to its bottom tip on the ground, gripped by the closed fist of that arm, which bends at the elbow and reaches outward like the gray model, the weapon passes behind the arm", "de_lado": "the near hand grips the long weapon upright in front of the body, fully visible from its top to its bottom tip on the ground"},
+      {"palavras": ["espada", "adaga", "cimitarra", "katana", "sword", "dagger", "saber"], "mao_ate": 0.28, "junto_do_corpo": true, "fim_livre": true, "menos": ["duas", "dois", "two", "dual", "pair"], "ataque": "lifts the sword above the shoulder and slashes it down hard once in front of the body until the blade points forward at hip height, then returns to the starting pose, the sword keeps its length and stays in the same hand", "texto": "holds exactly one weapon in the fist on the left side of the picture, the fist closed around its short handle, the weapon points down and outward away from the body in one straight line, nothing sticks out above the fist, no scabbard, no second weapon on the belt or on the back", "de_costas": "the weapon is fully visible exactly where image 2 shows it, held in the closed fist on that side, plain fist without visible fingers, only one weapon", "de_lado": "the weapon keeps the same length as in image 1, the front fist grips the short handle of the only weapon exactly where image 2 shows it and pointing the same way, only one blade in the whole picture, no scabbard, no second weapon"},
+      {"palavras": ["machado", "martelo", "maca", "marreta", "axe", "hammer", "mace"], "cabo_liso": true, "menos": ["duas", "dois", "two", "dual", "pair"], "ataque": "lifts the weapon above the shoulder and chops it down hard once in front of the body, then returns to the starting pose, the weapon keeps its size and stays in the same hand", "texto": "holds exactly one weapon upright in the hand on the left side of the picture, beside the body, away from the clothes, the fist grips the lower half of the handle, the big heavy head is at the upper end of the handle, above the fist, beside the shoulder, complete and clearly visible, no second weapon on the belt or on the back", "de_costas": "the weapon stands upright exactly where image 2 shows it, its big head at the upper end, held in the closed fist of that arm, which bends at the elbow and reaches outward like the gray model, the weapon passes behind the arm, only one weapon", "de_lado": "the near fist holds the only weapon upright in front of the body, its big heavy head at the upper end of the handle, in front of the shoulder, complete and clearly visible"},
+      {"palavras": ["escudo", "shield"], "no_braco": true, "texto": "one shield worn on the forearm on the right side of the picture, beside the body", "de_costas": "the shield is on the arm exactly where image 2 shows it, partly hidden behind that arm, the opposite side has no shield", "de_lado": "only one shield, worn on the near arm, it covers the side of the chest"}
+    ],
+    "olhos": {
+      "palavras": ["olho", "olhos", "eye", "eyes", "capacete", "elmo", "mascara", "helmet", "mask", "robo", "robot"],
+      "texto": "natural warm brown eyes"
+    },
+    "costas_vazias": {
+      "menos": ["costas", "asa", "asas", "aljava", "back", "wing", "wings", "quiver", "violao", "alaude"],
+      "texto": {"baixo": "both shoulders are free, only the clothes on them", "esquerda": "the back is flat, only the clothes on it", "cima": "the back shows only the plain back of the same clothes"}
+    },
     "direcoes": [
-      {"id": "baixo", "nome": "Frente", "desenho": "front view, facing the viewer", "filme": "seen from the front, facing the viewer"},
-      {"id": "esquerda", "nome": "Esquerda", "desenho": "side view, facing left", "filme": "seen from the side, facing left"},
+      {"id": "baixo", "nome": "Frente", "rosto": "frente", "desenho": "front view, facing the viewer", "filme": "seen from the front, facing the viewer"},
+      {"id": "esquerda", "nome": "Esquerda", "rosto": "lado", "desenho": "strict side profile, the whole body turned ninety degrees to the left, chest, hips and boots pointing left, only one eye and one shoulder visible", "filme": "seen from the side, facing left"},
       {"id": "direita", "nome": "Direita", "espelho": "esquerda"},
-      {"id": "cima", "nome": "Costas", "desenho": "back view, seen from behind, face not visible", "filme": "seen from behind in every frame, only the back of the head is visible, never turning around, never showing the face", "descricao": "a {tipo} walking away from the viewer", "volta": true}
+      {"id": "cima", "nome": "Costas", "rosto": "costas", "desenho": "back view, seen from behind, face not visible", "filme": "seen from behind in every frame, only the back of the head is visible, never turning around, never showing the face", "descricao": "a {tipo} walking away from the viewer", "volta": true}
     ],
     "pedidos": {
       "primeiro": "Turn this gray {modelo} into {texto}, {corpo}. Keep the same pose, position, size and facing direction as the {modelo}. {vista}. {estilo}",
       "primeiro_livre": "{texto}. {corpo}. {vista}, slightly from above, {estilo}",
-      "direcao": "Redraw the {tipo} from image 1 in the exact pose, size, position and facing direction of the gray {modelo} in image 2. Same {tipo}, same colors, same markings, same clothes, same eyes and expression, same proportions as image 1. {texto}. {vista}. {copia}",
+      "direcao": "Redraw the {tipo} from image 1 in the exact pose, size, position and facing direction of the gray {modelo} in image 2. Same {tipo}, same colors, same markings, same clothes, same eyes and expression, same proportions as image 1. Every weapon or tool of image 1 appears exactly once, never duplicated. {texto}. {vista}. {copia}",
       "mais_detalhe": "This pixel art game sprite is {texto}. Add detail to it. Keep the same pixel grid, big square pixels, same pose, same size, same outline and same colors. Keep every garment, armor plate and accessory, with the same color and material. Do not change the head, the hair or the face. Add deep cloth folds, pockets, seams, straps, laces and buckles where they fit, shiny highlights and strong dark shadows between the parts. Clear readable face with two eyes. Crisp 16-bit pixel art, dark outline, plain solid flat white background, no floor, no shadow",
       "direcao_livre": "Redraw the same {tipo} from image 1 turned around: {vista}. Same body shape, same colors, same markings, same size. {corpo}. {copia}",
       "filme": "Pixel art game sprite animation of {texto}, {vista}. The {tipo} {movimento}. Steady rhythm, the body stays in the center of the frame and keeps facing the same way. Static camera. The background is completely empty, plain solid {fundo}, no floor, no ground line, no shadow. Crisp pixels, flat colors."
@@ -154,12 +307,17 @@
     "acabamento": "single {tipo}, full body, centered, the background is flat pure white with no glow, no light rays, no floor and no shadow",
     "movimentos": [
       {"id": "andar", "nome": "Andar", "repete": true, "quadros": 8, "ms": 100, "texto": "walks in place at a steady pace, lifting each leg in turn",
-        "por_corpo": {"quatro-patas": "walks in place on all four legs like a dog, lifting one paw after another", "livre": "moves forward in place in its own natural way, bouncing softly"}},
+        "por_corpo": {"quatro-patas": "walks in place on all four legs like a dog, lifting one paw after another", "livre": "moves forward in place in its own natural way, bouncing softly"},
+        "por_vista": {
+          "baixo": "marches in place toward the viewer, the hips and both boots always point at the viewer, one knee rises straight up in front of the body while the other leg stays straight, then the legs swap, the feet stay under the hips and never step to the side or cross",
+          "cima": "marches in place away from the viewer, the hips always point away, one heel rises straight up behind the body while the other leg stays straight, then the legs swap, the feet stay under the hips and never step to the side or cross"}},
       {"id": "correr", "nome": "Correr", "repete": true, "quadros": 8, "ms": 70, "texto": "runs in place fast with long energetic strides",
         "por_corpo": {"quatro-patas": "gallops in place on all four legs like a dog", "livre": "moves forward in place very fast, bouncing"}},
       {"id": "respirar", "nome": "Respirar", "repete": true, "quadros": 6, "ms": 160, "texto": "stands still and breathes gently, the chest and head moving slightly up and down, feet not moving"},
-      {"id": "atacar", "nome": "Atacar", "repete": false, "quadros": 8, "ms": 80, "texto": "does one quick attack forward and returns to the starting pose"},
-      {"id": "pular", "nome": "Pular", "repete": false, "quadros": 8, "ms": 90, "texto": "crouches, jumps straight up once and lands back in the starting pose"}
+      {"id": "atacar", "nome": "Atacar", "repete": false, "quadros": 8, "ms": 80, "ritmo": [1.2, 1.1, 2, 0.6, 0.6, 2, 1.2, 1], "texto": "does one quick attack forward and returns to the starting pose"},
+      {"id": "pular", "nome": "Pular", "repete": false, "quadros": 8, "ms": 90, "texto": "crouches, jumps straight up once and lands back in the starting pose"},
+      {"id": "conjurar", "nome": "Conjurar", "repete": false, "quadros": 8, "ms": 90, "ritmo": [1.2, 1.2, 1.6, 0.7, 2, 1.6, 1, 1], "texto": "raises the free hand forward with the palm open as if casting a spell, holds it for a moment, then returns to the starting pose, no light, no fire, no magic effect in the picture"},
+      {"id": "rolar", "nome": "Rolar", "repete": false, "giros": 3, "quadros": 8, "ms": 80, "texto": "crouches down into a tight ball close to the ground, head tucked in, knees against the chest and both arms close to the body, then stands up again in the starting pose"}
     ],
     "movimento_inventado": {"repete": false, "quadros": 8, "ms": 90},
     "fundos_do_filme": [
