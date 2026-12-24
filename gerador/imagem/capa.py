@@ -1,6 +1,7 @@
 """Capa vista de costas: veste o boneco cinza e confere se o desenho saiu com uma peça só."""
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
+from scipy import ndimage
 
 from ..configuracao import CONFIG
 from .cores import para_lab
@@ -59,15 +60,33 @@ def _largura_na_frente(desenho):
     return np.ptp(xs) / 2 / altura if len(xs) else 0
 
 
-def _dobras(traco, cor, pontos):
-    """Pregas que abrem dos ombros até a barra: sem elas o modelo entrega uma chapa lisa."""
-    c, (ombro_e, ombro_d), (barra_d, barra_e) = CFG["dobras"], pontos[:2], pontos[3:5]
-    for x, largura, luz in c["lista"]:
-        em_cima, embaixo = ((a[0] + b[0] + x * (b[0] - a[0])) / 2 for a, b in ((ombro_e, ombro_d), (barra_e, barra_d)))
-        topo = ombro_e[1] + c["comeco"] * (1 - abs(x)) * (barra_e[1] - ombro_e[1])
-        meia = largura * (barra_d[0] - barra_e[0]) / 4
-        tinta = tuple(int(np.clip(v * (1 + luz) + max(0, luz) * 60, 0, 255)) for v in cor)
-        traco.polygon([(em_cima, topo), (embaixo - meia, barra_e[1]), (embaixo + meia, barra_e[1])], fill=tinta)
+def _pregas(u, t):
+    """Quanto cada ponto da capa clareia ou escurece. `u`: de -1 a 1 na largura; `t`: de 0, nos ombros, a 1, na barra."""
+    luz = np.zeros(u.shape)
+    for em_cima, embaixo, comeco, largura, tom in CFG["pregas"]:
+        desce = np.clip((t - comeco) / (1 - comeco), 0, 1)
+        centro = em_cima + (embaixo - em_cima) * desce ** 1.5  # cai reta e abre perto da barra
+        luz[(t >= comeco) & (np.abs(u - centro) < largura * (0.25 + 0.75 * desce))] = tom
+    for fundura, meia, tom in CFG["caimento"]:  # o pano cede entre os ombros, em curvas
+        curva = fundura * (1 - (u / meia) ** 2)
+        luz[(np.abs(u) < meia) & (np.abs(t - curva) < CFG["traco_do_caimento"] * (1 - np.abs(u) / meia))] = tom
+    return luz
+
+
+def _pano(altura, meia, cor):
+    """A capa sozinha: cor e recorte de um pano preso nos ombros, com pregas e barra ondulada. `meia`: metade da largura da barra."""
+    alto = int(altura * (1 + CFG["onda"]["altura"] * 2))
+    y, x = np.mgrid[:alto, -int(meia * 1.05):int(meia * 1.05) + 1]
+    t = y / altura
+    lado = np.interp(t, *np.transpose(CFG["lateral"])) * meia
+    u = x / lado
+    onda = CFG["onda"]
+    barra = 1 + onda["altura"] * (np.sin(u * onda["voltas"] * np.pi + onda["comeco"]) + onda["pontas"] * np.abs(u) ** 3)
+    dentro = (np.abs(u) <= 1) & (t <= barra) & (t >= CFG["gola"] * (np.abs(u) ** 2))
+    luz = _pregas(u, t / barra)[..., None]
+    rgb = np.clip(np.array(cor) * (1 + np.minimum(luz, 0)) + np.maximum(luz, 0) * 255, 0, 255)
+    rgb[dentro & ~ndimage.binary_erosion(dentro, iterations=CFG["contorno"])] = np.array(cor) * 0.3
+    return Image.fromarray(np.dstack([rgb, dentro * 255]).astype(np.uint8), "RGBA")
 
 
 def vestir(boneco, frente=None):
@@ -77,15 +96,12 @@ def vestir(boneco, frente=None):
     desenharia a sobra como outra capa, atrás do corpo.
     """
     ys, xs = np.nonzero(np.asarray(boneco.convert("L")) < 235)
-    meio, metade = (xs.min() + xs.max()) / 2, np.ptp(xs) / 2
+    corpo, (ombros, barra) = np.ptp(ys), CFG["altura"]
     cor = cor_na_frente(frente) if frente else None
-    abre = max(1, _largura_na_frente(frente) * np.ptp(ys) / (metade * CFG["contorno"][3][0])) if frente else 1
+    meia = max(np.ptp(xs) / 2 * CFG["abertura"], _largura_na_frente(frente) * corpo if frente else 0)
+    pano = _pano((barra - ombros) * corpo, meia, cor or CFG["cinza"])
     im = boneco.convert("RGB")
-    pontos = [(meio + x * metade * (abre if y > CFG["barra"][0] else 1), ys.min() + y * np.ptp(ys)) for x, y in CFG["contorno"]]
-    cor, traco = cor or tuple(CFG["cinza"]), ImageDraw.Draw(im)
-    traco.polygon(pontos, fill=cor)
-    _dobras(traco, cor, pontos)
-    traco.polygon(pontos, outline=(70, 70, 78), width=6)
+    im.paste(pano, (round((xs.min() + xs.max() - pano.width) / 2), int(ys.min() + ombros * corpo)), pano)
     return im
 
 

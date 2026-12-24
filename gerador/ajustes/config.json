@@ -130,11 +130,19 @@
     "abas": [[0.66, 0.88, 0.175], [0.88, 0.94, 0.215]],
     "claridade": 0.17,
     "cinza": [150, 150, 158],
-    "dobras": {
-      "comeco": 0.3,
-      "lista": [[-0.76, 0.17, -0.2], [-0.48, 0.1, 0.12], [-0.22, 0.15, -0.17], [0.06, 0.1, 0.12], [0.32, 0.17, -0.2], [0.6, 0.1, 0.1], [0.84, 0.15, -0.24]]
-    },
-    "contorno": [[-0.5, 0.355], [0.5, 0.355], [1, 0.42], [1.12, 0.83], [-1.12, 0.83], [-1, 0.42]]
+    "altura": [0.345, 0.83],
+    "abertura": 1.12,
+    "gola": 0.09,
+    "contorno": 4,
+    "lateral": [[0, 0.62], [0.06, 0.74], [0.15, 0.82], [0.45, 0.83], [0.75, 0.9], [0.92, 0.98], [1.2, 1]],
+    "onda": {"altura": 0.022, "voltas": 3.4, "comeco": 0.6, "pontas": 1.6},
+    "traco_do_caimento": 0.016,
+    "caimento": [[0.15, 0.62, -0.32], [0.27, 0.5, -0.26]],
+    "pregas": [
+      [-0.86, -0.86, 0.1, 0.1, -0.3], [-0.6, -0.68, 0.14, 0.06, 0.09], [-0.5, -0.47, 0.2, 0.09, -0.3], [-0.3, -0.27, 0.42, 0.06, 0.09],
+      [-0.12, -0.1, 0.36, 0.08, -0.3], [0.08, 0.07, 0.5, 0.06, 0.09], [0.26, 0.24, 0.32, 0.07, -0.26], [0.44, 0.44, 0.24, 0.06, 0.09],
+      [0.54, 0.62, 0.14, 0.09, -0.34], [0.9, 0.9, 0.08, 0.11, -0.34]
+    ]
   },
   "limpeza": {
     "vaos": {"abaixo_de": 0.36, "menor": 30, "perto_do_fundo": 42, "traco_escuro": 110, "cercado": 0.68, "puro": 0.6},
@@ -208,7 +216,7 @@
       {"id": "livre", "nome": "Outro formato", "boneco": null, "tipo": "creature", "modelo": "", "texto": "a non-human game creature with exactly the body shape described and nothing more, no human body, no human arms, no human legs"}
     ],
     "nas_costas": [
-      {"palavras": ["capa", "cape", "cloak"], "capa": true, "texto": "the cape has the same shape and the same color as the cape in image 2, it is one single piece of cloth in front of the body, it falls in soft vertical folds with darker shadows between them, it covers the whole back, both arms and both sides from the shoulders down to the calves, its two side edges are the outline of the figure, nothing hangs behind it, a hood seen in image 1 rests folded behind the neck, only the head shows above it and the boots below it"},
+      {"palavras": ["capa", "cape", "cloak"], "capa": true, "texto": "the cape has the same shape and the same color as the cape in image 2, it is one single piece of cloth in front of the body, heavy cloth hanging naturally, irregular soft folds running from the shoulders to the hem with dark shadows between them, curved wavy hem, it covers the whole back, both arms and both sides from the shoulders down to the calves, its two side edges are the outline of the figure, nothing hangs behind it, a hood seen in image 1 rests folded behind the neck, only the head shows above it and the boots below it"},
       {"palavras": ["mochila", "backpack"], "de_frente": "wears a backpack, its two straps go over the shoulders", "de_lado": "the backpack hangs behind him, on the right side of the picture, against his back, only its strap shows on the chest", "texto": "the backpack is drawn in front of the body and covers the middle of the back"}
     ],
     "na_mao": [
