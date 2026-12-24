@@ -269,3 +269,11 @@ def test_rosto_quase_branco_ganha_tom_de_pele():
     novo = rosto.corar(rgb, m, "frente")
     assert novo[170, 200, 2] < 225 and (novo[500, 200] == rgb[500, 200]).all()
     assert rosto.corar(rgb, m, "costas") is rgb
+
+
+def test_perna_aberta_nao_vai_junto_com_o_escudo():
+    ficha = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}
+    frente = _guerreiro()
+    ImageDraw.Draw(frente).polygon([(560, 660), (612, 660), (740, 920), (640, 920)], fill=(150, 150, 150))
+    tem = np.asarray(personagens.coisas_na_mao(ficha, "cima", frente))[..., 3] > 0
+    assert tem[500:600, 160:360].any() and tem[760:820, 820:860].any() and not tem[860:, :500].any()

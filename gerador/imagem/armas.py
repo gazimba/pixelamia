@@ -30,10 +30,19 @@ def do_tamanho_de(boneco, frente):
     return tela
 
 
+def _perna_aberta(m, fora):
+    """O que continua, sem falha, do corpo para fora em cada linha: nas linhas de baixo, é perna ou bota de quem pisa largo."""
+    esquerda, direita = (np.nonzero(~fora)[0][i] for i in (0, -1))
+    perna = np.zeros(m.shape, bool)
+    perna[:, :esquerda] = np.logical_and.accumulate(m[:, :esquerda][:, ::-1], 1)[:, ::-1]
+    perna[:, direita + 1:] = np.logical_and.accumulate(m[:, direita + 1:], 1)
+    return perna
+
+
 def seguradas(frente, quantas, pano=None):
     """Recorte do que está longe do corpo no desenho de `frente`, já do lado em que aparece de costas.
 
-    `quantas`: valem as que chegam mais longe do corpo; manga e ombreira largas ficam de fora.
+    `quantas`: valem as maiores entre as que vão além de manga e ombreira.
     `pano`: onde está a capa, que não conta como coisa na mão.
     """
     rgb, m = recortar(frente)
@@ -42,11 +51,14 @@ def seguradas(frente, quantas, pano=None):
     fora = m & (longe > CFG["do_corpo"])
     if pano is not None:
         fora &= ~pano
+    embaixo = int(topo + CFG["pernas"]["abaixo_de"] * (base - topo))
+    fora[embaixo:] &= ~(_perna_aberta(m[embaixo:], longe > CFG["do_corpo"]) & (longe < CFG["pernas"]["ate"]))
     miolo = ndimage.binary_opening(fora, iterations=CFG["fino"])  # contorno e fiapo de cabelo somem aqui
     fora = ndimage.binary_closing(miolo, iterations=CFG["fino"] * 2) & m | miolo
     partes, n = ndimage.label(fora)
     alcance = ndimage.maximum(np.broadcast_to(longe, m.shape), partes, range(1, n + 1)) if n else np.zeros(0)
-    fica = np.isin(partes, [i + 1 for i in np.argsort(-alcance)[:quantas] if alcance[i] > CFG["alcance"]])
+    area = np.bincount(partes.ravel(), minlength=n + 1)[1:] * (alcance > CFG["alcance"])
+    fica = np.isin(partes, [i + 1 for i in np.argsort(-area)[:quantas] if area[i]])
     return ImageOps.mirror(Image.fromarray(np.dstack([rgb, fica * 255]).astype(np.uint8), "RGBA"))
 
 

@@ -128,3 +128,10 @@ def test_capuz_de_costas_so_quando_o_texto_pede():
     com, sem = (personagens.pedido_de_desenho({"texto": t, "corpo": "detalhado"}, "cima", "x")
                 for t in ("arqueiro de capa verde com capuz", "arqueiro de capa verde"))
     assert "hood rests folded" in com and "without a hood" in sem
+
+
+def test_machado_fica_em_pe_com_a_lamina_em_cima():
+    for direcao in personagens.DESENHADAS:
+        machado, espada = (personagens.pedido_de_desenho({"texto": t, "corpo": "detalhado"}, direcao, "x")
+                           for t in ("guerreira com um machado", "guerreira com uma espada"))
+        assert "upper end" in machado and "upper end" not in espada
