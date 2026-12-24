@@ -35,6 +35,12 @@ def _d2(a, b):
     return ((a[:, None] - b[None]) ** 2).sum(-1)
 
 
+def _d2_tom(a, b):
+    """Como `_d2`, com o tom pesando mais que a claridade: pele clara não vira o branco da armadura."""
+    peso = np.array([1, CFG["peso_do_tom"], CFG["peso_do_tom"]])
+    return _d2(a * peso, b * peso)
+
+
 def _juntar(tons, peso, n, perto):
     """Dos tons mais usados para os menos usados, fica só o que é diferente dos que já ficaram."""
     fica = []
@@ -49,17 +55,17 @@ def paleta(rgb, n):
     c, quantos = np.unique(rgb.reshape(-1, 3) >> 3, axis=0, return_counts=True)
     lab, peso = para_lab(c * 8 + 4), np.sqrt(quantos)
     centros = [np.average(lab, axis=0, weights=quantos)]
-    d = _d2(lab, np.array(centros))[:, 0]
+    d = _d2_tom(lab, np.array(centros))[:, 0]
     while len(centros) < min(n, len(c)):
         centros.append(lab[(d * peso).argmax()])
-        d = np.minimum(d, _d2(lab, centros[-1][None])[:, 0])
+        d = np.minimum(d, _d2_tom(lab, centros[-1][None])[:, 0])
     centros = np.array(centros)
     for _ in range(12):
-        dono = _d2(lab, centros).argmin(1)
+        dono = _d2_tom(lab, centros).argmin(1)
         for j in np.unique(dono):
             q = dono == j
             centros[j] = np.average(lab[q], axis=0, weights=peso[q])
-    dono = _d2(lab, centros).argmin(1)
+    dono = _d2_tom(lab, centros).argmin(1)
     for j in np.unique(dono):  # a média desbota: puxa cada tom para a cor que mais aparece no grupo
         q = np.nonzero(dono == j)[0]
         centros[j] = (centros[j] + 2 * lab[q[quantos[q].argmax()]]) / 3
@@ -202,4 +208,4 @@ def pintar(sprites, n, i=None):
 def mais_perto(rgb, tons):
     """Índice do tom mais parecido com cada cor."""
     c, i = np.unique(rgb.reshape(-1, 3) >> 2, axis=0, return_inverse=True)
-    return _d2(para_lab(c * 4 + 2), tons).argmin(1)[i.ravel()]
+    return _d2_tom(para_lab(c * 4 + 2), tons).argmin(1)[i.ravel()]

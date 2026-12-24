@@ -209,3 +209,9 @@ def test_vao_do_braco_e_ponto_claro_somem():
     solto = Image.new("RGBA", (9, 9), (90, 60, 150, 255))
     solto.putpixel((4, 4), (240, 240, 240, 255))
     assert limpeza.tirar_soltos(solto).getpixel((4, 4)) == (90, 60, 150, 255)
+
+
+def test_pele_clara_nao_vira_o_branco_da_armadura():
+    armadura, pele_na_sombra = [246, 244, 232], [242, 212, 176]
+    tons = cores.para_lab(np.array([armadura, pele_na_sombra]))
+    assert cores.mais_perto(np.array([[253, 231, 202]], np.uint8), tons)[0] == 1

@@ -55,6 +55,7 @@
     ]
   },
   "cores": {
+    "peso_do_tom": 1.8,
     "intensidade_padrao": "vivo",
     "intensidades": [
       {"id": "opaco", "nome": "Opaco", "croma": 0.75, "contraste": 1.0, "detalhe": 0.2, "escurece": 0.0},
