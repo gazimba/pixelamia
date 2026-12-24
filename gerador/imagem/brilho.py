@@ -43,6 +43,54 @@ def paleta(imagens, n, cores, minimo):
     return [tuple(int(v) for v in c) for c in np.unique(np.asarray(q.convert("RGB")).reshape(-1, 3), axis=0)]
 
 
+def nomes_das_cores(img, nomes, minimo, quantas=6):
+    """As cores que mais aparecem no desenho, por extenso e da mais clara à mais escura: é assim que os outros desenhos as repetem."""
+    a = np.asarray(img)
+    q = Image.fromarray(a[_claridade(a) > minimo][None]).quantize(quantas * 2, method=Image.Quantize.MEDIANCUT)
+    vistas = np.unique(np.asarray(q.convert("RGB")).reshape(-1, 3), axis=0).astype(float)
+    lista = np.array(list(nomes.values()), float)
+    ordem = vistas[np.argsort(-vistas.sum(-1))]
+    perto = [list(nomes)[int(np.abs(lista - c).sum(-1).argmin())] for c in ordem]
+    return list(dict.fromkeys(perto))[:quantas]
+
+
+def no_tom(img, modelo, minimo, claridade=1.0, faixas=24):
+    """Pinta `img` com as cores de `modelo`: cada claridade recebe a cor que ela tem lá. Fumaça cinza vira fumaça da cor da magia.
+
+    claridade: abaixo de 1, escurece antes de pintar."""
+    a, m = np.asarray(img).astype(np.float32), np.asarray(modelo).astype(np.float32)
+    peso = np.array([0.3, 0.59, 0.11], np.float32)
+    cores = m[_claridade(m) > minimo]
+    luz = cores @ peso
+    centros, tons = [0.0], [np.zeros(3)]
+    for k in range(faixas):
+        nesta = (luz >= k * 256 / faixas) & (luz < (k + 1) * 256 / faixas)
+        if nesta.sum() > len(luz) / 500:
+            centros.append(float(luz[nesta].mean()))
+            tons.append(cores[nesta].mean(0))
+    novo = np.stack([np.interp(a @ peso * claridade, centros, [t[c] for t in tons]) for c in range(3)], -1)
+    return Image.fromarray(np.clip(novo, 0, 255).astype(np.uint8))
+
+
+def faiscas(modelo, lado, celula, minimo, semente, estrela, soltas, raio):
+    """Só uma estrelinha e pontos soltos, nas cores claras de `modelo`. É o começo ou o fim da magia: simples demais para o motor,
+    que insiste em desenhar a magia inteira de novo."""
+    n, s = lado // celula, np.random.default_rng(semente)
+    m = np.asarray(modelo).reshape(-1, 3)
+    m = m[_claridade(m) > minimo]
+    m = m[np.argsort(m.sum(-1, dtype=int))]
+    t, meio = np.zeros((n, n, 3), np.uint8), n // 2
+    for k in range(estrela + 1 if estrela else 0):
+        cor = m[int((len(m) - 1) * (1 - 0.6 * k / estrela))]
+        for dx, dy in ((k, 0), (-k, 0), (0, k), (0, -k), *(((k, k), (k, -k), (-k, k), (-k, -k)) if k <= estrela // 2 else ())):
+            t[meio + dy, meio + dx] = cor
+    for _ in range(soltas):
+        angulo, longe = s.uniform(0, 2 * np.pi), n * raio * np.sqrt(s.uniform(0.15, 1))
+        x, y, g = int(meio + longe * np.cos(angulo)), int(meio + longe * np.sin(angulo)), int(s.integers(1, 3))
+        t[y:y + g, x:x + g] = m[int((len(m) - 1) * s.uniform(0.35, 0.95))]
+    return Image.fromarray(t).resize((n * celula, n * celula), Image.NEAREST)
+
+
 def _redondo(n):
     """O que passa da borda some em curva, em vez de aparecer cortado reto."""
     y, x = np.mgrid[:n, :n] - (n - 1) / 2

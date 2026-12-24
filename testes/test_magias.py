@@ -25,10 +25,10 @@ def test_ajustes_combinam():
 
 def test_pedido_traz_o_texto_e_nenhuma_lacuna():
     fogo = {"texto": "bola de fogo", "tipo": "projetil"}
-    pedidos = [magias.pedido_de_desenho(fogo, d["id"], copia) for d in magias.TIPOS["projetil"]["desenhos"] for copia in (False, True)]
+    pedidos = [magias.pedido_de_desenho(fogo, d["id"], ["red"]) for d in magias.TIPOS["projetil"]["desenhos"] if "momento" in d]
     pedidos += [magias.pedido_de_filme(fogo, f["id"]) for f in magias.TIPOS["projetil"]["fases"]]
     assert all("fireball" in p and "{" not in p and "black background" in p for p in pedidos)
-    assert "image 1" not in magias.pedido_de_desenho(fogo, "voo", True)
+    assert "Colors: red" in magias.pedido_de_desenho(fogo, "estouro", ["red"])
     for errado in (magias.fase, magias.desenho):
         with pytest.raises(ErroDePedido):
             errado(fogo, "nada")
@@ -49,6 +49,23 @@ def test_desenho_fica_no_centro_com_o_tamanho_pedido():
     assert (x0, x1) == (160, 480) and (y0, y1) == (240, 400)
     with pytest.raises(ValueError):
         brilho.no_centro(Image.new("RGB", (64, 64)), 640, 0.5, 28)
+
+
+def test_cores_do_principal_passam_para_os_outros():
+    fogo = motor_falso.magia(0, 640)
+    assert brilho.nomes_das_cores(fogo, magias.CFG["nomes_das_cores"], 40) == ["pale yellow", "orange", "crimson"]
+    cinza = Image.new("RGB", (640, 640))
+    cinza.paste((90, 90, 90), (200, 200, 440, 440))
+    r, g, b = brilho.no_tom(cinza, fogo, 40).getpixel((320, 320))
+    assert r > 1.5 * g and r > 1.5 * b
+    assert brilho.no_tom(cinza, fogo, 40).getpixel((5, 5)) == (0, 0, 0)
+
+
+def test_faiscas_sao_poucas_e_da_cor_da_magia():
+    fogo = motor_falso.magia(0, 640)
+    com, sem = (np.asarray(brilho.faiscas(fogo, 640, 5, 40, 3, e, 10, 0.3)) for e in (5, 0))
+    assert com[320, 320].any() and 0 < (sem.max(-1) > 0).mean() < 0.01
+    assert {tuple(c) for c in sem.reshape(-1, 3)[sem.reshape(-1, 3).any(-1)]} <= {tuple(c) for c in np.asarray(fogo).reshape(-1, 3)}
 
 
 def test_fase_acaba_quando_a_magia_se_desfaz():

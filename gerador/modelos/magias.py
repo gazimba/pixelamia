@@ -56,9 +56,10 @@ def desenhos_que_faltam(ficha, fases):
 
 
 # ---------- pedidos ----------
-def pedido_de_desenho(ficha, ident, com_referencia=False):
-    qual = "principal" if ident == principal(ficha) else "copia" if com_referencia else "outro"
-    p = CFG["pedidos"][qual].replace("{momento}", desenho(ficha, ident)["momento"]).replace("{acabamento}", CFG["acabamento"])
+def pedido_de_desenho(ficha, ident, cores=()):
+    """`cores`: as do desenho principal, para os outros desenhos combinarem com ele."""
+    p = CFG["pedidos"]["principal" if ident == principal(ficha) else "outro"].replace("{momento}", desenho(ficha, ident)["momento"])
+    p = p.replace("{acabamento}", CFG["acabamento"]).replace("{cores}", ", ".join(cores))
     return p.replace("{texto}", traduzir(ficha["texto"]))
 
 
@@ -96,8 +97,15 @@ def chave(proj, ident, qual):
         return im.convert("RGB")
 
 
+def cores_do_principal(proj, ident):
+    return brilho.nomes_das_cores(chave(proj, ident, principal(ler(proj, ident))), CFG["nomes_das_cores"], CFG["brilho_minimo"])
+
+
 def _guardar_chave(proj, ficha, qual, bruto):
-    im = brilho.no_centro(bruto, LADO, desenho(ficha, qual)["ocupa"], CFG["brilho_do_fundo"])
+    d = desenho(ficha, qual)
+    im = brilho.no_centro(bruto, LADO, d["ocupa"], CFG["brilho_do_fundo"])
+    if "no_tom" in d:
+        im = brilho.no_tom(im, chave(proj, ficha["id"], principal(ficha)), CFG["brilho_minimo"], d["no_tom"])
     im.save(raiz(proj) / ficha["id"] / f"{qual}-chave.png")
     return im
 
@@ -116,9 +124,23 @@ def novo(proj, ident, pedido, bruto):
 
 
 def por_desenho(proj, ident, qual, bruto):
-    """Guarda um desenho-chave. As fases que saíram do antigo saem também."""
+    """Guarda um desenho-chave feito pelo motor."""
     ficha = ler(proj, ident)
     _guardar_chave(proj, ficha, qual, bruto)
+    _trocou(proj, ficha, qual)
+
+
+def por_codigo(proj, ident, qual, semente):
+    """Faz na hora, sem o motor, um desenho-chave que é só faíscas."""
+    ficha = ler(proj, ident)
+    im = brilho.faiscas(chave(proj, ident, principal(ficha)), LADO, LADO // ficha["px"], CFG["brilho_minimo"], semente,
+                        **desenho(ficha, qual)["por_codigo"])
+    im.save(pasta(proj, ident) / f"{qual}-chave.png")
+    _trocou(proj, ficha, qual)
+
+
+def _trocou(proj, ficha, qual):
+    """As fases que saíram do desenho antigo saem também."""
     ficha["desenhos"] = list(dict.fromkeys([*ficha["desenhos"], qual]))
     ficha["fases"] = {f: v for f, v in ficha["fases"].items() if qual not in (fase(ficha, f)["de"], fase(ficha, f)["ate"])}
     _mudou(proj, ficha)

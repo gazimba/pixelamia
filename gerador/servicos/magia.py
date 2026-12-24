@@ -12,12 +12,11 @@ from .geracao import exigir_video, fila, motor, semente_nova
 from .motor import ErroMotor
 
 
-def _desenhar(ficha, qual, referencia=None):
-    """Um desenho-chave. Se o motor ignorar o fundo preto, tenta de novo."""
-    enviadas = [motor.enviar(referencia, "pixelamia-magia.png")] if referencia is not None else []
-    pedido = magias.pedido_de_desenho(ficha, qual, bool(enviadas))
+def _desenhar(ficha, qual, cores=()):
+    """Um desenho-chave, só com texto: mostrar o principal fazia o motor repeti-lo. Se ele ignorar o fundo preto, tenta de novo."""
+    pedido = magias.pedido_de_desenho(ficha, qual, cores)
     for _ in range(magias.CFG["tentativas_do_fundo"]):
-        im = Image.open(io.BytesIO(motor.gerar(pedido, semente_nova(), enviadas))).convert("RGB")
+        im = Image.open(io.BytesIO(motor.gerar(pedido, semente_nova()))).convert("RGB")
         if fundo_escuro(im, magias.CFG["brilho_minimo"]):
             return im
     raise ErroMotor("O desenho saiu com cenário atrás da magia. Tente de novo ou descreva de outro jeito.")
@@ -29,8 +28,10 @@ def _criar(ident, proj, ficha):
 
 def _desenhar_chave(_, proj, ident, qual):
     ficha = magias.ler(proj, ident)
-    referencia = magias.chave(proj, ident, magias.principal(ficha)) if magias.CFG["copiar_o_principal"] else None
-    magias.por_desenho(proj, ident, qual, _desenhar(ficha, qual, referencia))
+    if "por_codigo" in magias.desenho(ficha, qual):
+        magias.por_codigo(proj, ident, qual, semente_nova())
+    else:
+        magias.por_desenho(proj, ident, qual, _desenhar(ficha, qual, magias.cores_do_principal(proj, ident)))
 
 
 def _filmar(_, proj, ident, qual):
