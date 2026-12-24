@@ -127,7 +127,7 @@ def _conferencia(ficha, direcao, base):
     if direcao == "cima" and base is not None:
         return _conferencia_das_costas(ficha, base)
     if direcao not in (personagens.FRENTE, "cima") and base is not None:
-        return partial(vista.virou, frente=base), vista.CFG
+        return partial(vista.virou, frente=personagens.quem_mostrar(ficha, direcao, base)), vista.CFG
     return None
 
 

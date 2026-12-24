@@ -148,7 +148,11 @@ def boneco(ficha, direcao, frente=None):
 
 def coisas_na_mao(ficha, direcao, frente):
     """Recorte das armas e do escudo de `frente`, do lado certo para quem vê de costas. None se não houver."""
-    if direcao != "cima" or not frente or CORPOS[ficha["corpo"]]["tipo"] != "character" or not _segura(ficha):
+    return _coisas(ficha, frente) if direcao == "cima" and frente else None
+
+
+def _coisas(ficha, frente):
+    if CORPOS[ficha["corpo"]]["tipo"] != "character" or not _segura(ficha):
         return None
     return armas.seguradas(frente, len(_segura(ficha)), _pano(ficha, frente))
 
@@ -173,7 +177,11 @@ def quem_mostrar(ficha, direcao, frente):
     """A imagem que diz ao modelo quem é o personagem nesta direção.
 
     De costas ela vai espelhada: o que está na mão esquerda de quem olha passa para a direita, como acontece de verdade.
+    De lado também, se a arma for ficar atrás do corpo: vendo-a ali, o modelo não vira o personagem.
     """
+    if frente and DIRECOES[direcao].get("rosto") == "lado" and len(_segura(ficha)) == 1:
+        coisas = _coisas(ficha, frente)
+        return ImageOps.mirror(frente) if coisas and armas.atras_de_quem_vira(coisas) else frente
     if frente and mostra_capa(ficha, direcao):
         frente = capa.sem_abas(frente, _pano_sem_engano(ficha, frente))
     return ImageOps.mirror(frente) if frente and direcao == "cima" and CORPOS[ficha["corpo"]]["tipo"] == "character" else frente

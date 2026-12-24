@@ -3,7 +3,7 @@
 import motor_falso
 import numpy as np
 import pytest
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 from gerador.imagem import animar, armas, bonecos, capa, cores, grade, limpeza, rosto, vista
 from gerador.imagem.reduzir import recortar, reduzir, reduzir_serie
@@ -277,3 +277,14 @@ def test_perna_aberta_nao_vai_junto_com_o_escudo():
     ImageDraw.Draw(frente).polygon([(560, 660), (612, 660), (740, 920), (640, 920)], fill=(150, 150, 150))
     tem = np.asarray(personagens.coisas_na_mao(ficha, "cima", frente))[..., 3] > 0
     assert tem[500:600, 160:360].any() and tem[760:820, 820:860].any() and not tem[860:, :500].any()
+
+
+def test_arma_que_ficaria_atras_vai_para_a_frente_de_lado():
+    ficha = {"texto": "guerreiro com um machado", "corpo": "detalhado"}
+    a_frente = Image.new("RGB", (1024, 1024), "white")
+    d = ImageDraw.Draw(a_frente)
+    d.rectangle((420, 100, 604, 940), fill=(120, 90, 80))
+    d.rectangle((200, 150, 230, 800), fill=(90, 60, 40))
+    atras = ImageOps.mirror(a_frente)
+    assert personagens.quem_mostrar(ficha, "esquerda", a_frente) is a_frente
+    assert personagens.quem_mostrar(ficha, "esquerda", atras).tobytes() == a_frente.tobytes()

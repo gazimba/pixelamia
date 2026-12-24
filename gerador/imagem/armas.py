@@ -17,7 +17,7 @@ def _altura(m):
     """Primeira e última linha da figura perto do meio da tela, onde só há corpo: um cajado mais alto que ele não conta."""
     meio, perto = m.shape[1] // 2, int(m.shape[1] * CFG["meio"])
     linhas = np.nonzero(m[:, meio - perto:meio + perto].any(1))[0]
-    return linhas[0], linhas[-1]
+    return (linhas[0], linhas[-1]) if len(linhas) else (0, m.shape[0])  # desenho sem figura no meio
 
 
 def do_tamanho_de(boneco, frente):
@@ -60,6 +60,12 @@ def seguradas(frente, quantas, pano=None):
     area = np.bincount(partes.ravel(), minlength=n + 1)[1:] * (alcance > CFG["alcance"])
     fica = np.isin(partes, [i + 1 for i in np.argsort(-area)[:quantas] if area[i]])
     return ImageOps.mirror(Image.fromarray(np.dstack([rgb, fica * 255]).astype(np.uint8), "RGBA"))
+
+
+def atras_de_quem_vira(coisas):
+    """Se, com ele virado para a esquerda, a única coisa na mão ficaria atrás do corpo. `coisas`: vistas de costas, ao contrário."""
+    xs = np.nonzero(np.asarray(coisas)[..., 3])[1]
+    return bool(len(xs)) and xs.mean() < coisas.width / 2
 
 
 def por_atras(boneco, coisas):
