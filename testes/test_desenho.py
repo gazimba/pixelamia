@@ -390,3 +390,11 @@ def test_pulseira_nao_sobra_depois_da_mao():
     im, mao = Image.new("RGBA", (1024, 1024), (90, 60, 40, 255)), armas.Mao(700.0, 500.0, 100.0, 800.0, (0.0, 1.0), 1)
     limpa = np.asarray(armas.so_a_arma(im, mao, cabo_liso=True))[..., 3]
     assert limpa[500, 700] and not limpa[500, 760] and not limpa[500, 640] and limpa[250, 760] and limpa[500, 300]
+
+
+def test_escudo_que_some_de_costas_e_recusado_mesmo_com_a_arma_certa():
+    ficha, frente = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}, _guerreiro()
+    corpo, coisas = personagens.boneco_vestido(ficha, "cima", frente), personagens.coisas_na_mao(ficha, "cima", frente)
+    sem_escudo = np.asarray(coisas).copy()
+    sem_escudo[:, :512, 3] = 0
+    assert armas.aparecem(armas.por_atras(corpo, Image.fromarray(sem_escudo)), corpo, coisas) < armas.CFG["minimo"]

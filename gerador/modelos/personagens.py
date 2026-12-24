@@ -216,10 +216,13 @@ def coisas_na_mao(ficha, direcao, frente):
 
 
 def _de_costas(ficha, frente):
-    """(coisas na mão, mão da arma), com a arma longe do corpo. A mão é None se ele não tiver arma."""
+    """(coisas na mão, mão da arma). Sem arma, a mão é None.
+
+    Machado e lança vão para longe do corpo; a espada, curta de cabo, fica onde está.
+    """
     coisas, mao = _coisas(ficha, frente), _mao_no_desenho(ficha, frente)
-    if not mao:
-        return coisas, None
+    if not mao or _arma(ficha).get("junto_do_corpo"):
+        return coisas, mao
     return armas.afastar(armas.so_a_arma(coisas, mao, _arma(ficha).get("cabo_liso", False)), mao)
 
 
@@ -251,7 +254,7 @@ def quem_mostrar(ficha, direcao, frente):
 
     De costas ela vai espelhada: o que está na mão esquerda de quem olha passa para a direita, como acontece de verdade.
     De lado também, se a arma for ficar atrás do corpo: vendo-a ali, o modelo não vira o personagem.
-    De costas a arma também some: ela está no boneco, do outro lado do braço.
+    De costas a arma comprida também some: ela está no boneco, do outro lado do braço.
     A capa some das duas: quem mostra onde ela cai é o boneco.
     """
     if not frente or direcao == FRENTE or not e_gente(ficha):
@@ -261,7 +264,9 @@ def quem_mostrar(ficha, direcao, frente):
         limpa = _sem_a_capa(ficha, frente)
         quem = limpa if quem is frente else ImageOps.mirror(limpa)
     mao = _mao_no_desenho(ficha, frente) if direcao == "cima" else None
-    return armas.sem_a_arma(quem, _coisas(ficha, frente), mao) if mao else quem
+    if not mao:
+        return quem
+    return armas.sem_dedos(quem, mao) if _arma(ficha).get("junto_do_corpo") else armas.sem_a_arma(quem, _coisas(ficha, frente), mao)
 
 
 def do_lado_certo(ficha, direcao, frente):

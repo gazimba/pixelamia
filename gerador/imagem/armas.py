@@ -207,6 +207,18 @@ def afastar(coisas, mao):
     return Image.fromarray(np.where(movida[..., 3:] > 0, movida, parada)), mao._replace(x=mao.x + anda)
 
 
+def sem_dedos(desenho, mao):
+    """O desenho com a mão da arma lisa, da cor dela: vendo os dedos de frente, o modelo os repete nas costas."""
+    rgb, m = recortar(desenho)
+    linhas, colunas = np.ogrid[:m.shape[0], :m.shape[1]]
+    onde = m & (np.hypot(colunas - mao.x, linhas - mao.y) < CFG["mao"]["raio"] * mao.altura)
+    if not onde.any():
+        return desenho
+    saida = np.asarray(desenho.convert("RGB")).copy()
+    saida[onde] = np.median(rgb[onde], 0)
+    return Image.fromarray(saida)
+
+
 def sem_a_arma(desenho, coisas, mao):
     """O desenho sem a arma e a mão que a segura: vendo as duas por cima do braço, o modelo as repete assim nas costas."""
     tem = (np.asarray(coisas)[..., 3] > 0) & _do_lado(coisas.size[::-1], mao.lado)
@@ -225,9 +237,10 @@ def _a_mostra(boneco, coisas):
 
 
 def aparecem(desenho, boneco, coisas):
-    """De 0 a 1, quanto das coisas que o boneco não cobre foi mesmo desenhado no lugar."""
-    onde = _a_mostra(boneco, coisas)
-    return float(recortar(desenho)[1][onde].mean()) if onde.any() else 1.0
+    """De 0 a 1, quanto do que o boneco não cobre foi mesmo desenhado no lugar. Entre a arma e o escudo, vale o pior."""
+    onde, m = _a_mostra(boneco, coisas), recortar(desenho)[1]
+    partes = [onde & _do_lado(onde.shape, lado) for lado in (-1, 1)]
+    return min([float(m[p].mean()) for p in partes if p.sum() > CFG["solto"]], default=1.0)
 
 
 def sem_sobra(desenho, guia, ate=None):
