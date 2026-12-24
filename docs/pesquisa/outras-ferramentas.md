@@ -16,6 +16,15 @@ Como ler as marcas:
 3. Magia não funciona hoje do jeito que o vídeo é lido: a Pixelamia apaga o que se afasta do corpo e troca as cores do efeito. O caminho é fazer o efeito **separado** do personagem.
 4. Gerar um grupo de personagens parecidos cabe no que já temos, porque o modelo aceita até quatro imagens de referência.
 
+## Atualização de 24/12/2026
+
+O texto abaixo retrata a versão `a69f0da`. De lá para cá:
+
+- **O teste 1 não ajudou.** No teste do dia 23/12, o retoque com 16 px por pixel puxou a pele para o amarelo e perdeu para o retoque antigo com a claridade corrigida. Depois, os corpos Proporcional e Esguio ficaram melhores sem retoque nenhum.
+- **Magias, ritmo por quadro e rolamento já existem** no programa. O rolamento de lado é girado por código.
+- **As quatro opções de grupo** (mesma turma, outro gênero, um por tema e outra versão) foram aprovadas como ponto de partida. Ainda não foram construídas.
+- **Os testes 2 e 3** (xpixel-flux2 e começo do vídeo sem acelerador) seguem como ideias. Não temos registro de que tenham sido feitos.
+
 ## PixelLab
 
 ### O que ele oferece [Documentado]
