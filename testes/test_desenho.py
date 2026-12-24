@@ -149,7 +149,7 @@ def _retrato(olhos=True):
     return im
 
 
-@pytest.mark.parametrize("px, linhas, por_olho", [(48, 1, 1), (64, 1, 1), (104, 3, 1)])
+@pytest.mark.parametrize("px, linhas, por_olho", [(48, 1, 1), (64, 1, 1), (104, 2, 2)])
 def test_olhos_saem_limpos_e_iguais_dos_dois_lados(px, linhas, por_olho):
     s = np.asarray(reduzir(_retrato(), px, vista="frente")).astype(int)
     ys, xs = np.nonzero((s[..., :3] == rosto.CFG["branco"]).all(-1) & (s[..., 3] > 0))
@@ -223,7 +223,7 @@ def _guerreiro():
     im = Image.new("RGB", (512, 512), "white")
     d = ImageDraw.Draw(im)
     d.polygon([(200, 200), (312, 200), (360, 420), (152, 420)], fill=(40, 90, 200))
-    d.rectangle((206, 60, 306, 460), fill=(150, 150, 150))
+    d.rectangle((206, 60, 306, 460), fill=(70, 80, 50))  # cor clara seria sombra do chão
     d.ellipse((330, 210, 430, 340), fill=(120, 70, 40))
     d.polygon([(206, 280), (206, 300), (90, 420), (80, 405)], fill=(90, 100, 140))
     return im.resize((1024, 1024), Image.NEAREST)
@@ -243,7 +243,7 @@ def test_escudo_e_espada_trocam_de_lado_de_costas():
 def test_referencia_de_costas_perde_a_capa_e_guarda_o_escudo():
     ficha = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}
     vista_de_costas = np.asarray(personagens.quem_mostrar(ficha, "cima", _guerreiro()))
-    assert tuple(vista_de_costas[800, 1024 - 690]) == (255, 255, 255) and tuple(vista_de_costas[550, 1024 - 800]) == (120, 70, 40)
+    assert tuple(vista_de_costas[830, 1024 - 708]) == (255, 255, 255) and tuple(vista_de_costas[550, 1024 - 800]) == (120, 70, 40)
 
 
 def test_espada_repetida_de_costas_some():
@@ -288,3 +288,13 @@ def test_arma_que_ficaria_atras_vai_para_a_frente_de_lado():
     atras = ImageOps.mirror(a_frente)
     assert personagens.quem_mostrar(ficha, "esquerda", a_frente) is a_frente
     assert personagens.quem_mostrar(ficha, "esquerda", atras).tobytes() == a_frente.tobytes()
+
+
+def test_capa_de_costas_tem_o_comprimento_da_frente():
+    def barra(ate):
+        frente = bonecos.desenhar(bonecos.pose(bonecos.AVENTURA, 0, True), "baixo")[0].convert("RGB")
+        ImageDraw.Draw(frente).rectangle((300, 450, 724, ate), fill=(40, 110, 200))
+        costas = bonecos.desenhar(bonecos.pose(bonecos.AVENTURA, 0, True), "cima")[0]
+        azul = np.asarray(capa.vestir(costas, frente, (50, 100, 200))).astype(int)
+        return np.nonzero((azul[..., 2] > azul[..., 0] + 60).any(1))[0][-1]
+    assert barra(860) > barra(790) + 20

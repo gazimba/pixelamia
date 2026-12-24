@@ -127,14 +127,18 @@ def cor_da_capa(ficha):
     return next((c["cor"] for c in capa.CFG["cores_pelo_nome"]["lista"] if cita(texto, c["palavras"])), None)
 
 
-def boneco_vestido(ficha, direcao, frente, coisas):
-    """Boneco cinza que fixa a pose, já de capa quando ela aparece, na cor que ela tem no desenho de `frente`."""
+def _boneco_cinza(ficha, direcao):
     c = CORPOS[ficha["corpo"]]
     m = getattr(bonecos, c["boneco"]) | c.get("ajuste", {}).get(direcao, {})
-    im = bonecos.desenhar(bonecos.pose(m, 0, True), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
+    return bonecos.desenhar(bonecos.pose(m, 0, True), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
+
+
+def boneco_vestido(ficha, direcao, frente, coisas):
+    """Boneco cinza que fixa a pose, já de capa quando ela aparece, na cor que ela tem no desenho de `frente`."""
+    im = _boneco_cinza(ficha, direcao)
     if coisas:
         im = armas.do_tamanho_de(im, frente)
-    return capa.vestir(im, frente, cor_da_capa(ficha), _de_capuz(ficha)) if mostra_capa(ficha, direcao) else im
+    return capa.vestir(im, frente, cor_da_capa(ficha)) if mostra_capa(ficha, direcao) else im
 
 
 def boneco(ficha, direcao, frente=None):
@@ -167,10 +171,11 @@ def _pano(ficha, frente):
     return capa.onde_esta(frente, cor_da_capa(ficha)) if mostra_capa(ficha, "cima") else None
 
 
-def _pano_sem_engano(ficha, frente):
-    """O mapa da capa quando a cor dela não se confunde com a da roupa, como marrom e cinza se confundem. Senão, None."""
-    cor = cor_da_capa(ficha)
-    return _pano(ficha, frente) if cor and capa.viva(cor) else None
+def _sem_a_capa(ficha, frente):
+    """O desenho de frente sem a capa que aparece atrás do corpo."""
+    m, coisas = _boneco_cinza(ficha, "baixo"), _coisas(ficha, frente)
+    na_mao = np.asarray(coisas)[:, ::-1, 3] > 0 if coisas else np.zeros(frente.size[::-1], bool)
+    return capa.sem_abas(frente, armas.corpo(m.resize(frente.size)), na_mao, _pano(ficha, frente))
 
 
 def quem_mostrar(ficha, direcao, frente):
@@ -183,7 +188,7 @@ def quem_mostrar(ficha, direcao, frente):
         coisas = _coisas(ficha, frente)
         return ImageOps.mirror(frente) if coisas and armas.atras_de_quem_vira(coisas) else frente
     if frente and mostra_capa(ficha, direcao):
-        frente = capa.sem_abas(frente, _pano_sem_engano(ficha, frente))
+        frente = _sem_a_capa(ficha, frente)
     return ImageOps.mirror(frente) if frente and direcao == "cima" and CORPOS[ficha["corpo"]]["tipo"] == "character" else frente
 
 

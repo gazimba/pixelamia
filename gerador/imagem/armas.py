@@ -9,7 +9,8 @@ from .reduzir import recortar
 CFG = CONFIG["armas"]
 
 
-def _corpo(boneco):
+def corpo(boneco):
+    """Onde está o boneco cinza na tela."""
     return np.asarray(boneco.convert("L")) < CFG["fundo"]
 
 
@@ -22,7 +23,7 @@ def _altura(m):
 
 def do_tamanho_de(boneco, frente):
     """O boneco na altura e no lugar em que o personagem saiu de frente, para as coisas na mão caírem no lugar."""
-    (a0, a1), (b0, b1) = _altura(_corpo(boneco)), _altura(recortar(frente)[1])
+    (a0, a1), (b0, b1) = _altura(corpo(boneco)), _altura(recortar(frente)[1])
     escala = (b1 - b0) / (a1 - a0)
     maior = boneco.convert("RGB").resize([round(n * escala) for n in boneco.size], Image.LANCZOS)
     tela = Image.new("RGB", boneco.size, "white")
@@ -55,6 +56,8 @@ def seguradas(frente, quantas, pano=None):
     fora[embaixo:] &= ~(_perna_aberta(m[embaixo:], longe > CFG["do_corpo"]) & (longe < CFG["pernas"]["ate"]))
     miolo = ndimage.binary_opening(fora, iterations=CFG["fino"])  # contorno e fiapo de cabelo somem aqui
     fora = ndimage.binary_closing(miolo, iterations=CFG["fino"] * 2) & m | miolo
+    em_pe = ndimage.binary_opening(fora, np.ones((CFG["em_pe"], 1)))  # perto do chão, cabo e lâmina são altos; retalho de capa, não
+    fora[embaixo:] &= em_pe[embaixo:]
     partes, n = ndimage.label(fora)
     alcance = ndimage.maximum(np.broadcast_to(longe, m.shape), partes, range(1, n + 1)) if n else np.zeros(0)
     area = np.bincount(partes.ravel(), minlength=n + 1)[1:] * (alcance > CFG["alcance"])
@@ -76,7 +79,7 @@ def por_atras(boneco, coisas):
 
 
 def _a_mostra(boneco, coisas):
-    return (np.asarray(coisas)[..., 3] > 0) & ~_corpo(boneco)
+    return (np.asarray(coisas)[..., 3] > 0) & ~corpo(boneco)
 
 
 def aparecem(desenho, boneco, coisas):
@@ -88,7 +91,7 @@ def aparecem(desenho, boneco, coisas):
 def sem_repetidas(desenho, boneco, coisas):
     """Apaga a arma que aparece também do lado em que estava de frente, e só ali: fora do corpo e longe da arma certa."""
     certas = np.asarray(coisas)[..., 3] > 0
-    fica = ndimage.binary_dilation(certas | _corpo(boneco), iterations=CFG["folga_das_certas"])
+    fica = ndimage.binary_dilation(certas | corpo(boneco), iterations=CFG["folga_das_certas"])
     m, apaga = recortar(desenho)[1], np.zeros(certas.shape, bool)
     lugares, n = ndimage.label(certas[:, ::-1])
     for i in range(1, n + 1):

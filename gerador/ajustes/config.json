@@ -85,10 +85,10 @@
     "cabeca": 0.36,
     "pontos": 4,
     "janela": [9, 11],
-    "distancia": [15, 33],
+    "distancia": [13, 33],
     "tons_de_pele": [
       {"pele": [0.62, 1.01], "escuro": 0.42, "branco": 0, "iris": [0.2, 0.6], "sem_vermelho": true, "tom_do_branco": 1, "brilho_da_iris": 1.35},
-      {"pele": [0.33, 0.68], "escuro": 0.27, "branco": 0.04, "iris": [0.35, 0.8], "sem_vermelho": false, "tom_do_branco": 0.9, "brilho_da_iris": 1.05}
+      {"pele": [0.33, 0.68], "escuro": 0.27, "branco": 0.025, "iris": [0.35, 0.8], "sem_vermelho": false, "tom_do_branco": 0.9, "brilho_da_iris": 1.05}
     ],
     "escuro_minimo": 0.2,
     "escuro_maximo": 0.85,
@@ -108,12 +108,13 @@
     "moldes": [
       {"ate": 52, "linhas": ["TT", "BI"], "perfil": ["T", "I"], "boca": 1},
       {"ate": 80, "linhas": ["TT", "BT", "SI"], "perfil": ["TT", "IB"], "boca": 2},
-      {"ate": 999, "linhas": ["PTTT", "TBTI", "PBTI", "PBII"], "perfil": ["TTT", "TIB", "IIB"], "boca": 3}
+      {"ate": 999, "linhas": ["TTTP", "BTIB", "BTIB", "PPPP"], "perfil": ["TTT", "TIB", "IIB"], "boca": 3}
     ],
     "branco": [250, 248, 244],
     "branco_na_sombra": [205, 208, 222],
     "sobra_do_branco": 0.12,
     "iris_viva": 0.6,
+    "iris_para_dentro": 0.65,
     "iris_mais_viva": 0.04,
     "ambar_claro": 130,
     "ambar_escuro": 0.45,
@@ -126,21 +127,20 @@
     "minimo": 0.75,
     "miolo": 0.13,
     "largura_maxima": 0.32,
-    "cor_viva": 0.1,
     "faixa": [0.5, 0.82],
     "tinta": 0.05,
     "barra": [0.6, 0.86],
     "cor_da_frente": {"faixa": [0.62, 0.8], "beirada": [0.02, 0.09], "escuro": 0.46, "mais_claros": 0.7},
-    "abas": [[0.66, 0.88, 0.175], [0.88, 0.94, 0.215]],
+    "abas": {"folga": 16, "escuro": 0.42, "escuro_ate": 0.88, "pano_ate": 0.91, "miolo_do_corpo": 14, "de_fora": 0.55, "cisco": 900},
     "claridade": 0.3,
     "cinza_ate": 0.04,
     "pano": {
       "abaixo_de": 0.42,
-      "luz": {"matiz": 0.25, "croma": 0.075, "claridade": [0.36, 1], "fino": 3, "area": 300},
-      "forro": {"matiz": 0.45, "croma": 0.03, "claridade": [0.2, 0.36], "fino": 5, "area": 1200}
+      "matiz_da_sombra": -1.2,
+      "luz": {"matiz": 0.25, "na_sombra": 0, "croma": 0.075, "claridade": [0.36, 1], "fino": 3, "area": 80},
+      "forro": {"matiz": 0.15, "na_sombra": 0.7, "croma": 0.03, "claridade": [0.2, 0.36], "fino": 4, "area": 500}
     },
     "beira_do_pano": 8,
-    "cisco": 900,
     "cores_pelo_nome": {
       "matiz": 0.35,
       "croma": 0.08,
@@ -158,10 +158,12 @@
     },
     "cinza": [150, 150, 158],
     "altura": [0.345, 0.83],
-    "abertura": 1.0,
+    "comprimento": [0.8, 0.9],
+    "pontas_soltas": 60,
+    "abertura": 1.06,
     "gola": 0.09,
     "contorno": 4,
-    "lateral": [[0, 0.46], [0.08, 0.53], [0.3, 0.57], [0.5, 0.66], [0.72, 0.82], [0.92, 0.97], [1.2, 1]],
+    "lateral": [[0, 0.4], [0.04, 0.56], [0.1, 0.68], [0.25, 0.73], [0.5, 0.77], [0.75, 0.87], [0.92, 0.97], [1.2, 1]],
     "onda": {"altura": 0.022, "voltas": 3.4, "comeco": 0.6, "pontas": 1.6},
     "traco_do_caimento": 0.016,
     "caimento": [[0.15, 0.62, -0.32], [0.27, 0.5, -0.26]],
@@ -176,6 +178,7 @@
     "meio": 0.04,
     "do_corpo": 0.17,
     "alcance": 0.24,
+    "em_pe": 31,
     "pernas": {"abaixo_de": 0.73, "ate": 0.27},
     "folga": 24,
     "folga_das_certas": 7,
@@ -256,7 +259,7 @@
       {"id": "livre", "nome": "Outro formato", "boneco": null, "tipo": "creature", "modelo": "", "texto": "a non-human game creature with exactly the body shape described and nothing more, no human body, no human arms, no human legs"}
     ],
     "nas_costas": [
-      {"palavras": ["capa", "cape", "cloak"], "capa": true, "capuz": {"palavras": ["capuz", "hood"], "com": "its hood rests folded behind the neck", "sem": "plain cape without a hood, its flat upper edge lies straight across the shoulders"}, "texto": "the cape has the same shape and the same color as the cape in image 2, it is one single piece of cloth in front of the body, heavy cloth hanging naturally, irregular soft folds running from the shoulders to the hem with dark shadows between them, curved wavy hem, it hangs from both shoulders over the whole back down to the calves and gets wider toward the hem, both arms are equally visible outside its two side edges, no lining and no second cloth shows behind it, only the head shows above it and the boots below it"},
+      {"palavras": ["capa", "cape", "cloak"], "capa": true, "de_frente": "the long cape hangs straight down behind the legs to the calves, calm, without wind, its hem whole and even", "capuz": {"palavras": ["capuz", "hood"], "com": "its hood rests folded behind the neck", "sem": "the upper edge of the cape is gathered in soft folds around the neck like a wide collar and covers the tops of the shoulders, no hood"}, "texto": "the cape has the same shape and the same color as the cape in image 2, it is one single piece of cloth in front of the body, heavy cloth hanging naturally, irregular soft folds running from the shoulders to the hem with dark shadows between them, one whole wavy hem, it hangs from both shoulders over the whole back down to the calves and gets wider toward the hem, the forearms are equally visible outside its two side edges, no lining and no second cloth shows behind it, only the head shows above it and the boots below it"},
       {"palavras": ["mochila", "backpack"], "de_frente": "wears a backpack, its two straps go over the shoulders", "de_lado": "the backpack hangs behind him, on the right side of the picture, against his back, only its strap shows on the chest", "texto": "the backpack is drawn in front of the body and covers the middle of the back"}
     ],
     "na_mao": [

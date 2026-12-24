@@ -105,11 +105,19 @@ def achar_olho_de_lado(rgb, m, passo, tom):
     return Olhos(y0 + y[j, i] * q, (x0 + x[j, i] * q,), h * q, w * q)
 
 
+def _lado_do_nariz(o):
+    """De onde até onde olhar em cada olho: o canto de fora muitas vezes já é cabelo, e a cor dele viraria a da íris."""
+    if len(o.xs) == 1:
+        return [(int(o.xs[0]), int(o.xs[0] + o.largura))]
+    sobra = o.largura * (1 - CFG["iris_para_dentro"])
+    return [(int(o.xs[0] + sobra), int(o.xs[0] + o.largura)), (int(o.xs[1]), int(o.xs[1] + o.largura - sobra))]
+
+
 def _tintas(rgb, o, passo, tom):
     """Cores tiradas do desenho: pele logo abaixo dos olhos, traço dos cílios e cor da íris."""
     y, fim = int(o.y), int(o.y + o.altura)
     pele = np.median(rgb[fim + 3:int(fim + passo), int(o.xs[0]):int(o.xs[-1] + o.largura)].reshape(-1, 3), 0)
-    olho = np.concatenate([rgb[y:fim, int(x):int(x + o.largura)].reshape(-1, 3) for x in o.xs])
+    olho = np.concatenate([rgb[y:fim, de:ate].reshape(-1, 3) for de, ate in _lado_do_nariz(o)])
     lab, lab_pele = para_lab(olho), para_lab(pele[None])[0]
     matiz, croma = np.arctan2(lab[:, 2], lab[:, 1]), np.hypot(lab[:, 1], lab[:, 2])
     escuro = olho[lab[:, 0] < tom["escuro"] + 0.03]
