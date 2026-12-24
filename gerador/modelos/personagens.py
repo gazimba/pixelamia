@@ -15,7 +15,7 @@ from PIL import Image, ImageOps
 
 from ..configuracao import CONFIG
 from ..erros import AgoraNao, ErroDePedido, NaoExiste
-from ..imagem import bonecos, capa
+from ..imagem import armas, bonecos, capa
 from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno
 from ..imagem.ciclo import cores_de, sprites_do_filme
@@ -93,9 +93,14 @@ def _carrega(ficha, direcao):
 
 
 def _na_mao(ficha, direcao):
-    """Como a arma comprida aparece inteira nesta direção, se ele tiver uma."""
-    de_lado = DIRECOES[direcao].get("rosto") == "lado"
-    return [x["de_lado" if de_lado else "texto"] for x in CFG["na_mao"] if cita(ficha["texto"], x["palavras"])]
+    """Como a arma e o escudo aparecem nesta direção, se ele tiver."""
+    chave = {"lado": "de_lado", "costas": "de_costas"}.get(DIRECOES[direcao].get("rosto"), "texto")
+    return [x[chave] for x in _segura(ficha)]
+
+
+def _segura(ficha):
+    """O que ele leva nas mãos. Quem usa duas armas iguais fica com o que o texto diz."""
+    return [x for x in CFG["na_mao"] if cita(ficha["texto"], x["palavras"]) and not cita(ficha["texto"], x.get("menos", []))]
 
 
 def _olhos(ficha):
@@ -115,16 +120,40 @@ def cor_da_capa(ficha):
     return next((c["cor"] for c in capa.CFG["cores_pelo_nome"]["lista"] if cita(texto, c["palavras"])), None)
 
 
-def boneco(ficha, direcao, frente=None):
+def boneco_vestido(ficha, direcao, frente, coisas):
     """Boneco cinza que fixa a pose, já de capa quando ela aparece, na cor que ela tem no desenho de `frente`."""
     c = CORPOS[ficha["corpo"]]
-    if not c["boneco"]:
-        return None
     m = getattr(bonecos, c["boneco"]) | c.get("ajuste", {}).get(direcao, {})
     im = bonecos.desenhar(bonecos.pose(m, 0, True), direcao, c.get("giro", {}).get(direcao, 0), escala=c.get("escala", 1.0))[0]
-    if not mostra_capa(ficha, direcao):
-        return im
-    return capa.vestir(im, frente, cor_da_capa(ficha))
+    if coisas:
+        im = armas.do_tamanho_de(im, frente)
+    return capa.vestir(im, frente, cor_da_capa(ficha)) if mostra_capa(ficha, direcao) else im
+
+
+def boneco(ficha, direcao, frente=None):
+    """O guia que o modelo segue: o boneco vestido e, de costas, com as armas e o escudo no lugar. None no corpo livre."""
+    if not CORPOS[ficha["corpo"]]["boneco"]:
+        return None
+    coisas = coisas_na_mao(ficha, direcao, frente)
+    im = boneco_vestido(ficha, direcao, frente, coisas)
+    return armas.por_atras(im, coisas) if coisas else im
+
+
+def coisas_na_mao(ficha, direcao, frente):
+    """Recorte das armas e do escudo de `frente`, do lado certo para quem vê de costas. None se não houver."""
+    if direcao != "cima" or not frente or CORPOS[ficha["corpo"]]["tipo"] != "character" or not _segura(ficha):
+        return None
+    return armas.seguradas(frente, _pano(ficha, frente))
+
+
+def _pano(ficha, frente):
+    return capa.onde_esta(frente, cor_da_capa(ficha)) if mostra_capa(ficha, "cima") else None
+
+
+def _pano_sem_engano(ficha, frente):
+    """O mapa da capa quando a cor dela não se confunde com a da roupa, como marrom e cinza se confundem. Senão, None."""
+    cor = cor_da_capa(ficha)
+    return _pano(ficha, frente) if cor and capa.viva(cor) else None
 
 
 def quem_mostrar(ficha, direcao, frente):
@@ -133,7 +162,7 @@ def quem_mostrar(ficha, direcao, frente):
     De costas ela vai espelhada: o que está na mão esquerda de quem olha passa para a direita, como acontece de verdade.
     """
     if frente and mostra_capa(ficha, direcao):
-        frente = capa.sem_abas(frente)
+        frente = capa.sem_abas(frente, _pano_sem_engano(ficha, frente))
     return ImageOps.mirror(frente) if frente and direcao == "cima" and CORPOS[ficha["corpo"]]["tipo"] == "character" else frente
 
 

@@ -7,7 +7,7 @@ from PIL import Image
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
-from ..imagem import capa, grade, vista
+from ..imagem import armas, capa, grade, vista
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
 from ..modelos import objetos, personagens, projetos
@@ -107,10 +107,25 @@ def _repetir(gerar, nota, cfg):
     return melhor
 
 
+def _conferencia_das_costas(ficha, base):
+    """De costas valem a capa inteira e as armas no lugar. A nota é a da pior das duas, em relação ao mínimo dela."""
+    notas = []
+    if personagens.mostra_capa(ficha, "cima"):
+        cor = capa.cor_do_pano(base, personagens.cor_da_capa(ficha))
+        notas.append((partial(capa.inteira, cor=cor), capa.CFG["minimo"]))
+    coisas = personagens.coisas_na_mao(ficha, "cima", base)
+    if coisas:
+        corpo = personagens.boneco_vestido(ficha, "cima", base, coisas)
+        notas.append((partial(armas.aparecem, boneco=corpo, coisas=coisas), armas.CFG["minimo"]))
+    if not notas:
+        return None
+    return lambda desenho: min(nota(desenho) / minimo for nota, minimo in notas), {"tentativas": capa.CFG["tentativas"], "minimo": 1}
+
+
 def _conferencia(ficha, direcao, base):
     """O que conferir no desenho desta direção: (nota, ajustes), ou None quando não há o que conferir."""
-    if personagens.mostra_capa(ficha, direcao):
-        return capa.inteira, capa.CFG
+    if direcao == "cima" and base is not None:
+        return _conferencia_das_costas(ficha, base)
     if direcao not in (personagens.FRENTE, "cima") and base is not None:
         return partial(vista.virou, frente=base), vista.CFG
     return None

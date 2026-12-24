@@ -10,15 +10,34 @@ from .reduzir import recortar
 CFG = CONFIG["capa"]
 
 
+def _do_matiz(lab, cor, croma):
+    alvo = para_lab(np.array([cor]))[0]
+    volta = np.arctan2(lab[..., 2], lab[..., 1]) - np.arctan2(alvo[2], alvo[1])
+    return (np.abs(np.angle(np.exp(1j * volta))) < CFG["cores_pelo_nome"]["matiz"]) & (np.hypot(lab[..., 1], lab[..., 2]) > croma)
+
+
+def viva(cor):
+    lab = para_lab(np.array([cor]))[0]
+    return bool(np.hypot(lab[1], lab[2]) > CFG["cor_viva"])
+
+
+def onde_esta(frente, pedida=None):
+    """Mapa do pano da capa, forro incluído, no desenho de frente."""
+    rgb, m = recortar(frente)
+    cor = pedida or cor_na_frente(frente)
+    pano = np.zeros(m.shape, bool)
+    if cor:
+        pano[m] = _do_matiz(para_lab(rgb[m]), cor, CFG["forro"])
+    pano = ndimage.binary_opening(pano, iterations=2)  # um brilho azulado no metal não é pano
+    return ndimage.binary_dilation(pano, iterations=CFG["beira_do_pano"]) & m
+
+
 def _pontos_do_matiz(rgb, m, cor):
     """Pixels da figura, abaixo da cintura, com o matiz pedido: um escudo ou uma espada na frente da capa não contam."""
     c, linhas = CFG["cores_pelo_nome"], np.nonzero(m.sum(1) > 3)[0]
     comeco, fim = (int(linhas[0] + x * np.ptp(linhas)) for x in CFG["cor_da_frente"]["faixa"])
     pontos = rgb[comeco:fim][m[comeco:fim]]
-    lab, alvo = para_lab(pontos), para_lab(np.array([cor]))[0]
-    volta = np.arctan2(lab[:, 2], lab[:, 1]) - np.arctan2(alvo[2], alvo[1])
-    perto = np.abs(np.angle(np.exp(1j * volta))) < c["matiz"]
-    return pontos[perto & (np.hypot(lab[:, 1], lab[:, 2]) > c["croma"])]
+    return pontos[_do_matiz(para_lab(pontos), cor, c["croma"])]
 
 
 def cor_na_frente(desenho, pedida=None):
@@ -60,10 +79,11 @@ def _tom_claro(pontos):
     return tuple(int(v) for v in np.median(pontos[iguais] if iguais.any() else pontos, 0))
 
 
-def sem_abas(frente):
+def sem_abas(frente, pano=None):
     """O desenho de frente sem as pontas da capa que aparecem dos lados das pernas.
 
     É ele que mostra ao modelo quem desenhar de costas: vendo as pontas, ele as repete atrás da capa que está na frente.
+    Com o mapa do `pano`, só ele some, também entre as pernas: a espada e o escudo que passam ali ficam.
     """
     rgb, m = recortar(frente)
     linhas = np.nonzero(m.sum(1) > 3)[0]
@@ -71,21 +91,27 @@ def sem_abas(frente):
     tronco = np.nonzero(m[topo:int(topo + 0.3 * altura)].any(0))[0]
     meio = (tronco[0] + tronco[-1]) / 2
     saida = np.asarray(frente.convert("RGB")).copy()
+    longe = np.abs(np.arange(m.shape[1]) - meio)
+    if pano is not None:
+        partes, _ = ndimage.label(m & ~pano)
+        ciscos = np.bincount(partes.ravel()) < CFG["cisco"]
+        abaixo = np.arange(m.shape[0])[:, None] > topo + CFG["pano_abaixo_de"] * altura
+        saida[abaixo & (pano | (m & ciscos[partes]))] = 255
+        return Image.fromarray(saida)
     for comeco, fim, metade in CFG["abas"]:
-        faixa = saida[int(topo + comeco * altura):int(topo + fim * altura)]
-        faixa[:, :int(max(0, meio - metade * altura))] = 255
-        faixa[:, int(meio + metade * altura):] = 255
+        faixa = np.s_[int(topo + comeco * altura):int(topo + fim * altura)]
+        saida[faixa][:, longe > metade * altura] = 255
     return Image.fromarray(saida)
 
 
-def _largura_na_frente(desenho):
+def _largura_na_frente(desenho, pedida):
     """Metade da largura da barra da capa no desenho de frente, em relação à altura do personagem."""
-    m = recortar(desenho)[1]
+    m, pano = recortar(desenho)[1], onde_esta(desenho, pedida)
     linhas = np.nonzero(m.sum(1) > 3)[0]
     topo, altura = linhas[0], np.ptp(linhas)
     a, b = (int(topo + x * altura) for x in CFG["barra"])
-    xs = np.nonzero(m[a:b].any(0))[0]
-    return np.ptp(xs) / 2 / altura if len(xs) else 0
+    xs = np.nonzero(pano[a:b].any(0))[0]
+    return min(CFG["largura_maxima"], np.ptp(xs) / 2 / altura) if len(xs) else 0
 
 
 def _pregas(u, t):
@@ -117,6 +143,11 @@ def _pano(altura, meia, cor):
     return Image.fromarray(np.dstack([rgb, dentro * 255]).astype(np.uint8), "RGBA")
 
 
+def cor_do_pano(frente, pedida=None):
+    """A cor em que a capa sai no boneco: a do desenho de frente ou, sem ele, cinza."""
+    return (cor_na_frente(frente, pedida) if frente else None) or tuple(CFG["cinza"])
+
+
 def vestir(boneco, frente=None, cor_pedida=None):
     """O boneco de costas com uma capa inteira por cima, dos ombros às canelas.
 
@@ -125,9 +156,8 @@ def vestir(boneco, frente=None, cor_pedida=None):
     """
     ys, xs = np.nonzero(np.asarray(boneco.convert("L")) < 235)
     corpo, (ombros, barra) = np.ptp(ys), CFG["altura"]
-    cor = cor_na_frente(frente, cor_pedida) if frente else None
-    meia = max(np.ptp(xs) / 2 * CFG["abertura"], _largura_na_frente(frente) * corpo if frente else 0)
-    pano = _pano((barra - ombros) * corpo, meia, cor or CFG["cinza"])
+    meia = max(np.ptp(xs) / 2 * CFG["abertura"], _largura_na_frente(frente, cor_pedida) * corpo if frente else 0)
+    pano = _pano((barra - ombros) * corpo, meia, cor_do_pano(frente, cor_pedida))
     im = boneco.convert("RGB")
     im.paste(pano, (round((xs.min() + xs.max() - pano.width) / 2), int(ys.min() + ombros * corpo)), pano)
     return im
@@ -144,15 +174,17 @@ def _mesmo_pano(lab, cor):
     return tinta & (np.abs(lab[..., 0] - cor[0]) < CFG["claridade"])
 
 
-def inteira(desenho):
-    """De 0 a 1, quanto da figura, entre a cintura e as canelas, tem a tinta da capa. Pano sobrando atrás ou perna à mostra abaixam."""
+def inteira(desenho, cor):
+    """De 0 a 1, quanto do meio da figura, entre a cintura e as canelas, tem a tinta da capa. Perna ou cinto à mostra abaixam.
+
+    `cor`: a que a capa tem no boneco. Sem ela, uma roupa lisa passaria por capa.
+    """
     rgb, m = recortar(desenho)
     linhas = np.nonzero(m.sum(1) > 3)[0]
     topo, altura = linhas[0], np.ptp(linhas)
     faixa = np.s_[int(topo + CFG["faixa"][0] * altura):int(topo + CFG["faixa"][1] * altura):4, ::4]
     m, lab = m[faixa], para_lab(rgb[faixa].reshape(-1, 3)).reshape(*m[faixa].shape, 3)
-    xs = np.nonzero(m.any(0))[0]
-    meio, perto = (xs[0] + xs[-1]) // 2, max(2, np.ptp(xs) // 10)
-    miolo = np.s_[:, meio - perto:meio + perto]
-    cor = np.median(lab[miolo][m[miolo]], 0)
+    meio, lado = m.shape[1] // 2, int(CFG["miolo"] * altura / 4)  # braços, espada e escudo ficam fora da conta
+    m, lab = m[:, meio - lado:meio + lado], lab[:, meio - lado:meio + lado]
+    cor = para_lab(np.array([cor]))[0]
     return float(((_mesmo_pano(lab, cor) & m).sum(1) / np.maximum(1, m.sum(1))).mean())

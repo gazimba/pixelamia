@@ -5,8 +5,9 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from gerador.imagem import animar, bonecos, capa, cores, grade, limpeza, rosto, vista
+from gerador.imagem import animar, armas, bonecos, capa, cores, grade, limpeza, rosto, vista
 from gerador.imagem.reduzir import recortar, reduzir, reduzir_serie
+from gerador.modelos import personagens
 
 
 def test_reduzir_tamanho_fundo_e_contorno():
@@ -121,7 +122,7 @@ def test_capa_inteira_e_reconhecida():
     vestido = capa.vestir(boneco)
     aberta = vestido.copy()
     ImageDraw.Draw(aberta).rectangle((430, 500, 594, 800), fill=(200, 60, 60))  # roupa no meio, capa só dos lados
-    assert capa.inteira(vestido) > capa.CFG["minimo"] > capa.inteira(aberta)
+    assert capa.inteira(vestido, capa.CFG["cinza"]) > capa.CFG["minimo"] > capa.inteira(aberta, capa.CFG["cinza"])
 
 
 def test_parte_fina_nao_vira_risco_preto_e_borda_fica_mais_clara():
@@ -188,10 +189,10 @@ def test_olhos_em_pele_escura():
 
 def test_capa_de_costas_usa_a_cor_da_frente():
     frente = bonecos.desenhar(bonecos.pose(bonecos.AVENTURA, 0, True), "baixo")[0].convert("RGB")
-    ImageDraw.Draw(frente).rectangle((250, 450, 774, 860), fill=(40, 110, 200))
+    ImageDraw.Draw(frente).rectangle((380, 450, 644, 860), fill=(40, 110, 200))
     cor = capa.cor_na_frente(frente)
     larga = frente.copy()
-    ImageDraw.Draw(larga).rectangle((150, 700, 874, 860), fill=cor)
+    ImageDraw.Draw(larga).rectangle((300, 700, 724, 860), fill=cor)
     assert np.abs(np.array(cor) - (40, 110, 200)).max() < 8
     costas = bonecos.desenhar(bonecos.pose(bonecos.AVENTURA, 0, True), "cima")[0]
     assert capa.vestir(costas, frente).getpixel((512, 600)) == cor
@@ -215,3 +216,31 @@ def test_pele_clara_nao_vira_o_branco_da_armadura():
     armadura, pele_na_sombra = [246, 244, 232], [242, 212, 176]
     tons = cores.para_lab(np.array([armadura, pele_na_sombra]))
     assert cores.mais_perto(np.array([[253, 231, 202]], np.uint8), tons)[0] == 1
+
+
+def _guerreiro():
+    """Figura de frente com escudo à direita, espada à esquerda e as pontas de uma capa azul."""
+    im = Image.new("RGB", (512, 512), "white")
+    d = ImageDraw.Draw(im)
+    d.polygon([(200, 200), (312, 200), (360, 420), (152, 420)], fill=(40, 90, 200))
+    d.rectangle((206, 60, 306, 460), fill=(150, 150, 150))
+    d.ellipse((330, 210, 430, 340), fill=(120, 70, 40))
+    d.polygon([(206, 280), (206, 300), (90, 420), (80, 405)], fill=(170, 170, 175))
+    return im.resize((1024, 1024), Image.NEAREST)
+
+
+def test_escudo_e_espada_trocam_de_lado_de_costas():
+    ficha = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}
+    frente = _guerreiro()
+    coisas = personagens.coisas_na_mao(ficha, "cima", frente)
+    tem = np.asarray(coisas)[..., 3] > 0
+    assert tem[500:600, 160:360].any() and tem[760:820, 820:860].any() and not tem[:, 410:614].any()
+    corpo = personagens.boneco_vestido(ficha, "cima", frente, coisas)
+    assert armas.aparecem(armas.por_atras(corpo, coisas), corpo, coisas) > armas.CFG["minimo"] > armas.aparecem(corpo, corpo, coisas)
+    assert personagens.coisas_na_mao(ficha | {"texto": "guerreiro de capa azul"}, "cima", frente) is None
+
+
+def test_referencia_de_costas_perde_a_capa_e_guarda_o_escudo():
+    ficha = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}
+    vista_de_costas = np.asarray(personagens.quem_mostrar(ficha, "cima", _guerreiro()))
+    assert tuple(vista_de_costas[800, 1024 - 690]) == (255, 255, 255) and tuple(vista_de_costas[550, 1024 - 800]) == (120, 70, 40)
