@@ -149,7 +149,7 @@ def _retrato(olhos=True):
     return im
 
 
-@pytest.mark.parametrize("px, linhas, por_olho", [(48, 1, 1), (64, 1, 1), (104, 2, 2)])
+@pytest.mark.parametrize("px, linhas, por_olho", [(48, 1, 1), (64, 1, 1), (104, 2, 1)])
 def test_olhos_saem_limpos_e_iguais_dos_dois_lados(px, linhas, por_olho):
     s = np.asarray(reduzir(_retrato(), px, vista="frente")).astype(int)
     ys, xs = np.nonzero((s[..., :3] == rosto.CFG["branco"]).all(-1) & (s[..., 3] > 0))
@@ -298,3 +298,12 @@ def test_capa_de_costas_tem_o_comprimento_da_frente():
         azul = np.asarray(capa.vestir(costas, frente, (50, 100, 200))).astype(int)
         return np.nonzero((azul[..., 2] > azul[..., 0] + 60).any(1))[0][-1]
     assert barra(860) > barra(790) + 20
+
+
+def test_iris_nao_pega_o_roxo_do_cabelo():
+    im = np.full((60, 60, 3), (240, 205, 180), np.uint8)
+    im[20:40, 5:9] = im[20:40, 51:55] = (110, 70, 100)  # cabelo na sombra
+    im[20:26, 5:25] = im[20:26, 35:55] = (20, 16, 24)
+    im[28:38, 12:20] = im[28:38, 40:48] = (170, 104, 50)
+    iris = rosto._iris(im, rosto.Olhos(20, (5, 35), 20, 20), np.array([240, 205, 180]))
+    assert iris[0] > iris[1] > iris[2] + 20

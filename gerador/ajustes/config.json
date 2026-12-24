@@ -87,8 +87,8 @@
     "janela": [9, 11],
     "distancia": [13, 33],
     "tons_de_pele": [
-      {"pele": [0.62, 1.01], "escuro": 0.42, "branco": 0, "iris": [0.2, 0.6], "sem_vermelho": true, "tom_do_branco": 1, "brilho_da_iris": 1.35},
-      {"pele": [0.33, 0.68], "escuro": 0.27, "branco": 0.025, "iris": [0.35, 0.8], "sem_vermelho": false, "tom_do_branco": 0.9, "brilho_da_iris": 1.05}
+      {"pele": [0.62, 1.01], "escuro": 0.42, "branco": 0, "tom_do_branco": 1},
+      {"pele": [0.33, 0.68], "escuro": 0.27, "branco": 0.025, "tom_do_branco": 0.84}
     ],
     "escuro_minimo": 0.2,
     "escuro_maximo": 0.85,
@@ -108,18 +108,14 @@
     "moldes": [
       {"ate": 52, "linhas": ["TT", "BI"], "perfil": ["T", "I"], "boca": 1},
       {"ate": 80, "linhas": ["TT", "BT", "SI"], "perfil": ["TT", "IB"], "boca": 2},
-      {"ate": 999, "linhas": ["TTTP", "BTIB", "BTIB", "PPPP"], "perfil": ["TTT", "TIB", "IIB"], "boca": 3}
+      {"ate": 999, "linhas": ["TTTP", "BTIP", "BTIP", "PPPP"], "perfil": ["TTT", "TIB", "IIB"], "boca": 3}
     ],
     "branco": [250, 248, 244],
     "branco_na_sombra": [205, 208, 222],
     "sobra_do_branco": 0.12,
-    "iris_viva": 0.6,
     "iris_para_dentro": 0.65,
-    "iris_mais_viva": 0.04,
-    "ambar_claro": 130,
-    "ambar_escuro": 0.45,
-    "iris_cinza": 0.012,
-    "iris_vermelha": {"matiz": 0.62, "croma": 0.08},
+    "iris": {"altura": [0.35, 1.1], "claridade": [0.4, 0.72], "tom": 0.8, "croma": 0.05, "longe_da_pele": 0.035, "sombra": [-1.6, 0.6], "roxo_ate": -0.2, "roxo_vivo": 0.09, "pontos": 12, "sem_cor": [110, 66, 44]},
+    "pele_ate": 3,
     "boca": {"de": 3, "ate": 9, "risco": 45, "largura": 0.45, "tom": [0.78, 0.6, 0.6]}
   },
   "capa": {

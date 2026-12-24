@@ -114,29 +114,30 @@ def _lado_do_nariz(o):
 
 
 def _tintas(rgb, o, passo, tom):
-    """Cores tiradas do desenho: pele logo abaixo dos olhos, traço dos cílios e cor da íris."""
-    y, fim = int(o.y), int(o.y + o.altura)
-    pele = np.median(rgb[fim + 3:int(fim + passo), int(o.xs[0]):int(o.xs[-1] + o.largura)].reshape(-1, 3), 0)
+    """Cores tiradas do desenho: pele em volta do nariz, traço dos cílios e cor da íris."""
+    fim, meio = int(o.y + o.altura), (o.xs[0] + o.xs[-1] + o.largura) / 2
+    abaixo = np.median(rgb[fim + 3:int(fim + passo), int(o.xs[0]):int(o.xs[-1] + o.largura)].reshape(-1, 3), 0)
+    olho = np.concatenate([rgb[int(o.y):fim, de:ate].reshape(-1, 3) for de, ate in _lado_do_nariz(o)])
+    traco = np.percentile(olho[para_lab(olho)[:, 0] < tom["escuro"] + 0.03], 15, axis=0)
+    pele = abaixo
+    if len(o.xs) > 1:  # debaixo dos olhos pode haver bochecha rosada; em volta do nariz e da boca está o tom do rosto
+        rosto = rgb[fim:int(fim + CFG["pele_ate"] * passo), int(meio - 3 * passo):int(meio + 3 * passo)].reshape(-1, 3)
+        rosto = rosto[np.abs(rosto - abaixo).max(-1) < CFG["perto_da_pele"]]
+        pele = np.median(rosto, 0) if len(rosto) else abaixo
+    return pele, traco, _iris(rgb, o, pele)
+
+
+def _iris(rgb, o, pele):
+    """A cor viva no miolo dos olhos. O rosa e o roxo apagado ali são sombra da pele e cabelo."""
+    c = CFG["iris"]
+    y, fim = (int(o.y + o.altura * x) for x in c["altura"])
     olho = np.concatenate([rgb[y:fim, de:ate].reshape(-1, 3) for de, ate in _lado_do_nariz(o)])
     lab, lab_pele = para_lab(olho), para_lab(pele[None])[0]
     matiz, croma = np.arctan2(lab[:, 2], lab[:, 1]), np.hypot(lab[:, 1], lab[:, 2])
-    escuro = olho[lab[:, 0] < tom["escuro"] + 0.03]
-    vermelho = (np.abs(matiz) < CFG["iris_vermelha"]["matiz"]) & (croma > CFG["iris_vermelha"]["croma"])
-    # o vermelho que aparece no olho é sombra da pele ou cabelo ruivo na frente
-    if not tom["sem_vermelho"]:
-        vermelho[:] = False
-    # íris âmbar tem o matiz da pele, só que mais viva; o cinza é o branco do olho na sombra
-    outro_tom = np.abs(matiz - np.arctan2(lab_pele[2], lab_pele[1])) > 0.6
-    outro_tom |= croma > np.hypot(lab_pele[1], lab_pele[2]) + CFG["iris_mais_viva"]
-    outro_tom &= croma > CFG["iris_cinza"]
-    quais = (lab[:, 0] > tom["iris"][0]) & (lab[:, 0] < tom["iris"][1]) & outro_tom & ~vermelho
-    iris, croma = olho[quais], croma[quais]
-    # a parte mais viva: a média puxaria para o preto da pupila
-    iris = np.median(iris[croma >= np.quantile(croma, CFG["iris_viva"])] if len(iris) > 40 else escuro, 0)
-    traco, iris = np.percentile(escuro, 15, axis=0), np.clip(iris * tom["brilho_da_iris"] + 12, 0, 255)
-    if iris[0] > 2 * iris[2] and iris[0] > CFG["ambar_claro"]:  # laranja vivo em poucos pixels parece olho de monstro
-        iris = iris + (traco - iris) * CFG["ambar_escuro"]
-    return pele, traco, iris
+    da_sombra = (matiz > c["sombra"][0]) & (matiz < c["sombra"][1]) & ((matiz > c["roxo_ate"]) | (croma < c["roxo_vivo"]))
+    longe = np.hypot(np.hypot(lab[:, 1] - lab_pele[1], lab[:, 2] - lab_pele[2]), (lab[:, 0] - lab_pele[0]) / 2) > c["longe_da_pele"]
+    viva = olho[(lab[:, 0] > c["claridade"][0]) & (lab[:, 0] < c["claridade"][1]) & (croma > c["croma"]) & longe & ~da_sombra]
+    return np.median(viva, 0) * c["tom"] if len(viva) >= c["pontos"] else np.array(c["sem_cor"], float)
 
 
 def _boca(rgb, o, passo, pele, linha_do_sprite):
