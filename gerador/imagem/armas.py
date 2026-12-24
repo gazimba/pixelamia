@@ -185,11 +185,24 @@ def so_a_arma(coisas, mao, cabo_liso=False):
         curto = -1 if -tem.min() < tem.max() else 1
         if (tem * curto).max() < c["ponta"]["cabo_curto"]:  # depois da ponta de um cabo curto vem bolsa ou cinto; lança segue até o chão
             cor[(ao_longo * curto > c["ponta"]["ate"]) & da_arma, 3] = 0
+            if cabo_liso:
+                _continua_o_cabo(cor, mao, curto)
     partes, n = ndimage.label((cor[..., 3] > 0) & da_arma)
     if n:
         area = np.bincount(partes.ravel())[1:]
         cor[np.isin(partes, np.nonzero(area < c["retalho"] * area.max())[0] + 1), 3] = 0
     return Image.fromarray(cor)
+
+
+def _continua_o_cabo(cor, mao, curto):
+    """Faz o cabo aparecer do outro lado da mão, com o pedaço que está antes dela: no desenho de frente, a mão e a bolsa o escondem."""
+    c, eixo = CFG["mao"], np.array(mao.eixo) * curto
+    linhas, colunas = np.mgrid[:cor.shape[0], :cor.shape[1]]
+    ao_longo = (colunas - mao.x) * eixo[0] + (linhas - mao.y) * eixo[1]
+    de_lado = np.abs((colunas - mao.x) * eixo[1] - (linhas - mao.y) * eixo[0])
+    ys, xs = np.nonzero((ao_longo > 0) & (ao_longo < c["ponta"]["continua"] * mao.altura) & (de_lado < c["meio_cabo"] * mao.altura))
+    volta = 2 * ao_longo[ys, xs]
+    cor[ys, xs] = cor[(ys - volta * eixo[1]).round().astype(int), (xs - volta * eixo[0]).round().astype(int)]
 
 
 def afastar(coisas, mao):

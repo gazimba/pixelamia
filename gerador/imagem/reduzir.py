@@ -83,18 +83,34 @@ def _recortar(pixels, formato, tol):
     dist = np.sqrt(((a - np.median(borda, 0)) ** 2).sum(-1))
     s = np.zeros(dist.shape, bool)
     s[0] = s[-1] = s[:, 0] = s[:, -1] = True
-    fundo = espalhar(s, dist < tol)
+    liso = fundo = espalhar(s, dist < tol)
     # sombra no chão: cinza claro e neutro encostado no fundo, sem traço escuro no meio
     sombra = (np.ptp(a, axis=-1) < 9) & (a.min(-1) > 200) & ~fundo
     traco = a @ [0.299, 0.587, 0.114] < tintas.CFG["traco_escuro"]
     s = espalhar(_encostado(fundo, traco, 2) & sombra, sombra)
     if s.sum() > 300:
-        fundo |= s
-    fundo |= _sombra_do_chao(a, fundo, traco)
+        fundo = fundo | s
+    fundo = fundo | _sombra_do_chao(a, fundo, traco)
+    fundo = fundo & ~_presa_no_desenho(fundo & ~liso, fundo)
     fundo = espalhar(fundo, fundo | (dist < tol))  # sem a sombra, o vão entre as pernas se liga ao resto
     rgb, m = a.astype(np.uint8), ~(fundo | _vaos(dist, tol, traco, fundo))
     rgb.flags.writeable = m.flags.writeable = False
     return rgb, m
+
+
+def _presa_no_desenho(mancha, fundo):
+    """O que parece sombra mas tem desenho logo acima e logo abaixo, como o anel claro de uma lança: apagar partiria a peça."""
+    c, fica, figura = tintas.CFG["sombra_presa"], np.zeros_like(mancha), ~fundo & ~mancha
+    manchas, folga = _manchas(mancha), c["folga"]
+    quais, tamanhos = np.unique(manchas[mancha], return_counts=True)
+    for n in quais[tamanhos > c["menor"]]:
+        ys, xs = np.nonzero(manchas == n)
+        colunas = slice(xs.min(), xs.max() + 1)
+        acima = figura[max(0, ys.min() - folga):ys.min() + 1, colunas].any(0).mean()
+        abaixo = figura[ys.max():ys.max() + folga + 1, colunas].any(0).mean()
+        if min(acima, abaixo) > c["dos_dois_lados"]:
+            fica |= manchas == n
+    return fica
 
 
 def _sombra_do_chao(a, fundo, traco):

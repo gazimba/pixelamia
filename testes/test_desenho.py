@@ -398,3 +398,25 @@ def test_escudo_que_some_de_costas_e_recusado_mesmo_com_a_arma_certa():
     sem_escudo = np.asarray(coisas).copy()
     sem_escudo[:, :512, 3] = 0
     assert armas.aparecem(armas.por_atras(corpo, Image.fromarray(sem_escudo)), corpo, coisas) < armas.CFG["minimo"]
+
+
+def test_anel_claro_perto_do_chao_nao_parte_a_lanca():
+    im = Image.new("RGB", (1024, 1024), "white")
+    d = ImageDraw.Draw(im)
+    d.rectangle((412, 120, 612, 920), fill=(70, 80, 50))
+    d.rectangle((730, 60, 756, 920), fill=(60, 35, 25))
+    d.rectangle((735, 860, 756, 885), fill=(200, 196, 185))  # encosta no fundo pela direita, sem traço escuro
+    assert recortar(im)[1][872, 735:754].all()
+    d.rectangle((640, 890, 720, 925), fill=(200, 198, 196))  # sombra solta no chão continua saindo
+    assert not recortar(im)[1][905, 660:700].any()
+
+
+def test_cabo_do_machado_continua_abaixo_da_mao():
+    ficha, frente = {"texto": "ferreiro com um martelo", "corpo": "detalhado"}, Image.new("RGB", (1024, 1024), "white")
+    d = ImageDraw.Draw(frente)
+    d.rectangle((412, 120, 612, 920), fill=(70, 80, 50))
+    d.rectangle((330, 200, 350, 510), fill=(90, 60, 40))  # o cabo acaba na mão
+    d.rectangle((300, 180, 380, 240), fill=(90, 100, 140))
+    d.ellipse((308, 460, 372, 524), fill=(210, 140, 110))
+    coisas = np.asarray(personagens.coisas_na_mao(ficha, "cima", frente))
+    assert (coisas[560, 640:, 3] > 0).sum() > 10 and not (coisas[720, 640:, 3] > 0).any()
