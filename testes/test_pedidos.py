@@ -51,6 +51,17 @@ def test_pedidos_de_personagem_sem_lacunas():
                 assert t.count("{") == t.count("{vista}") <= 1 and "game prop" not in t
 
 
+def test_movimento_muda_com_a_vista_e_com_a_arma():
+    gente, bicho = {"texto": "guerreiro com uma espada", "corpo": "detalhado"}, {"texto": "raposa", "corpo": "quatro-patas"}
+    andar = personagens.escolher_movimento(gente, "andar")
+    assert "toward the viewer" in personagens.texto_na_vista(andar, "baixo")
+    assert personagens.texto_na_vista(andar, "esquerda") == andar["texto"]
+    for proprio in (personagens.escolher_movimento(bicho, "andar"), personagens.escolher_movimento(gente, "andar", "limps")):
+        assert personagens.texto_na_vista(proprio, "baixo") == proprio["texto"]
+    assert "slash" in personagens.escolher_movimento(gente, "atacar")["texto"]
+    assert "slash" not in personagens.escolher_movimento(bicho, "atacar")["texto"]
+
+
 def test_temas_misturam_com_um_principal():
     um, dois = temas.frase(["medieval"], "objeto"), temas.frase(["medieval", "futurista"], "objeto")
     assert "medieval" in um and "futuristic" not in um

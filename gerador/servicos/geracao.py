@@ -200,7 +200,7 @@ def _filmar_direcao(_, proj, ident, direcao, movimento):
         sprite = im.convert("RGBA")
     fundo = personagens.fundo_do_filme(sprite)
     inicio = motor.enviar(personagens.comeco_do_filme(sprite, fundo), "pixelamia-inicio.png")
-    pedido = personagens.pedido_de_filme(ficha, direcao, movimento["texto"], fundo)
+    pedido = personagens.pedido_de_filme(ficha, direcao, personagens.texto_na_vista(movimento, direcao), fundo)
     quadros = motor.filmar(personagens.CFG["filme"], pedido, _semente(), inicio,
                            volta=personagens.termina_como_comeca(direcao, movimento))
     personagens.por_movimento(proj, ident, direcao, movimento, quadros)

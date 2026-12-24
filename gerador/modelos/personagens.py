@@ -46,6 +46,8 @@ def escolher_movimento(ficha, nome, texto=None):
     if nome in MOVIMENTOS:
         m = dict(MOVIMENTOS[nome])
         m["texto"] = m.get("por_corpo", {}).get(ficha["corpo"], m["texto"])
+        if m["id"] == "atacar" and e_gente(ficha) and _arma(ficha):
+            m["texto"] = _arma(ficha)["ataque"]
     elif texto:  # inventado: começa e termina parado
         m = CFG["movimento_inventado"] | {"id": projetos.apelido(nome, "movimento"), "nome": nome.strip()[:40]}
         if m["id"] in {*MOVIMENTOS, "parado", "bruto"}:
@@ -55,6 +57,12 @@ def escolher_movimento(ficha, nome, texto=None):
     else:
         raise ErroDePedido("Descreva o movimento.")
     return m | {"texto": (texto or m["texto"]).strip()}
+
+
+def texto_na_vista(movimento, direcao):
+    """O texto do movimento para esta direção. O que a pessoa escreveu ou o que é próprio do corpo vale em todas."""
+    pronto = MOVIMENTOS.get(movimento["id"], {})
+    return pronto.get("por_vista", {}).get(direcao, movimento["texto"]) if movimento["texto"] == pronto.get("texto") else movimento["texto"]
 
 
 def modelos_do_filme():
