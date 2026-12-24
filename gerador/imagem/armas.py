@@ -1,4 +1,6 @@
 """O que o personagem segura, visto de costas: sai do desenho de frente, espelhado, e entra no boneco que o modelo segue."""
+from typing import NamedTuple
+
 import numpy as np
 from PIL import Image, ImageOps
 from scipy import ndimage
@@ -101,8 +103,19 @@ def por_atras(boneco, coisas):
     return im
 
 
+class Mao(NamedTuple):
+    """A mão que segura a arma, vista de costas, na tela do desenho."""
+
+    x: float
+    y: float
+    topo: float  # primeira linha da figura
+    altura: float  # da figura toda, para medir o resto em partes dela
+    eixo: tuple  # direção do cabo
+    lado: int  # 1 se está à direita de quem olha, -1 à esquerda
+
+
 def achar_mao(frente, coisas, ate_do_cabo=1):
-    """(x, y, altura da figura) da mão que segura a arma, vista de costas: onde o cabo engrossa, na altura dos braços.
+    """A mão da arma, onde o cabo engrossa, na altura dos braços. None se não houver.
 
     `ate_do_cabo`: parte da arma, a partir do corpo, em que a mão pode estar; na espada, só o punho.
     """
@@ -110,9 +123,8 @@ def achar_mao(frente, coisas, ate_do_cabo=1):
     topo, base = _altura(recortar(frente)[1])
     altura, tem = base - topo, np.asarray(coisas)[..., 3] > 0
     meio_da_tela = tem.shape[1] // 2
-    if tem[:, meio_da_tela:].any():  # com arma e escudo, o escudo fica do outro lado
-        tem[:, :meio_da_tela] = False
-    ys, xs = np.nonzero(tem)
+    lado = 1 if tem[:, meio_da_tela:].any() else -1  # com arma e escudo, o escudo fica do outro lado
+    ys, xs = np.nonzero(tem & _do_lado(tem.shape, lado))
     if not len(xs):
         return None
     meio = np.array([xs.mean(), ys.mean()])
@@ -130,36 +142,82 @@ def achar_mao(frente, coisas, ate_do_cabo=1):
     if not braco.any():
         return None
     x, y = pontos[np.argmax(np.where(braco, grosso, -1))]
-    return float(x), float(y), float(altura)
+    x, y, eixo = _no_cabo(xs, ys, x, y, eixo, altura)
+    return Mao(float(x), float(y), float(topo), float(altura), tuple(eixo), lado)
 
 
-def so_o_cabo(im, mao):
-    """A imagem sem o que passa do punho para fora do corpo: de frente é a pulseira; de costas ela ficaria solta depois da mão."""
-    c, (x, y, altura) = CFG["mao"], mao
-    linhas, colunas = np.ogrid[:im.height, :im.width]
-    fora = (colunas - x) * np.sign(x - im.width / 2)
-    solta = (np.abs(linhas - y) < c["pulseira"][1] * altura) & (fora > c["raio"] * altura) & (fora < c["pulseira"][0] * altura)
-    nada = Image.new(im.mode, im.size, (255,) * 3 + (0,) * (len(im.mode) - 3))
-    return Image.composite(nada, im, Image.fromarray(solta))
+def _no_cabo(xs, ys, x, y, eixo, altura):
+    """O ponto e a direção acertados pelo cabo: a reta perto dos dados que mais passa por dentro da arma. Manga e lâmina torta a desviam."""
+    c, melhor = CFG["mao"], (-1, None)
+    pula = max(1, len(xs) // c["amostra"])
+    pontos = np.array([xs[::pula] - x, ys[::pula] - y]).T
+    for grau in np.arange(-c["gira"], c["gira"] + 1):
+        a = np.radians(grau)
+        d = np.array([eixo[0] * np.cos(a) - eixo[1] * np.sin(a), eixo[0] * np.sin(a) + eixo[1] * np.cos(a)])
+        lados = pontos @ (-d[1], d[0])
+        for passo in np.linspace(-1, 1, 9) * c["desvia"] * altura:
+            dentro = int((np.abs(lados - passo) < c["meio_cabo"] * altura / 2).sum())
+            if dentro > melhor[0]:
+                melhor = dentro, (x - d[1] * passo, y + d[0] * passo, d)
+    return melhor[1]
+
+
+def _do_lado(forma, lado):
+    """A metade da tela em que a mão está."""
+    colunas = np.arange(forma[1]) - forma[1] // 2
+    return np.broadcast_to(colunas >= 0 if lado > 0 else colunas < 0, forma)
+
+
+def so_a_arma(coisas, mao, cabo_liso=False):
+    """As coisas sem o braço de frente que veio no recorte: manga e ombreira do lado do corpo e, no cabo liso, a pulseira do outro."""
+    c, cor = CFG["mao"], np.asarray(coisas).copy()
+    linhas, colunas = np.ogrid[:cor.shape[0], :cor.shape[1]]
+    para_fora = (colunas - mao.x) * mao.lado
+    longe_do_cabo = np.abs((colunas - mao.x) * mao.eixo[1] - (linhas - mao.y) * mao.eixo[0]) > c["meio_cabo"] * mao.altura
+    braco = (para_fora < 0) & (linhas > mao.topo + c["ombro"] * mao.altura)
+    if cabo_liso:
+        braco = braco | ((para_fora >= 0) & (np.abs(linhas - mao.y) < c["pulseira"] * mao.altura))
+    da_arma = _do_lado(cor.shape[:2], mao.lado)
+    cor[braco & longe_do_cabo & da_arma, 3] = 0
+    ao_longo = ((colunas - mao.x) * mao.eixo[0] + (linhas - mao.y) * mao.eixo[1]) / mao.altura
+    tem = ao_longo[(cor[..., 3] > 0) & da_arma]
+    if len(tem):
+        curto = -1 if -tem.min() < tem.max() else 1
+        if (tem * curto).max() < c["ponta"]["cabo_curto"]:  # depois da ponta de um cabo curto vem bolsa ou cinto; lança segue até o chão
+            cor[(ao_longo * curto > c["ponta"]["ate"]) & da_arma, 3] = 0
+    partes, n = ndimage.label((cor[..., 3] > 0) & da_arma)
+    if n:
+        area = np.bincount(partes.ravel())[1:]
+        cor[np.isin(partes, np.nonzero(area < c["retalho"] * area.max())[0] + 1), 3] = 0
+    return Image.fromarray(cor)
+
+
+def afastar(coisas, mao):
+    """(coisas, mão) com a arma longe do corpo: de costas o braço abre para o lado e o antebraço aparece. Não passa da beira da tela."""
+    cor = np.asarray(coisas)
+    da_arma = cor * _do_lado(cor.shape[:2], mao.lado)[..., None]
+    xs = np.nonzero(da_arma[..., 3].any(0))[0]
+    if not len(xs):
+        return coisas, mao
+    sobra = (cor.shape[1] - 1 - xs[-1] if mao.lado > 0 else xs[0]) - CFG["mao"]["beira"]
+    falta = CFG["mao"]["longe"] * mao.altura - abs(mao.x - cor.shape[1] / 2)
+    anda = mao.lado * int(max(0, min(sobra, falta)))
+    parada = cor - da_arma
+    movida = np.roll(da_arma, anda, 1)
+    return Image.fromarray(np.where(movida[..., 3:] > 0, movida, parada)), mao._replace(x=mao.x + anda)
+
+
+def sem_a_arma(desenho, coisas, mao):
+    """O desenho sem a arma e a mão que a segura: vendo as duas por cima do braço, o modelo as repete assim nas costas."""
+    tem = (np.asarray(coisas)[..., 3] > 0) & _do_lado(coisas.size[::-1], mao.lado)
+    perto = ndimage.binary_dilation(tem, iterations=CFG["fino"] * 2) & _do_lado(tem.shape, mao.lado)
+    return Image.composite(Image.new("RGB", desenho.size, "white"), desenho.convert("RGB"), Image.fromarray(perto))
 
 
 def no_boneco(boneco, frente, x, y):
     """O ponto (x, y) da tela no boneco antes de `do_tamanho_de`."""
     escala, a0, b0 = _encaixe(boneco, frente)
     return (x - boneco.width / 2) / escala + boneco.width / 2, (y - b0) / escala + a0
-
-
-def sem_dedos(desenho, mao):
-    """O desenho com a mão da arma lisa, da cor dela: vendo os dedos de frente, o modelo os repete nas costas."""
-    x, y, altura = mao
-    rgb, m = recortar(desenho)
-    linhas, colunas = np.ogrid[:m.shape[0], :m.shape[1]]
-    onde = m & (np.hypot(colunas - x, linhas - y) < CFG["mao"]["raio"] * altura)
-    if not onde.any():
-        return desenho
-    saida = np.asarray(desenho.convert("RGB")).copy()
-    saida[onde] = np.median(rgb[onde], 0)
-    return Image.fromarray(saida)
 
 
 def _a_mostra(boneco, coisas):

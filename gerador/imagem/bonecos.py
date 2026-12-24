@@ -66,9 +66,10 @@ def pose(m, fase, parado=False, mao_em=None):
         for lado, f in ((-1, fase + 0.5), (1, fase)):
             dy = 0 if parado else _pe(f, passo * 0.8, 0)[0]
             ombro, mao = (lado * o, 0, alto - 0.03), (lado * (o + 0.03), dy, alto - m["braco"] + abs(dy) * 0.35)
+            dobra = (0, -1, 0)
             if mao_em and mao_em[0] * lado > 0:
-                mao = (mao_em[0], 0, mao_em[1])
-            j = _junta(ombro, mao, m["braco"] * 1.03, (0, -1, 0))
+                mao, dobra = (mao_em[0], 0, mao_em[1]), (0, -0.3, -1)  # cotovelo para baixo, antebraço à mostra
+            j = _junta(ombro, mao, m["braco"] * 1.03, dobra)
             osso(ombro, j, g * 0.85, g * 0.75, 0.66)
             osso(j, mao, g * 0.75, g * 0.8, 0.66)
         c = m["cabeca"]

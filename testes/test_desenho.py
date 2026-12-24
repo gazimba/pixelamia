@@ -229,6 +229,12 @@ def _guerreiro():
     return im.resize((1024, 1024), Image.NEAREST)
 
 
+def _repete_a_espada(desenho, coisas):
+    """Desenha a espada também do lado do escudo, como o modelo às vezes faz."""
+    espada = coisas.crop((512, 0, 1024, 1024)).transpose(Image.FLIP_LEFT_RIGHT)
+    desenho.paste(espada, (0, 0), espada)
+
+
 def test_escudo_e_espada_trocam_de_lado_de_costas():
     ficha = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}
     frente = _guerreiro()
@@ -252,9 +258,10 @@ def test_espada_repetida_de_costas_some():
     coisas = personagens.coisas_na_mao(ficha, "cima", frente)
     certo = armas.por_atras(personagens.boneco_vestido(ficha, "cima", frente), coisas)
     repetida = certo.copy()
-    ImageDraw.Draw(repetida).polygon([(412, 560), (412, 600), (180, 840), (160, 810)], fill=(90, 100, 140))
+    _repete_a_espada(repetida, coisas)
     limpo = np.asarray(personagens.sem_repetidas(ficha, "cima", frente, repetida))
-    assert tuple(limpo[790, 210]) == (255, 255, 255) and tuple(limpo[790, 1024 - 210]) == (90, 100, 140)
+    ponta = int(np.nonzero(np.asarray(coisas)[790, 512:, 3])[0].mean()) + 512
+    assert tuple(limpo[790, 1023 - ponta]) == (255, 255, 255) and tuple(limpo[790, ponta]) == (90, 100, 140)
     assert personagens.sem_repetidas(ficha, "cima", frente, certo) is certo
 
 
@@ -344,7 +351,7 @@ def test_arma_repetida_de_costas_ou_na_frente_do_corpo_e_recusada():
     coisas, corpo = personagens.coisas_na_mao(ficha, "cima", frente), personagens.boneco_vestido(ficha, "cima", frente)
     costas = armas.por_atras(corpo, coisas)
     com_duas = costas.copy()
-    ImageDraw.Draw(com_duas).polygon([(412, 560), (412, 600), (180, 840), (160, 810)], fill=(90, 100, 140))
+    _repete_a_espada(com_duas, coisas)
     assert armas.uma_de_cada(costas, corpo, coisas) == 1 and armas.uma_de_cada(com_duas, corpo, coisas) == 0
 
     lado, ate = personagens.boneco(ficha, "esquerda", frente), personagens.onde_comeca_o_corpo(ficha, "esquerda", frente)
@@ -354,19 +361,21 @@ def test_arma_repetida_de_costas_ou_na_frente_do_corpo_e_recusada():
     assert armas.sem_sobra(outra, lado, ate) < minimo <= armas.sem_sobra(lado, lado, ate)
 
 
-def test_de_costas_o_braco_dobra_ate_a_arma_e_a_mao_fica_sem_dedos():
+def test_de_costas_o_braco_abre_ate_a_arma_que_fica_atras_dele():
     ficha, frente = {"texto": "ferreiro com um martelo", "corpo": "detalhado"}, Image.new("RGB", (1024, 1024), "white")
     d = ImageDraw.Draw(frente)
     d.rectangle((412, 120, 612, 920), fill=(70, 80, 50))
-    d.rectangle((290, 200, 310, 600), fill=(90, 60, 40))
-    d.rectangle((260, 180, 340, 240), fill=(90, 100, 140))
-    d.ellipse((268, 460, 332, 524), fill=(210, 140, 110))
-    d.line((275, 492, 325, 492), fill=(20, 10, 10), width=5)  # os dedos
-    x, y, _ = armas.achar_mao(frente, personagens.coisas_na_mao(ficha, "cima", frente))
-    assert abs(x - (1024 - 300)) < 15 and abs(y - 492) < 20
-    guia = np.asarray(personagens.boneco(ficha, "cima", frente))[int(y), int(x)]
-    assert guia[0] == guia[1] == guia[2] < armas.CFG["fundo"]  # a mão cinza do boneco cobre a do desenho
-    assert tuple(np.asarray(personagens.quem_mostrar(ficha, "cima", frente))[492, 1024 - 300]) == (210, 140, 110)
+    d.rectangle((330, 200, 350, 600), fill=(90, 60, 40))
+    d.rectangle((300, 180, 380, 240), fill=(90, 100, 140))
+    d.ellipse((308, 460, 372, 524), fill=(210, 140, 110))
+    guia, coisas = np.asarray(personagens.boneco(ficha, "cima", frente)).astype(int), personagens.coisas_na_mao(ficha, "cima", frente)
+    cabo = np.nonzero(np.asarray(coisas)[420, :, 3])[0].mean()
+    assert abs(cabo - (512 + armas.CFG["mao"]["longe"] * 800)) < 15  # antes estava a 172 do meio
+    braco = guia[492, 640:int(cabo)]
+    assert (np.ptp(braco, -1) == 0).all() and (braco < armas.CFG["fundo"]).mean() > 0.6  # só o braço cinza, que cobre o cabo
+    assert np.ptp(guia[420, int(cabo)]) > 0
+    quem = np.asarray(personagens.quem_mostrar(ficha, "cima", frente))
+    assert (quem[:, 690:] == 255).all() and (quem[500, 512] != 255).any()  # sem a arma de frente
 
 
 def test_costas_nuas_de_quem_esta_vestido_sao_recusadas():
@@ -378,6 +387,6 @@ def test_costas_nuas_de_quem_esta_vestido_sao_recusadas():
 
 
 def test_pulseira_nao_sobra_depois_da_mao():
-    im = Image.new("RGBA", (1024, 1024), (90, 60, 40, 255))
-    limpa = np.asarray(armas.so_o_cabo(im, (700.0, 500.0, 800.0)))[..., 3]
-    assert limpa[500, 700] and not limpa[500, 760] and limpa[500, 640] and limpa[300, 760]
+    im, mao = Image.new("RGBA", (1024, 1024), (90, 60, 40, 255)), armas.Mao(700.0, 500.0, 100.0, 800.0, (0.0, 1.0), 1)
+    limpa = np.asarray(armas.so_a_arma(im, mao, cabo_liso=True))[..., 3]
+    assert limpa[500, 700] and not limpa[500, 760] and not limpa[500, 640] and limpa[250, 760] and limpa[500, 300]
