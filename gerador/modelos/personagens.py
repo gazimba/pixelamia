@@ -632,17 +632,22 @@ def _tiras(d, ficha, mov):
     return {x: _quadros(d / f"{mov}-{x}.png", ficha["tela"]) for x in ficha["movimentos"][mov]["direcoes"]}
 
 
-def salvar(proj, ident, nome):
-    """Folhas prontas para o jogo: uma linha por direção, todas com o mesmo corte e os pés no mesmo lugar."""
-    ficha, d, s = ler(proj, ident), pasta(proj, ident), projetos.pasta_dos_salvos(proj)
-    base = projetos.nome_livre(s, nome, "personagem")
-    conjuntos = {"parado": {x: [Image.open(d / f"{x}.png").convert("RGBA")] for x in ficha["direcoes"]}}
-    conjuntos |= {m: _tiras(d, ficha, m) for m in ficha["movimentos"]}
-    usado = np.any([np.asarray(q)[..., 3] > 0 for c in conjuntos.values() for t in c.values() for q in t], axis=0)
-    y, x = np.nonzero(usado)
-    n = ficha["tela"]
-    borda = min(x.min(), n - 1 - x.max())  # corte igual dos dois lados, para o centro não mudar ao virar
-    caixa = (int(borda), int(y.min()), int(n - borda), int(y.max()) + 1)
+def quadros_de_tudo(proj, ficha):
+    """{"parado" ou movimento: {direção: quadros}}"""
+    d = pasta(proj, ficha["id"])
+    parado = {x: [Image.open(d / f"{x}.png").convert("RGBA")] for x in ficha["direcoes"]}
+    return {"parado": parado} | {m: _tiras(d, ficha, m) for m in ficha["movimentos"]}
+
+
+def caixa_comum(conjuntos, tela):
+    """O corte que serve para todos os quadros, igual dos dois lados, para o centro não mudar ao virar."""
+    y, x = np.nonzero(np.any([np.asarray(q)[..., 3] > 0 for c in conjuntos for t in c.values() for qs in t.values() for q in qs], axis=0))
+    borda = min(x.min(), tela - 1 - x.max())
+    return int(borda), int(y.min()), int(tela - borda), int(y.max()) + 1
+
+
+def guardar_folhas(ficha, conjuntos, caixa, destino, base, fundo=None):
+    """Uma folha por movimento, com uma linha por direção. Com `fundo`, também um GIF. Devolve as medidas para o jogo."""
     larg, alt = caixa[2] - caixa[0], caixa[3] - caixa[1]
     info = {"largura": larg, "altura": alt, "folhas": {}}
     for m, linhas in conjuntos.items():
@@ -651,18 +656,26 @@ def salvar(proj, ident, nome):
         for j, t in enumerate(linhas.values()):
             for i, q in enumerate(t):
                 f.paste(q.crop(caixa), (i * larg, j * alt))
-        f.save(s / f"{base}-{m}.png")
+        f.save(destino / f"{base}-{m}.png")
         mov = ficha["movimentos"].get(m)
         info["folhas"][m] = {"imagem": f"{base}-{m}.png", "linhas": list(linhas), "quadros": colunas,
                              "ms_por_quadro": mov["ms"] if mov else 0,
                              "ms_de_cada_quadro": mov.get("tempos", tempos(mov)) if mov else [0], "repete": bool(mov and mov["repete"])}
-        if mov:
+        if mov and fundo:
             lado = [Image.new("RGBA", (larg * len(linhas), alt)) for _ in range(colunas)]
             for j, t in enumerate(linhas.values()):
                 for i, q in enumerate(t):
                     lado[i].paste(q.crop(caixa), (j * larg, 0))
-            partes, opcoes = gif(lado, mov.get("tempos", tempos(mov)), projetos.ler(proj)["fundo"])
-            partes[0].save(s / f"{base}-{m}.gif", **opcoes)
+            partes, opcoes = gif(lado, mov.get("tempos", tempos(mov)), fundo)
+            partes[0].save(destino / f"{base}-{m}.gif", **opcoes)
+    return info
+
+
+def salvar(proj, ident, nome):
+    """Folhas prontas para o jogo: uma linha por direção, todas com o mesmo corte e os pés no mesmo lugar."""
+    ficha, s = ler(proj, ident), projetos.pasta_dos_salvos(proj)
+    base, conjuntos = projetos.nome_livre(s, nome, "personagem"), quadros_de_tudo(proj, ficha)
+    info = guardar_folhas(ficha, conjuntos, caixa_comum([conjuntos], ficha["tela"]), s, base, projetos.ler(proj)["fundo"])
     projetos.gravar_json(s / f"{base}.json", info)
     ficha["salvo"] = base
     gravar(proj, ficha)

@@ -10,7 +10,7 @@ A organização segue a ideia do **MVC** (modelo, visão e controle), com uma pa
 gerador/
 ├── web/           Visão: as telas. Mostram e pedem, não decidem nada
 ├── rotas/         Controle: recebem o pedido da tela e chamam quem resolve
-├── modelos/       Modelo: projetos, objetos, personagens, magias, cenas e biblioteca, e como ficam guardados
+├── modelos/       Modelo: projetos, objetos, personagens, magias, vestiário, cenas e biblioteca, e como ficam guardados
 ├── servicos/      Gerar: montar o pedido, organizar a fila e falar com o motor
 ├── imagem/        Transformar o desenho grande em pixel art e em animação
 ├── textos/        Temas e tradução das palavras difíceis
@@ -70,6 +70,7 @@ Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho p
 | Salto ou sujeira no andar | `imagem/ciclo.py` |
 | O rastro claro da arma no golpe | `ajustes/config.json`, em `rastro`; a conta fica em `imagem/rastro.py` |
 | Magias: fases, desenhos-chave, textos, tempos e tamanhos | `ajustes/magias.json`; o recorte pelo brilho fica em `imagem/brilho.py` |
+| Vestiário: partes do corpo, tamanho das peças, o que fica na frente e como a mão é achada | `ajustes/vestiario.json`; as contas ficam em `imagem/ancoras.py` e `imagem/vestir.py` |
 | Montar cena: tamanho, margem e onde cada peça nova aparece | `ajustes/cenas.json`; a conta fica em `modelos/cenas.py` |
 | Um efeito de luz | `imagem/animar.py` e `ajustes/config.json`, em `animacao.efeitos` |
 | Trocar o modelo que desenha | `servicos/motor.py` e `ajustes/config.json`; o download fica em `instalar.py` |

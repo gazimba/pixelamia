@@ -17,7 +17,7 @@ python -m venv .venv
 .venv/bin/python -m gerador                                             # em outro
 ```
 
-Antes do pull request, rode `ruff check .` e `python -m pytest`. Se mudou a tela, rode também `node testes/tela.js` e depois `node testes/tela-personagens.js`, `node testes/tela-magias.js`, `node testes/tela-montar.js` e `node testes/tela-biblioteca.js` (precisa do Playwright).
+Antes do pull request, rode `ruff check .` e `python -m pytest`. Se mudou a tela, rode também `node testes/tela.js` e depois `node testes/tela-personagens.js`, `node testes/tela-magias.js`, `node testes/tela-vestiario.js`, `node testes/tela-montar.js` e `node testes/tela-biblioteca.js` (precisa do Playwright).
 
 ## Onde fica cada coisa
 

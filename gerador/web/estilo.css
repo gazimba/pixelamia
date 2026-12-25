@@ -749,3 +749,64 @@ details img {
   min-width: 0;
   padding: 7px 10px;
 }
+
+.miniaturas.curtas {
+  min-height: 0;
+  margin-bottom: 14px;
+}
+#nova > * {
+  margin-top: 10px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+#provador {
+  margin-bottom: 20px;
+}
+#acertos {
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+#acertos .rotulo {
+  margin: 0;
+  color: var(--texto);
+}
+#exportar {
+  max-width: 560px;
+}
+.marcaDoCartao {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ciano);
+}
+.palcoDaPeca {
+  background: var(--chao);
+  border-radius: 7px;
+  padding: 14px;
+  display: grid;
+  place-items: center;
+}
+.palcoDaPeca canvas {
+  image-rendering: pixelated;
+  cursor: crosshair;
+}
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--ciano);
+}
+.miniaturas .ajustar {
+  width: 100%;
+  height: auto;
+  margin-top: 4px;
+  padding: 3px;
+  font-size: 13px;
+  background: var(--alto);
+  border-width: 1px;
+}
+.miniaturas div > button {
+  width: 100%;
+}

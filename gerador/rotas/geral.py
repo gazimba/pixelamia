@@ -34,6 +34,11 @@ def pagina_das_magias():
     return FileResponse(WEB / "magias.html")
 
 
+@rotas.get("/vestiario")
+def pagina_do_vestiario():
+    return FileResponse(WEB / "vestiario.html")
+
+
 @rotas.get("/montar")
 def pagina_de_montar_cena():
     return FileResponse(WEB / "montar.html")

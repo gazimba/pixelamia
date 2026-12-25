@@ -22,6 +22,14 @@ Crie objetos e personagens animados em pixel art para o seu jogo descrevendo o q
 - **Desenha a magia e a anima do começo ao fim**: carregar, voar, bater e sumir. Ou surgir, agir e sumir, para o que acontece no lugar, como uma cura.
 - **Salva uma folha por fase**, com os tempos, para o jogo tocar cada uma na hora certa.
 
+### Vestiário
+
+- **Transforma um objeto em arma, escudo ou chapéu** e veste vários personagens de uma vez, sem gerar nada de novo.
+- **A peça acompanha a mão e a cabeça** em cada quadro dos movimentos. Se o programa errar o lugar, é só clicar no certo.
+- **Salva em camadas**: o personagem sem nada e cada peça em folhas que se encaixam, para o jogo trocar o equipamento.
+
+Funciona melhor com personagens de roupa simples e mãos vazias. O desenho da peça é o mesmo em todas as vistas. Roupas ainda estão em estudo.
+
 ### Montar cena
 
 - **Junta o que você já fez** em uma cena: a mesa com a vela e os livros, ou a praça com o poste e as pessoas. Não gera nada, então não usa a placa de vídeo.

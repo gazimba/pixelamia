@@ -163,3 +163,29 @@ class Peca(BaseModel):
 
 class Pecas(BaseModel):
     pecas: list[Peca] = Field(max_length=500)
+
+
+DeZeroAUm = Annotated[float, Field(ge=0, le=1)]
+
+
+class NovaPeca(BaseModel):
+    objeto: str
+    parte: str
+
+
+class AjusteDePeca(BaseModel):
+    px: Px | None = None
+    pega: tuple[DeZeroAUm, DeZeroAUm] | None = None
+    giro: int | None = Field(None, ge=-360, le=360)
+
+
+class Vestir(BaseModel):
+    personagens: list[str] = Field(min_length=1, max_length=500)
+    peca: str
+    ligada: bool
+
+
+class Ponto(BaseModel):
+    vista: str
+    ponto: str
+    lugar: tuple[int, int] | None = None

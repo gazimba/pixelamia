@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Vestiário · Pixelamia</title>
+    <link rel="stylesheet" href="/web/estilo.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Pixelamia</h1>
+      <nav class="abas">
+        <a href="/">Objetos</a><a href="/personagens">Personagens</a><a href="/magias">Magias</a
+        ><a href="/vestiario" aria-current="page">Vestiário</a><a href="/montar">Montar cena</a
+        ><a href="/biblioteca">Biblioteca</a>
+      </nav>
+      <label for="projeto" class="oculto">Projeto</label
+      ><select id="projeto"></select>
+      <div class="motor" id="motor"><i></i><span></span><button id="desligar" hidden>Desligar motor</button></div>
+    </header>
+
+    <aside id="form" aria-label="Guarda-roupa">
+      <div>
+        <h2>Guarda-roupa</h2>
+        <p class="dica" id="dicaRoupa">Clique em uma peça para vestir ou tirar de todos os marcados.</p>
+      </div>
+      <div id="roupas"></div>
+      <details id="nova">
+        <summary>Fazer peça com um objeto</summary>
+        <div class="opcoes" id="partes"></div>
+        <input type="text" id="busca" aria-label="Buscar objeto" placeholder="Buscar objeto" />
+        <div class="miniaturas" id="objetos"></div>
+        <p class="dica">
+          Para uma arma nova, crie antes na tela Objetos. Peça ela sozinha e em pé, com a ponta para cima, como "espada
+          de aço em pé".
+        </p>
+      </details>
+    </aside>
+
+    <main>
+      <div id="aviso" role="alert"></div>
+      <div id="andamento" role="status">
+        <div>
+          <p></p>
+          <progress max="1" value="0"></progress>
+        </div>
+        <button id="cancelar">Cancelar</button>
+      </div>
+      <div id="provador">
+        <div class="opcoes" id="movimentos"></div>
+        <div class="vistas" id="vistas"></div>
+        <div class="filtro" id="acertos">
+          <span class="rotulo">Peça fora do lugar? Mostre onde fica:</span>
+        </div>
+        <div class="linha" id="exportar">
+          <input type="text" id="nome" aria-label="Nome para salvar" maxlength="60" /><button
+            id="salvar"
+            style="flex: 0 0 auto"
+          >
+            Salvar vestido para o jogo
+          </button>
+        </div>
+      </div>
+      <div id="galeria"></div>
+    </main>
+
+    <aside id="detalhe" aria-label="Peça escolhida">
+      <div class="topo">
+        <h2 id="pNome"></h2>
+        <button id="fechar" aria-label="Fechar">✕</button>
+      </div>
+      <div>
+        <span class="rotulo">Onde ela encosta</span>
+        <div class="palcoDaPeca"><canvas id="pDesenho"></canvas></div>
+        <p class="dica" id="pDica"></p>
+      </div>
+      <div>
+        <label for="pPx">Tamanho: <span id="pPxTexto"></span></label><input type="range" id="pPx" />
+      </div>
+      <div>
+        <label for="pGiro">Inclinação: <span id="pGiroTexto"></span></label
+        ><input type="range" id="pGiro" min="-180" max="180" />
+      </div>
+      <button id="descartar">Descartar peça</button>
+    </aside>
+    <div id="recado" role="status"><span></span><button hidden>Desfazer</button></div>
+
+    <script src="/web/comum.js"></script>
+    <script src="/web/vestiario.js"></script>
+  </body>
+</html>
