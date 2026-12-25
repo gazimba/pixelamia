@@ -437,7 +437,9 @@ def _pose_pequena(proj, ficha, parado, dado, altura):
     passo = altura_do_desenho(bruto) / ((y1 - y0) * altura)
     # muitas cores aqui, porque a escolha final é entre as do personagem
     sprite = reduzir(bruto, ficha["px"], CFG["cores_da_pose"], None, CFG["peso_do_traco"], passo)
-    return com_as_cores_de(sprite, cores_de(parado))
+    # de costas o giro mostra o rosto e o peito, que só têm cor no desenho de frente
+    frente = Image.open(pasta(proj, ficha["id"]) / f"{FRENTE}.png")
+    return com_as_cores_de(sprite, np.concatenate([cores_de(parado), cores_de(frente)]))
 
 
 def _completar_pequenos(proj, ficha, d, tem):
