@@ -9,6 +9,7 @@ from PIL import Image
 
 from gerador.erros import ErroDePedido
 from gerador.imagem import brilho
+from gerador.imagem.basico import ponta_da_frente
 from gerador.modelos import magias
 from gerador.servicos import geracao
 
@@ -16,7 +17,8 @@ from gerador.servicos import geracao
 def test_ajustes_combinam():
     for t in magias.CFG["tipos"]:
         desenhos = {d["id"] for d in t["desenhos"]}
-        assert t["principal"] in desenhos and "parada" not in {f["id"] for f in t["fases"]}
+        fases = {f["id"] for f in t["fases"]}
+        assert t["principal"] in desenhos and "parada" not in fases and t["gesto"]["segura_ate"] in fases
         for f in t["fases"]:
             assert {f["de"], f["ate"]} <= desenhos and f["quadros"] == sorted(f["quadros"])
             assert not f["repete"] or f["de"] == f["ate"]
@@ -122,3 +124,27 @@ def test_cenario_no_lugar_do_fundo_preto_e_refeito(api, monkeypatch):
     api.post(b, json={"texto": "bola de fogo", "tipo": "projetil", "px": 128, "quantas": 1})
     esperar(api)
     assert not saidas and len(api.get(b).json()) == 1
+
+
+def test_quem_lanca_e_quem_ja_conjura_de_lado(api):
+    p = api.post("/api/projetos", json={"nome": "Jogo", "estilo": "rpg-16-bits"}).json()["id"]
+    b = f"/api/p/{p}/personagens"
+    api.post(b, json={"texto": "maga com um cajado", "corpo": "detalhado", "px": 64, "quantas": 1})
+    esperar(api)
+    i = api.get(b).json()[0]["id"]
+    assert api.get(f"/api/p/{p}/quem-lanca").json() == []
+    api.post(f"{b}/{i}/direcoes", json={"direcoes": ["esquerda"]})
+    esperar(api)
+    api.post(f"{b}/{i}/movimento", json={"movimento": "conjurar", "direcoes": ["esquerda"]})
+    esperar(api)
+    quem, = api.get(f"/api/p/{p}/quem-lanca").json()
+    assert quem["id"] == i and len(quem["tempos"]) == 8 and 0 <= quem["quadro"] < 8
+    assert all(0 <= v < quem["tela"] for v in quem["ponta"])
+    assert api.get(f"{b}/{i}/{quem['imagem']}.png").status_code == 200
+
+
+def test_ponta_da_frente_e_o_ponto_mais_a_esquerda():
+    im = Image.new("RGBA", (40, 40))
+    im.paste((90, 60, 40, 255), (20, 5, 30, 38))
+    im.paste((90, 60, 40, 255), (8, 14, 20, 17))
+    assert ponta_da_frente(im) == (8, 15)

@@ -64,6 +64,10 @@
         <span class="rotulo">Ver</span>
         <div class="opcoes" id="fases"></div>
       </div>
+      <div id="lancador" hidden>
+        <label for="quem">Quem lança</label><select id="quem"></select>
+        <p class="dica" id="dicaQuem">Para ver um personagem lançando, faça o movimento Conjurar de lado na tela Personagens.</p>
+      </div>
       <div>
         <button class="principal inteiro" id="animar"></button>
         <p class="dica" id="dicaFase"></p>
@@ -81,6 +85,7 @@
     <div id="recado" role="status"><span></span><button hidden>Desfazer</button></div>
 
     <script src="/web/comum.js"></script>
+    <script src="/web/cena.js"></script>
     <script src="/web/magias.js"></script>
   </body>
 </html>

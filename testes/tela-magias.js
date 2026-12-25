@@ -30,6 +30,23 @@ const pasta = process.argv[2] || '.'
   await p.click('#animar')
   await p.waitForSelector('#fases button[aria-pressed=true]:text("Magia inteira")')
   ok('mostra a magia inteira ao terminar', true)
+  ok('oferece quem lança', await p.isVisible('#quem'))
+  const larguras = await p.evaluate(() => {
+    const quem = { id: 'x', tela: 160, ponta: [20, 70], quadro: 1, tempos: [100, 200, 100] }
+    const gesto = tipoDe(atual).gesto,
+      r = comQuemLanca(roteiro, gesto, quem)
+    return {
+      cena: palcoCom(atual.px, gesto, quem).largura,
+      sozinha: palco.largura,
+      comeca: r[0].quem,
+      segura: r[1].quem,
+      acaba: r.at(-1).quem,
+    }
+  })
+  ok(
+    'com alguém a cena cresce e o gesto começa e acaba parado',
+    larguras.cena > larguras.sozinha && !larguras.comeca && larguras.segura === 1 && !larguras.acaba,
+  )
   const foto = () => p.evaluate(() => document.querySelector('#cena').toDataURL())
   await p.waitForTimeout(700)
   const f = await foto()

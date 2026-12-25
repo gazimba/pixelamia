@@ -6,10 +6,11 @@ let cfg,
   tipo,
   vendo = 'parada',
   roteiro = [],
+  palco = null,
+  lancadores = [],
   passo = 0,
   trocas = 0
-const INTEIRA = 'inteira',
-  VOLTAS = 2 // quantas vezes a fase que se repete aparece quando a magia é vista inteira
+const INTEIRA = 'inteira'
 const P = r => `p/${proj.id}/magias${r}`,
   img = (i, a) => `/api/${P('/' + i.id)}/${a}.png?v=${i.versao}`
 const tipoDe = i => cfg.tipos.find(t => t.id === i.tipo),
@@ -30,9 +31,10 @@ function abrirProjeto(id) {
 }
 async function carregar() {
   const de = proj.id,
-    n = await api(P(''))
+    [n, quem] = await Promise.all([api(P('')), api(`p/${de}/quem-lanca`)])
   if (proj.id !== de) return
   itens = n
+  mudarLancadores(quem)
   if (atual) {
     const m = itens.find(i => i.id === atual.id)
     if (!m) fechar()
@@ -59,8 +61,17 @@ function mostrar() {
     ...itens.map(i => {
       const lado = i.px * Math.max(1, Math.floor(160 / i.px)),
         classes = 'item' + (i.salvo ? ' salvo' : '') + (Object.keys(i.fases).length ? ' anima' : ''),
-        foto = el('div', { className: 'foto' }, el('img', { src: img(i, 'parada'), width: lado, height: lado, alt: '' })),
-        b = el('button', { className: classes, title: i.texto }, foto, el('div', { className: 'nome', textContent: i.texto }))
+        foto = el(
+          'div',
+          { className: 'foto' },
+          el('img', { src: img(i, 'parada'), width: lado, height: lado, alt: '' }),
+        ),
+        b = el(
+          'button',
+          { className: classes, title: i.texto },
+          foto,
+          el('div', { className: 'nome', textContent: i.texto }),
+        )
       marcar(b, atual?.id === i.id)
       b.onclick = () => abrir(i)
       return b
@@ -140,55 +151,57 @@ function montarRefazer(f) {
     ),
   )
 }
-// O que aparece em cada instante: quais quadros, onde e por quanto tempo.
-function roteiroDe(partes, distancia) {
-  const r = []
-  for (const { f, s, feita } of partes) {
-    const inteira = partes.length > 1,
-      vezes = inteira && feita.repete ? VOLTAS : 1,
-      total = feita.quadros * vezes,
-      juntos = inteira ? Math.min(feita.entra_antes, r.length) : 0
-    for (let k = 0; k < total; k++) {
-      const x = f.id === 'voar' && inteira ? distancia * (1 - (k + 1) / total) : r.at(-1)?.x ?? distancia,
-        peca = { s, k: k % feita.quadros, x }
-      if (k < juntos) r[r.length - juntos + k].pecas.unshift(peca)
-      else r.push({ pecas: [peca], x, ms: feita.ms })
-    }
-  }
-  return r
+function mudarLancadores(quem) {
+  const mudou = JSON.stringify(quem) !== JSON.stringify(lancadores),
+    antes = lancadores.length ? $('#quem').value : null
+  if (!mudou) return
+  lancadores = quem
+  $('#quem').replaceChildren(
+    ...quem.map(l => el('option', { value: l.id, textContent: l.nome })),
+    el('option', { value: '', textContent: 'Ninguém, só a magia' }),
+  )
+  $('#quem').value = antes === '' || quem.some(l => l.id === antes) ? antes : quem[0]?.id || ''
+  if (atual) montarCena()
 }
 function montarCena() {
   const i = atual,
     t = tipoDe(i),
-    quais = vendo === INTEIRA ? t.fases.filter(f => i.fases[f.id]) : t.fases.filter(f => f.id === vendo),
-    distancia = vendo === INTEIRA && quais.some(f => f.id === 'voar') ? i.px : 0,
-    parada = { f: { id: 'parada' }, s: el('img', { src: img(i, 'parada') }), feita: { quadros: 1, ms: 200, entra_antes: 0 } },
+    inteira = vendo === INTEIRA,
+    quais = t.fases.filter(f => (inteira ? i.fases[f.id] : f.id === vendo)),
     partes = quais.map(f => ({ f, s: el('img', { src: img(i, f.id) }), feita: i.fases[f.id] })),
+    lancador = inteira && lancadores.find(l => l.id === $('#quem').value),
+    pessoa =
+      lancador &&
+      el('img', { src: `/api/p/${proj.id}/personagens/${lancador.id}/${lancador.imagem}.png?v=${lancador.versao}` }),
     vez = ++trocas
-  if (!partes.length) partes.push(parada)
+  $('#lancador').hidden = !inteira
+  $('#dicaQuem').hidden = lancadores.length > 0
+  if (!partes.length)
+    partes.push({
+      f: { id: 'parada' },
+      s: el('img', { src: img(i, 'parada') }),
+      feita: { quadros: 1, ms: 200, entra_antes: 0 },
+    })
   // só troca quando as imagens novas já chegaram, para a cena não piscar
-  Promise.allSettled(partes.map(p => p.s.decode())).then(() => {
+  Promise.allSettled([...partes.map(p => p.s), ...(pessoa ? [pessoa] : [])].map(x => x.decode())).then(() => {
     if (vez !== trocas || !atual) return
-    const c = $('#cena'),
-      largura = i.px + distancia
-    c.width = largura
-    c.height = i.px
+    const voa = inteira && quais.some(f => f.id === 'voar')
+    palco = lancador ? palcoCom(i.px, t.gesto, lancador, pessoa) : palcoVazio(i.px, voa)
+    roteiro = roteiroDe(partes, palco.distancia)
+    if (lancador) roteiro = comQuemLanca(roteiro, t.gesto, lancador)
+    const c = $('#cena')
+    c.width = palco.largura
+    c.height = palco.altura
     c.style.width = '100%'
-    c.style.maxWidth = largura * Math.max(1, Math.floor(360 / largura)) + 'px'
+    c.style.maxWidth = palco.largura * Math.max(1, Math.floor(360 / palco.largura)) + 'px'
     c.setAttribute('aria-label', i.texto)
-    roteiro = roteiroDe(partes, distancia)
     passo = 0
     pintar()
   })
 }
 function pintar() {
   const agora = roteiro[passo % roteiro.length]
-  if (!agora || !atual) return
-  const n = atual.px,
-    c = $('#cena'),
-    x = c.getContext('2d')
-  x.clearRect(0, 0, c.width, c.height)
-  for (const p of agora.pecas) x.drawImage(p.s, p.k * n, 0, n, n, Math.round(p.x), 0, n, n)
+  if (agora && atual) pintarCena($('#cena').getContext('2d'), palco, agora, atual.px)
 }
 ;(function girar() {
   passo++
@@ -233,6 +246,7 @@ $('#descartar').onclick = tentar(async () => {
   )
 })
 $('#fechar').onclick = fechar
+$('#quem').onchange = () => montarCena()
 $('#projeto').onchange = tentar(() => abrirProjeto($('#projeto').value))
 $('#pasta').onclick = tentar(async () =>
   recado('Os salvos ficam em ' + (await api(`p/${proj.id}/abrir-pasta`, {})).pasta),

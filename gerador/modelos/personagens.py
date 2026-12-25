@@ -18,7 +18,7 @@ from ..configuracao import CONFIG
 from ..erros import AgoraNao, ErroDePedido, NaoExiste
 from ..imagem import armas, bonecos, capa
 from ..imagem.animar import folha, gif
-from ..imagem.basico import cor_do_contorno
+from ..imagem.basico import cor_do_contorno, ponta_da_frente
 from ..imagem.ciclo import cambalhota, com_as_cores_de, cores_de, rolamento, sprites_do_filme
 from ..imagem.cores import INTENSIDADES, intensidade, pintar
 from ..imagem.rastro import com_rastro
@@ -28,6 +28,7 @@ from ..textos.dicionario import cita, traduzir, trecho
 from . import projetos
 
 CFG = CONFIG["personagens"]
+LANCANDO = "esquerda"  # a magia também voa para a esquerda
 FRENTE = "baixo"  # a primeira direção desenhada; as outras copiam o personagem dela
 CORPOS = {c["id"]: c for c in CFG["corpos"]}
 DIRECOES = {d["id"]: d for d in CFG["direcoes"]}
@@ -570,6 +571,21 @@ def mudar_rastro(proj, ident, mov, ligado):
     ficha.update(versao=ficha["versao"] + 1, salvo=None)
     gravar(proj, ficha)
     return ficha
+
+
+def quem_lanca(proj):
+    """Quem já sabe conjurar de lado: o quadro em que o gesto chega mais à frente e a ponta dele, de onde a magia sai."""
+    achados = []
+    for ficha in listar(proj):
+        feito = ficha["movimentos"].get("conjurar")
+        if not feito or LANCANDO not in feito["direcoes"]:
+            continue
+        imagem = f"conjurar-{LANCANDO}"
+        pontas = [ponta_da_frente(q) for q in _quadros(pasta(proj, ficha["id"]) / f"{imagem}.png", ficha["tela"])]
+        quadro = min(range(len(pontas)), key=lambda k: pontas[k][0])
+        achados.append({"id": ficha["id"], "nome": ficha["texto"], "versao": ficha["versao"], "tela": ficha["tela"], "imagem": imagem,
+                        "tempos": feito.get("tempos") or [feito["ms"]] * feito["quadros"], "quadro": quadro, "ponta": pontas[quadro]})
+    return achados
 
 
 def corta(ficha, mov):

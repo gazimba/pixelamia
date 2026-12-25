@@ -2,7 +2,7 @@
 from fastapi import APIRouter
 from fastapi.responses import FileResponse
 
-from ..modelos import magias
+from ..modelos import magias, personagens
 from ..servicos import geracao, magia
 from .formatos import DesenhosDeMagia, Fases, Nome, NovaMagia
 
@@ -13,7 +13,7 @@ RAIZ = "/api/p/{proj}/magias"
 @rotas.get("/api/magias")
 def opcoes():
     c = magias.CFG
-    tipos = [{"id": t["id"], "nome": t["nome"], "dica": t["dica"], "principal": t["principal"],
+    tipos = [{"id": t["id"], "nome": t["nome"], "dica": t["dica"], "principal": t["principal"], "gesto": t["gesto"],
               "desenhos": [{"id": d["id"], "nome": d["nome"]} for d in t["desenhos"]],
               "fases": [{k: f[k] for k in ("id", "nome", "de", "ate", "repete")} for f in t["fases"]]} for t in c["tipos"]]
     return {"tentativas_padrao": c["tentativas_padrao"], "tamanhos": c["tamanhos"], "px_padrao": c["px_padrao"], "tipos": tipos,
@@ -23,6 +23,11 @@ def opcoes():
 @rotas.get(RAIZ)
 def listar(proj: str):
     return magias.listar(proj)
+
+
+@rotas.get("/api/p/{proj}/quem-lanca")
+def quem_lanca(proj: str):
+    return personagens.quem_lanca(proj)
 
 
 @rotas.post(RAIZ)

@@ -3,6 +3,7 @@ import base64
 import binascii
 import io
 
+import numpy as np
 from PIL import Image, ImageColor, ImageDraw
 
 from ..erros import ErroDePedido
@@ -73,3 +74,10 @@ def em_png(im):
     b = io.BytesIO()
     im.save(b, "PNG")
     return b.getvalue()
+
+
+def ponta_da_frente(sprite):
+    """(x, y) do ponto mais à esquerda do desenho, que é para onde o personagem de lado olha."""
+    y, x = np.nonzero(np.asarray(sprite)[..., 3] > 127)
+    frente = x.min()
+    return int(frente), int(np.median(y[x == frente]))

@@ -27,6 +27,7 @@
       "nome": "Voa até o alvo",
       "dica": "Bola de fogo, lança de gelo, flecha de luz.",
       "principal": "voo",
+      "gesto": {"sai_da_mao": true, "segura_ate": "carregar"},
       "desenhos": [
         {"id": "voo", "nome": "Voando", "ocupa": 0.86, "momento": "it flies to the left at high speed, seen from the side, the solid head at the left and behind it at the right a long tail of separate curling tongues and loose fragments"},
         {"id": "faisca", "nome": "Faísca", "por_codigo": {"estrela": 5, "soltas": 9, "raio": 0.16}},
@@ -47,6 +48,7 @@
       "nome": "Acontece no lugar",
       "dica": "Cura, raio que cai do céu, escudo, portal.",
       "principal": "auge",
+      "gesto": {"sai_da_mao": false, "segura_ate": "agir"},
       "desenhos": [
         {"id": "auge", "nome": "No auge", "ocupa": 0.86, "momento": "at full power, standing in one place, seen straight on"},
         {"id": "faisca", "nome": "Faísca", "por_codigo": {"estrela": 5, "soltas": 9, "raio": 0.16}},
