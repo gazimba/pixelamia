@@ -47,10 +47,12 @@ def escolher_movimento(ficha, nome, texto=None):
     """Um movimento da lista, um já feito neste personagem ou um inventado, descrito em `texto`."""
     if nome in MOVIMENTOS:
         m = dict(MOVIMENTOS[nome])
-        m["texto"] = m.get("por_corpo", {}).get(ficha["corpo"], m["texto"])
+        if ficha["corpo"] in m.get("por_corpo", {}):
+            m |= {"texto": m["por_corpo"][ficha["corpo"]], "por_vista": {}}
         arma = _arma(ficha) if e_gente(ficha) else None
         if arma and m["id"] == "atacar":
-            m |= {"texto": arma["ataque"], "fim_livre": arma.get("fim_livre", False), "rastro": arma.get("corta", False)}
+            m |= {"texto": arma["ataque"], "fim_livre": arma.get("fim_livre", False), "rastro": arma.get("corta", False),
+                  "por_vista": arma.get("ataque_por_vista", {})}
         elif arma and m["id"] == "conjurar":
             m["texto"] = arma.get("conjura", m["texto"])
     elif texto:  # inventado: começa e termina parado
@@ -61,13 +63,12 @@ def escolher_movimento(ficha, nome, texto=None):
         m = {"id": nome} | ficha["movimentos"][nome]
     else:
         raise ErroDePedido("Descreva o movimento.")
-    return m | {"texto": (texto or m["texto"]).strip()}
+    return m | ({"texto": texto.strip(), "por_vista": {}} if texto else {})
 
 
 def texto_na_vista(movimento, direcao):
     """O texto do movimento para esta direção. O que a pessoa escreveu ou o que é próprio do corpo vale em todas."""
-    pronto = MOVIMENTOS.get(movimento["id"], {})
-    return pronto.get("por_vista", {}).get(direcao, movimento["texto"]) if movimento["texto"] == pronto.get("texto") else movimento["texto"]
+    return movimento.get("por_vista", {}).get(direcao, movimento["texto"])
 
 
 def tempos(mov):

@@ -74,3 +74,10 @@ def test_por_e_tirar_o_rastro_de_um_golpe_pronto(api, tmp_path):
     assert Image.open(d / "atacar-baixo.png").convert("RGBA") == antes
     assert api.get(f"{b}/{i}/atacar-baixo-limpo.png").status_code == 404
     assert api.post(f"{b}/{i}/rastro", json={"movimento": "andar", "ligado": True}).status_code == 400
+
+
+def test_golpe_de_costas_tem_texto_proprio():
+    golpe = personagens.escolher_movimento({"texto": "guerreira com uma espada", "corpo": "detalhado"}, "atacar")
+    assert "from behind" in personagens.texto_na_vista(golpe, "cima") and "from behind" not in personagens.texto_na_vista(golpe, "esquerda")
+    meu = personagens.escolher_movimento({"texto": "guerreira com uma espada", "corpo": "detalhado"}, "atacar", "gira a espada")
+    assert personagens.texto_na_vista(meu, "cima") == "gira a espada"
