@@ -332,17 +332,29 @@ def poses_de(ficha, movimento):
     return movimento.get("poses", []) if e_gente(ficha) else []
 
 
-def quem_mostrar_na_pose(ficha, direcao, brutos):
+def _so_as_costas(direcao, pose):
+    """De costas, o desenho da frente atrapalha nas poses em que ela não aparece."""
+    return DIRECOES[direcao].get("rosto") == "costas" and pose.get("so_as_costas", False)
+
+
+def quem_mostrar_na_pose(ficha, direcao, brutos, pose):
     """Os desenhos que dizem ao modelo quem é o personagem: a frente e a própria direção (ou as costas, se for de frente)."""
     outra = brutos.get(DIRECOES[direcao]["na_pose"]["com"])
+    if outra and _so_as_costas(direcao, pose):
+        return [outra]
     return [do_lado_certo(ficha, direcao, brutos[FRENTE]), *([outra] if outra else [])]
 
 
+def _na_mao_na_pose(ficha, direcao):
+    lados = DIRECOES[direcao]["na_pose"]
+    textos = [x["na_pose"] + lados.get("escudo" if x.get("no_braco") else "arma", "") for x in _segura(ficha)]
+    return "; ".join(textos) or CFG["pedidos"]["pose_sem_nada"]
+
+
 def pedido_de_pose(ficha, direcao, pose):
-    c = CORPOS[ficha["corpo"]]
-    leva = "; ".join(x["na_pose"] for x in _segura(ficha)) or CFG["pedidos"]["pose_sem_nada"]
-    return _montar(CFG["pedidos"]["pose"], na_mao=leva, tipo=c["tipo"], outra=DIRECOES[direcao]["na_pose"]["texto"],
-                   pose=pose["texto"][direcao], copia=CFG["copia"], texto=traduzir(ficha["texto"]))
+    c, partes = CORPOS[ficha["corpo"]], CFG["pedidos"]["pose_uma" if _so_as_costas(direcao, pose) else "pose_duas"]
+    return _montar(CFG["pedidos"]["pose"], **partes, na_mao=_na_mao_na_pose(ficha, direcao), tipo=c["tipo"], copia=CFG["copia"],
+                   outra=DIRECOES[direcao]["na_pose"]["texto"], pose=pose["texto"][direcao], texto=traduzir(ficha["texto"]))
 
 
 def pedido_de_detalhe(ficha):
@@ -440,8 +452,6 @@ def _pose_pequena(proj, ficha, direcao, dado, tamanho):
     Vale a área porque um corpo enrolado ou deitado muda de altura e de largura, mas ocupa quase o mesmo tanto.
     """
     d, bruto = pasta(proj, ficha["id"]), Image.open(io.BytesIO(dado)).convert("RGB")
-    if DIRECOES[direcao]["na_pose"].get("espelha"):
-        bruto = ImageOps.mirror(bruto)
     parados = {x: Image.open(d / f"{x}.png").convert("RGBA") for x in DESENHADAS if (d / f"{x}.png").exists()}
     cheio = np.count_nonzero(np.asarray(parados[FRENTE])[..., 3])
     # muitas cores aqui, porque a escolha final é entre as do personagem

@@ -200,8 +200,12 @@ def _desenhar_poses(proj, ficha, direcao, movimento):
     if not poses:
         return []
     brutos = personagens.brutos(proj, ficha["id"])
-    enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(personagens.quem_mostrar_na_pose(ficha, direcao, brutos))]
-    return [motor.gerar(personagens.pedido_de_pose(ficha, direcao, p), semente_nova(), enviadas) for p in poses]
+    feitas = []
+    for pose in poses:
+        mostrar = personagens.quem_mostrar_na_pose(ficha, direcao, brutos, pose)
+        enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(mostrar)]
+        feitas.append(motor.gerar(personagens.pedido_de_pose(ficha, direcao, pose), semente_nova(), enviadas))
+    return feitas
 
 
 def _filmar_direcao(_, proj, ident, direcao, movimento):

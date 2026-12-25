@@ -314,7 +314,7 @@
       {"id": "baixo", "nome": "Frente", "rosto": "frente", "na_pose": {"com": "cima", "texto": "the back"}, "desenho": "front view, facing the viewer", "filme": "seen from the front, facing the viewer"},
       {"id": "esquerda", "nome": "Esquerda", "rosto": "lado", "na_pose": {"com": "esquerda", "texto": "the left side"}, "desenho": "strict side profile, the whole body turned ninety degrees to the left, chest, hips and boots pointing left, only one eye and one shoulder visible", "filme": "seen from the side, facing left"},
       {"id": "direita", "nome": "Direita", "espelho": "esquerda"},
-      {"id": "cima", "nome": "Costas", "rosto": "costas", "na_pose": {"com": "cima", "texto": "the back", "espelha": true}, "desenho": "back view, seen from behind, face not visible", "filme": "seen from behind in every frame, only the back of the head is visible, never turning around, never showing the face", "descricao": "a {tipo} walking away from the viewer", "volta": true}
+      {"id": "cima", "nome": "Costas", "rosto": "costas", "na_pose": {"com": "cima", "texto": "the back", "arma": ", the weapon is on the right side of the picture like in the image of the back", "escudo": ", the shield is on the left side of the picture like in the image of the back"}, "desenho": "back view, seen from behind, face not visible", "filme": "seen from behind in every frame, only the back of the head is visible, never turning around, never showing the face", "descricao": "a {tipo} walking away from the viewer", "volta": true}
     ],
     "pedidos": {
       "primeiro": "Turn this gray {modelo} into {texto}, {corpo}. Keep the same pose, position, size and facing direction as the {modelo}. {vista}. {estilo}",
@@ -323,7 +323,9 @@
       "mais_detalhe": "This pixel art game sprite is {texto}. Add detail to it. Keep the same pixel grid, big square pixels, same pose, same size, same outline and same colors. Keep every garment, armor plate and accessory, with the same color and material. Do not change the head, the hair or the face. Add deep cloth folds, pockets, seams, straps, laces and buckles where they fit, shiny highlights and strong dark shadows between the parts. Clear readable face with two eyes. Crisp 16-bit pixel art, dark outline, plain solid flat white background, no floor, no shadow",
       "direcao_livre": "Redraw the same {tipo} from image 1 turned around: {vista}. Same body shape, same colors, same markings, same size. {corpo}. {copia}",
       "pose_sem_nada": "Nothing new in the hands",
-      "pose": "Redraw the {tipo} of image 1 and image 2 in a new pose. Image 1 shows the front and image 2 shows {outra} of the same {tipo}: {texto}. New pose: {pose}. Same clothes, same armor, same colors, same hair, same size of head, hands and boots as in image 1 and image 2. The body is drawn with correct foreshortening. {na_mao}. One single {tipo}. {copia}, no motion lines",
+      "pose_uma": {"imagens": "image 1", "quem": "Image 1 shows {outra} of the {tipo}"},
+      "pose_duas": {"imagens": "image 1 and image 2", "quem": "Image 1 shows the front and image 2 shows {outra} of the same {tipo}"},
+      "pose": "Redraw the {tipo} of {imagens} in a new pose. {quem}: {texto}. New pose: {pose}. Same clothes, same armor, same colors, same hair, same size of head, hands and boots as in {imagens}. The body is drawn with correct foreshortening. {na_mao}. One single {tipo}. {copia}, no motion lines",
       "filme": "Pixel art game sprite animation of {texto}, {vista}. The {tipo} {movimento}. Steady rhythm, the body stays in the center of the frame and keeps facing the same way. Static camera. The background is completely empty, plain solid {fundo}, no floor, no ground line, no shadow. Crisp pixels, flat colors."
     },
     "copia": "Crisp 16-bit pixel art, dark outline, full body, plain solid flat white background, no glow, no floor, no shadow",
@@ -342,14 +344,14 @@
       {"id": "conjurar", "nome": "Conjurar", "repete": false, "quadros": 8, "ms": 90, "ritmo": [1.2, 1.2, 1.6, 0.7, 2, 1.6, 1, 1], "texto": "raises the free hand forward with the palm open as if casting a spell, holds it for a moment, then returns to the starting pose, no light, no fire, no magic effect in the picture"},
       {"id": "rolar", "nome": "Rolar", "repete": false, "giros": 3, "quadros": 8, "ms": 80, "texto": "crouches down into a tight ball close to the ground, head tucked in, knees against the chest and both arms close to the body, then stands up again in the starting pose",
         "poses": [
-          {"tamanho": 0.68, "texto": {
-            "baixo": "diving forward toward the viewer, low over the ground, both forearms down in front, the top of the head in front, the shoulders and the upper back above it, the face is hidden",
+          {"tamanho": 0.68, "so_as_costas": true, "texto": {
+            "baixo": "diving forward toward the viewer, the body low and almost flat over the ground, the top of the head in front, the shoulders and the upper back above it, the legs behind, the face is hidden",
             "esquerda": "diving forward to the left, seen strictly from the side, both forearms reaching the ground on the left, the head between the arms looking down, the hips higher than the head, the feet leaving the ground on the right",
-            "cima": "diving forward away from the viewer, seen from behind, the back of the legs and the soles of the boots nearest to the viewer, the back above them, the head almost hidden on the far side, the face is not visible"}},
-          {"tamanho": 0.56, "texto": {
+            "cima": "diving forward away from the viewer, seen from behind, the body low and almost flat over the ground, the soles of the boots nearest to the viewer, the back above them, the head almost hidden on the far side, the face is not visible"}},
+          {"tamanho": 0.56, "so_as_costas": true, "texto": {
             "baixo": "curled up into a tight ball in the middle of a forward roll toward the viewer, the head tucked under and touching the ground at the bottom, the round upper back on top, the face is hidden, the legs are hidden behind the body",
             "esquerda": "curled up into a tight round ball in the middle of a forward roll to the left, seen strictly from the side, the head tucked under and touching the ground, the round back on top, the knees against the chest",
-            "cima": "folded into a tight round ball in the middle of a forward roll away from the viewer, seen from behind, bent so low that the head is out of sight under the body on the far side, the round back on top, the soles of both boots at the bottom toward the viewer, no face visible"}},
+            "cima": "curled up into a tight round ball on the ground, seen from behind, kneeling with the head tucked down on the far side and hidden, the round back on top, the soles of both boots at the bottom toward the viewer, no face visible"}},
           {"tamanho": 0.66, "texto": {
             "baixo": "lying curled up on the back in the middle of a forward roll, both boots up in the air at the top showing their soles, knees bent over the chest, the head almost hidden",
             "esquerda": "rolling over the back in the middle of a forward roll to the left, seen strictly from the side, the round back on the ground, the head on the right side of the picture, knees bent, both boots up in the air on the left side of the picture",
