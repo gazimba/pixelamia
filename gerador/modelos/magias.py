@@ -64,7 +64,10 @@ def pedido_de_desenho(ficha, ident, cores=()):
 
 
 def pedido_de_filme(ficha, ident):
-    return CFG["pedidos"]["filme"].replace("{movimento}", fase(ficha, ident)["texto"]).replace("{texto}", traduzir(ficha["texto"]))
+    """Com `sem_nome` a fase não diz qual é a magia: citar "lança de gelo" fazia a lança aparecer no meio da névoa."""
+    f = fase(ficha, ident)
+    assunto = "" if f.get("sem_nome") else CFG["pedidos"]["assunto"].replace("{texto}", traduzir(ficha["texto"]))
+    return CFG["pedidos"]["filme"].replace("{assunto}", assunto).replace("{movimento}", f["texto"])
 
 
 # ---------- arquivos ----------

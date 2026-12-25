@@ -25,11 +25,12 @@ def test_ajustes_combinam():
     assert all(magias.LADO % t["px"] == 0 for t in magias.CFG["tamanhos"])
 
 
-def test_pedido_traz_o_texto_e_nenhuma_lacuna():
+def test_pedido_sem_lacuna_e_com_o_texto():
     fogo = {"texto": "bola de fogo", "tipo": "projetil"}
     pedidos = [magias.pedido_de_desenho(fogo, d["id"], ["red"]) for d in magias.TIPOS["projetil"]["desenhos"] if "momento" in d]
     pedidos += [magias.pedido_de_filme(fogo, f["id"]) for f in magias.TIPOS["projetil"]["fases"]]
-    assert all(("fireball" in p or "smoke left" in p) and "{" not in p and "black background" in p for p in pedidos)
+    assert all("{" not in p and "black background" in p for p in pedidos)
+    assert "fireball" in magias.pedido_de_desenho(fogo, "voo") and "fireball" in magias.pedido_de_desenho(fogo, "estouro")
     assert "Colors: red" in magias.pedido_de_desenho(fogo, "estouro", ["red"])
     for errado in (magias.fase, magias.desenho):
         with pytest.raises(ErroDePedido):
@@ -148,3 +149,10 @@ def test_ponta_da_frente_e_o_ponto_mais_a_esquerda():
     im.paste((90, 60, 40, 255), (20, 5, 30, 38))
     im.paste((90, 60, 40, 255), (8, 14, 20, 17))
     assert ponta_da_frente(im) == (8, 15)
+
+
+def test_so_quem_mostra_a_magia_cita_o_nome_dela():
+    ficha = {"texto": "lança de gelo", "tipo": "projetil"}
+    citam = {f["id"] for f in magias.TIPOS["projetil"]["fases"] if "ice" in magias.pedido_de_filme(ficha, f["id"])}
+    assert citam == {"voar"}
+    assert "ice" not in magias.pedido_de_desenho(ficha, "carregada", ["cyan"]).split()

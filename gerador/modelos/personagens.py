@@ -55,7 +55,7 @@ def escolher_movimento(ficha, nome, texto=None):
             m |= {"texto": arma["ataque"], "fim_livre": arma.get("fim_livre", False), "rastro": arma.get("corta", False),
                   "por_vista": arma.get("ataque_por_vista", {})}
         elif arma and m["id"] == "conjurar":
-            m["texto"] = arma.get("conjura", m["texto"])
+            m |= {"texto": arma.get("conjura", m["texto"]), "por_vista": arma.get("conjura_por_vista", {})}
     elif texto:  # inventado: começa e termina parado
         m = CFG["movimento_inventado"] | {"id": projetos.apelido(nome, "movimento"), "nome": nome.strip()[:40]}
         if m["id"] in {*MOVIMENTOS, "parado", "bruto"}:

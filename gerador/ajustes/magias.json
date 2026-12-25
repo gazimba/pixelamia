@@ -19,7 +19,8 @@
   "pedidos": {
     "principal": "A magic spell, {texto}: {momento}. {acabamento}",
     "outro": "Side view of {momento}. Colors: {cores}. {acabamento}",
-    "filme": "The magic is {texto}. {movimento} Pixel art game effect animation, the effect stays in the center of the frame. Static camera. The background is completely empty, plain solid black background. Crisp pixels, flat colors, no blur, no character, no face, no text."
+    "filme": "{assunto}{movimento} Pixel art game effect animation, the effect stays in the center of the frame. Static camera. The background is completely empty, plain solid black background. Crisp pixels, flat colors, no blur, no character, no face, no text.",
+    "assunto": "The magic is {texto}. "
   },
   "tipos": [
     {
@@ -31,16 +32,16 @@
       "desenhos": [
         {"id": "voo", "nome": "Voando", "ocupa": 0.86, "momento": "it flies to the left at high speed, seen from the side, the solid head at the left and behind it at the right a long tail of separate curling tongues and loose fragments"},
         {"id": "faisca", "nome": "Faísca", "por_codigo": {"estrela": 5, "soltas": 9, "raio": 0.16}},
-        {"id": "carregada", "nome": "Carregada", "ocupa": 0.48, "momento": "the gathered energy of {texto} before the launch, one round compact glowing orb with bright cracks and short curling tongues around its edge"},
+        {"id": "carregada", "nome": "Carregada", "ocupa": 0.48, "momento": "magic energy gathered in one place, exactly one round compact glowing orb with bright cracks and short curling tongues around its edge, nothing else beside it"},
         {"id": "estouro", "nome": "Estouro", "ocupa": 0.46, "momento": "the impact burst of {texto}, a jagged spiky star bursting outward from a white center, curling lobes and hot fragments flying outward"},
         {"id": "fumaca", "nome": "Fumaça", "ocupa": 0.62, "no_tom": 0.6, "momento": "the smoke left behind after a magic explosion, no projectile, only a cluster of round smoke lobes with a lit side and a shadow side, breaking into holes, thin wisps, dark and cooled down, no light in the center"},
         {"id": "resto", "nome": "Resto", "por_codigo": {"estrela": 0, "soltas": 12, "raio": 0.3}}
       ],
       "fases": [
-        {"id": "carregar", "nome": "Carregar", "de": "faisca", "ate": "carregada", "repete": false, "ms": 70, "quadros": [0, 3, 6, 9, 12, 15, 18, 24, 32, 38, 43, 48], "texto": "A tiny spark pulls in swirling particles and ribbons of energy from all sides and grows into a glowing core."},
+        {"id": "carregar", "nome": "Carregar", "sem_nome": true, "de": "faisca", "ate": "carregada", "repete": false, "ms": 70, "quadros": [0, 3, 6, 9, 12, 15, 18, 24, 32, 38, 43, 48], "texto": "A tiny spark pulls in swirling particles and ribbons of energy from all sides and grows into a glowing core."},
         {"id": "voar", "nome": "Voar", "de": "voo", "ate": "voo", "repete": true, "ms": 50, "quadros": [2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46], "texto": "It flies to the left at high speed. The trail streams to the right, waves, curls and breaks off into particles in a steady loop. The bright head keeps its size and place."},
-        {"id": "bater", "nome": "Bater", "de": "estouro", "ate": "fumaca", "repete": false, "ms": 65, "quadros": [0, 5, 10, 15, 20, 26, 32, 38, 43, 48], "acaba_em": 0.3, "texto": "The burst shoots outward very fast, tears apart into fragments, then cools down into rolling smoke. No new ball appears in the center."},
-        {"id": "sumir", "nome": "Sumir", "de": "fumaca", "ate": "resto", "repete": false, "ms": 90, "quadros": [2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 43, 48], "acaba_em": 0.04, "entra_antes": 4, "texto": "The smoke rolls slowly, breaks into holes and thin wisps, and fades until only a few small particles float."}
+        {"id": "bater", "nome": "Bater", "sem_nome": true, "de": "estouro", "ate": "fumaca", "repete": false, "ms": 65, "quadros": [0, 5, 10, 15, 20, 26, 32, 38, 43, 48], "acaba_em": 0.3, "texto": "The burst shoots outward very fast, tears apart into fragments, then cools down into rolling smoke. No new ball appears in the center."},
+        {"id": "sumir", "nome": "Sumir", "sem_nome": true, "de": "fumaca", "ate": "resto", "repete": false, "ms": 90, "quadros": [2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 43, 48], "acaba_em": 0.04, "entra_antes": 4, "texto": "The smoke rolls slowly, breaks into holes and thin wisps, and fades until only a few small particles float."}
       ]
     },
     {
