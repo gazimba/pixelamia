@@ -212,8 +212,11 @@ def _filmar_direcao(_, proj, ident, direcao, movimento):
     fundo = personagens.fundo_do_filme(sprite)
     inicio = motor.enviar(personagens.comeco_do_filme(sprite, fundo), "pixelamia-inicio.png")
     pedido = personagens.pedido_de_filme(ficha, direcao, personagens.texto_na_vista(movimento, direcao), fundo)
-    quadros = motor.filmar(personagens.CFG["filme"], pedido, semente_nova(), inicio,
-                           fim=inicio if personagens.termina_como_comeca(direcao, movimento) else None)
+    fim = inicio if personagens.termina_como_comeca(direcao, movimento) else None
+    for _ in range(CONFIG["gesto"]["tentativas"]):
+        quadros = motor.filmar(personagens.CFG["filme"], pedido, semente_nova(), inicio, fim=fim)
+        if personagens.gesto_certo(proj, ident, direcao, movimento, quadros):
+            break
     personagens.por_movimento(proj, ident, direcao, movimento, quadros, poses)
 
 

@@ -71,6 +71,7 @@ def test_quem_tem_cajado_conjura_com_ele():
     com, sem = ({"texto": t, "corpo": "detalhado"} for t in ("maga com um cajado", "maga"))
     assert "long weapon" in personagens.escolher_movimento(com, "conjurar")["texto"]
     assert "free hand" in personagens.escolher_movimento(sem, "conjurar")["texto"]
+    assert [personagens.escolher_movimento(f, "conjurar").get("ida_e_volta", False) for f in (com, sem)] == [True, False]
     assert "points at the left" in personagens.texto_na_vista(personagens.escolher_movimento(com, "conjurar"), "esquerda")
 
 

@@ -208,6 +208,12 @@
     "vestido": 0.75,
     "tronco": {"entre": [0.4, 0.52], "lado": 0.09, "claro": 150, "amarelo": [25, 130]}
   },
+  "gesto": {
+    "tentativas": 2,
+    "largura_da_arma": 0.12,
+    "raio_da_ponta": 0.07,
+    "avanco_minimo": 0.2
+  },
   "rastro": {
     "cores": [[250, 253, 255], [186, 226, 244], [118, 178, 224]],
     "grossura": 0.42,

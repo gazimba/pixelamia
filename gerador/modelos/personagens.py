@@ -21,6 +21,7 @@ from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno, ponta_da_frente
 from ..imagem.ciclo import cambalhota, com_as_cores_de, cores_de, rolamento, sprites_do_filme
 from ..imagem.cores import INTENSIDADES, intensidade, pintar
+from ..imagem.gesto import ida_e_volta
 from ..imagem.rastro import com_rastro
 from ..imagem.reduzir import passo_para, passo_pela_area, reduzir, reduzir_serie
 from ..textos import temas
@@ -55,7 +56,8 @@ def escolher_movimento(ficha, nome, texto=None):
             m |= {"texto": arma["ataque"], "fim_livre": arma.get("fim_livre", False), "rastro": arma.get("corta", False),
                   "por_vista": arma.get("ataque_por_vista", {})}
         elif arma and m["id"] == "conjurar":
-            m |= {"texto": arma.get("conjura", m["texto"]), "por_vista": arma.get("conjura_por_vista", {})}
+            m |= {"texto": arma.get("conjura", m["texto"]), "por_vista": arma.get("conjura_por_vista", {}),
+                  "ida_e_volta": "conjura" in arma}
     elif texto:  # inventado: começa e termina parado
         m = CFG["movimento_inventado"] | {"id": projetos.apelido(nome, "movimento"), "nome": nome.strip()[:40]}
         if m["id"] in {*MOVIMENTOS, "parado", "bruto"}:
@@ -509,17 +511,32 @@ def por_direcao(proj, ident, direcao, dado, sprite):
     gravar(proj, ficha)
 
 
+def gesto_certo(proj, ident, direcao, mov, quadros):
+    """Se a arma foi para a frente pela ponta certa. Só é conferido de lado, em quem conjura com arma comprida."""
+    return not _confere_gesto(direcao, mov) or ida_e_volta(_do_filme(proj, ident, direcao, mov, quadros))[1]
+
+
+def _confere_gesto(direcao, mov):
+    return mov.get("ida_e_volta") and DIRECOES[direcao].get("rosto") == "lado"
+
+
+def _do_filme(proj, ident, direcao, mov, quadros):
+    parado = Image.open(pasta(proj, ident) / f"{direcao}.png").convert("RGBA")
+    return sprites_do_filme([Image.open(io.BytesIO(q)).convert("RGB") for q in quadros], parado, mov["quadros"], mov["repete"])
+
+
 def por_movimento(proj, ident, direcao, mov, quadros, poses=()):
     """Transforma o vídeo em sprites. `mov` traz id, nome, repete, quadros, ms e texto.
 
     poses: os desenhos grandes das poses do movimento, na ordem de `mov["poses"]`, para o que o vídeo não sabe fazer.
     """
     ficha = ler(proj, ident)
-    parado = Image.open(pasta(proj, ident) / f"{direcao}.png").convert("RGBA")
-    s = sprites_do_filme([Image.open(io.BytesIO(q)).convert("RGB") for q in quadros], parado, mov["quadros"], mov["repete"])
-    if mov.get("fim_livre") and not termina_como_comeca(direcao, mov):
-        s[-1] = parado  # o vídeo acabou em outra pose: fecha com o desenho parado
     d = pasta(proj, ident)
+    s = _do_filme(proj, ident, direcao, mov, quadros)
+    if mov.get("fim_livre") and not termina_como_comeca(direcao, mov):
+        s[-1] = Image.open(d / f"{direcao}.png").convert("RGBA")  # o vídeo acabou em outra pose: fecha com o desenho parado
+    if _confere_gesto(direcao, mov):
+        s, _ = ida_e_volta(s)
     if poses:
         s = rolamento(s, [_pose_pequena(proj, ficha, direcao, dado, p["tamanho"]) for p, dado in zip(mov["poses"], poses)])
     elif mov.get("giros") and DIRECOES[direcao].get("rosto") == "lado":
