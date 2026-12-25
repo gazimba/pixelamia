@@ -1,6 +1,8 @@
 """Projetos: cada um guarda o próprio estilo, galeria, salvos e personagem de comparação."""
 import json
 import re
+import shutil
+import time
 import unicodedata
 
 from ..configuracao import ANGULOS, RAIZ
@@ -85,6 +87,17 @@ def listar_fichas(caminhos):
         if not f.get("descartado"):
             itens.append(f)
     return sorted(itens, key=lambda f: f["criado"], reverse=True)
+
+
+def ficha_copiada(ficha, ident):
+    """A ficha de um item copiado para outro projeto: item novo, que ainda não foi salvo lá."""
+    return ficha | {"id": ident, "criado": time.time(), "salvo": None}
+
+
+def copiar_pasta(origem, destino, ident):
+    """Copia um item que tem pasta própria. A ficha vai por último, para o item só aparecer quando estiver inteiro."""
+    shutil.copytree(origem, destino / ident, ignore=shutil.ignore_patterns("ficha.json", "*.tmp"))
+    gravar_json(destino / ident / "ficha.json", ficha_copiada(ler_json(origem / "ficha.json"), ident))
 
 
 def ler(ident):

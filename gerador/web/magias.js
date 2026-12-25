@@ -280,6 +280,7 @@ $('#pasta').onclick = tentar(async () =>
     ultimo = localStorage.projeto
   } catch {}
   await abrirProjeto(ultimo)
+  abrirDoEndereco()
   olhar()
 })().catch(e => {
   $('#aviso').style.display = 'block'

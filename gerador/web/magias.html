@@ -10,7 +10,8 @@
     <header>
       <h1>Pixelamia</h1>
       <nav class="abas">
-        <a href="/">Objetos</a><a href="/personagens">Personagens</a><a href="/magias" aria-current="page">Magias</a>
+        <a href="/">Objetos</a><a href="/personagens">Personagens</a><a href="/magias" aria-current="page">Magias</a
+        ><a href="/biblioteca">Biblioteca</a>
       </nav>
       <label for="projeto" class="oculto">Projeto</label
       ><select id="projeto"></select>
@@ -21,7 +22,9 @@
       <div>
         <label for="texto">Que magia você quer criar?</label>
         <textarea id="texto" maxlength="600" placeholder="Ex.: bola de fogo"></textarea>
-        <p class="dica">Diga o que é e as cores. Só a magia: quem lança é feito na tela Personagens, com o movimento Conjurar.</p>
+        <p class="dica">
+          Diga o que é e as cores. Só a magia: quem lança é feito na tela Personagens, com o movimento Conjurar.
+        </p>
       </div>
       <div>
         <span class="rotulo">Como ela age</span>
@@ -65,8 +68,11 @@
         <div class="opcoes" id="fases"></div>
       </div>
       <div id="lancador" hidden>
-        <label for="quem">Quem lança</label><select id="quem"></select>
-        <p class="dica" id="dicaQuem">Para ver um personagem lançando, faça o movimento Conjurar de lado na tela Personagens.</p>
+        <label for="quem">Quem lança</label
+        ><select id="quem"></select>
+        <p class="dica" id="dicaQuem">
+          Para ver um personagem lançando, faça o movimento Conjurar de lado na tela Personagens.
+        </p>
       </div>
       <div>
         <button class="principal inteiro" id="animar"></button>

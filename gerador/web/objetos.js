@@ -436,6 +436,7 @@ $('#aPersTirar').onclick = tentar(async () => {
   } catch {}
   if (projetos.length) await abrirProjeto(ultimo)
   else $('#novo').click()
+  abrirDoEndereco()
   olhar()
 })().catch(e => {
   $('#aviso').style.display = 'block'

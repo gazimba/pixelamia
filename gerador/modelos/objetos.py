@@ -6,6 +6,7 @@
   <id>-folha.png    quadros da animação, lado a lado
 """
 import re
+import shutil
 import time
 
 from PIL import Image
@@ -130,3 +131,11 @@ def salvar(proj, ident, nome):
 def descartar(proj, ident, voltar=False):
     """Some da galeria, mas os arquivos ficam, para dar para desfazer."""
     return gravar(proj, ler(proj, ident) | {"descartado": not voltar})
+
+
+def copiar(proj, ident, destino, novo_ident):
+    """Leva o objeto, com o desenho grande e a animação, para outro projeto."""
+    objeto = ler(proj, ident)
+    for p in [arquivo(proj, ident), *pasta(proj).glob(f"{ident}-*.png")]:
+        shutil.copyfile(p, pasta(destino) / (novo_ident + p.name[len(ident):]))
+    gravar(destino, projetos.ficha_copiada(objeto, novo_ident))

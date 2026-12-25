@@ -110,3 +110,36 @@ class Rastro(BaseModel):
 class Movimento(Direcoes):
     movimento: str
     texto: str | None = Field(None, min_length=2, max_length=300)
+
+
+class NomeDePasta(BaseModel):
+    nome: str = Field(min_length=1, max_length=40)
+
+
+class TrocaDeNome(NomeDePasta):
+    novo: str = Field(min_length=1, max_length=40)
+
+
+class Item(BaseModel):
+    tipo: str
+    id: str
+
+
+class _Itens(BaseModel):
+    """Os itens marcados na biblioteca."""
+    itens: list[Item] = Field(min_length=1, max_length=500)
+
+    def pares(self):
+        return list(dict.fromkeys((i.tipo, i.id) for i in self.itens))
+
+
+class MudancaDePasta(_Itens):
+    pasta: str | None = Field(None, max_length=40)
+
+
+class Favoritos(_Itens):
+    ligado: bool
+
+
+class Copia(_Itens):
+    destino: str

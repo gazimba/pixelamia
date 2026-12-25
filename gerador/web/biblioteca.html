@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Biblioteca · Pixelamia</title>
+    <link rel="stylesheet" href="/web/estilo.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Pixelamia</h1>
+      <nav class="abas">
+        <a href="/">Objetos</a><a href="/personagens">Personagens</a><a href="/magias">Magias</a
+        ><a href="/biblioteca" aria-current="page">Biblioteca</a>
+      </nav>
+      <label for="projeto" class="oculto">Projeto</label
+      ><select id="projeto"></select>
+      <div class="motor" id="motor"><i></i><span></span><button id="desligar" hidden>Desligar motor</button></div>
+    </header>
+
+    <aside id="form" aria-label="Pastas">
+      <div class="pastas" id="pastas"></div>
+      <form id="criarPasta">
+        <label for="novaPasta">Nova pasta</label>
+        <div class="linha">
+          <input type="text" id="novaPasta" maxlength="40" placeholder="Ex.: Poções" /><button style="flex: 0 0 auto">
+            Criar
+          </button>
+        </div>
+      </form>
+    </aside>
+
+    <main>
+      <div id="aviso" role="alert"></div>
+      <div id="andamento" role="status">
+        <div>
+          <p></p>
+          <progress max="1" value="0"></progress>
+        </div>
+        <button id="cancelar">Cancelar</button>
+      </div>
+      <div class="filtro" id="cabecalho">
+        <h2 id="nomeDaPasta"></h2>
+        <button id="renomear">Mudar nome</button><button id="apagar">Apagar pasta</button>
+        <label for="busca" class="oculto">Buscar</label><input type="text" id="busca" placeholder="Buscar" />
+      </div>
+      <div class="opcoes" id="tipos"></div>
+      <div id="galeria"></div>
+      <div class="escolhidos" id="escolhidos" hidden>
+        <strong id="quantos"></strong>
+        <button id="abrir">Abrir</button><button id="favoritar"></button>
+        <label for="mover" class="oculto">Mover para</label
+        ><select id="mover"></select>
+        <label for="copiar" class="oculto">Copiar para outro projeto</label
+        ><select id="copiar"></select>
+        <button id="limpar">Limpar escolha</button>
+      </div>
+    </main>
+
+    <dialog id="dlgNome">
+      <form method="dialog">
+        <h2>Mudar o nome da pasta</h2>
+        <div><label for="nomeNovo">Nome</label><input type="text" id="nomeNovo" maxlength="40" /></div>
+        <div class="linha">
+          <button type="button" id="desistir">Voltar</button><button class="principal">Mudar</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="recado" role="status"><span></span><button hidden>Desfazer</button></div>
+
+    <script src="/web/comum.js"></script>
+    <script src="/web/biblioteca.js"></script>
+  </body>
+</html>

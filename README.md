@@ -22,6 +22,12 @@ Crie objetos e personagens animados em pixel art para o seu jogo descrevendo o q
 - **Desenha a magia e a anima do começo ao fim**: carregar, voar, bater e sumir. Ou surgir, agir e sumir, para o que acontece no lugar, como uma cura.
 - **Salva uma folha por fase**, com os tempos, para o jogo tocar cada uma na hora certa.
 
+### Biblioteca
+
+- **Junta objetos, personagens e magias** do projeto em um lugar só, com busca e filtro por tipo.
+- **Pastas e favoritos** para arrumar do seu jeito. Apagar uma pasta não apaga o que estava nela.
+- **Copia itens para outro projeto**, com direções, movimentos e fases.
+
 ### Personagens
 
 - **Desenha as quatro direções** a partir de uma frase ou de uma imagem sua. A direita é a esquerda espelhada.

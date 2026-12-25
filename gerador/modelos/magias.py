@@ -228,3 +228,8 @@ def arquivo(proj, ident, nome):
 def descartar(proj, ident, voltar=False):
     """Some da lista, mas os arquivos ficam, para dar para desfazer."""
     _gravar(proj, ler(proj, ident) | {"descartado": not voltar})
+
+
+def copiar(proj, ident, destino, novo_ident):
+    """Leva a magia, com todas as fases, para outro projeto."""
+    projetos.copiar_pasta(pasta(proj, ident), raiz(destino), novo_ident)

@@ -496,6 +496,10 @@ details img {
   main {
     overflow: visible;
   }
+  header,
+  .abas {
+    flex-wrap: wrap;
+  }
   #form {
     border: 0;
   }
@@ -569,4 +573,77 @@ details img {
 }
 .inteiro {
   width: 100%;
+}
+
+.pastas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pastas button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+}
+.pastas span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.quantos {
+  color: var(--fraco);
+}
+#cabecalho h2 {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+#busca {
+  flex: 0 1 240px;
+  margin-left: auto;
+}
+.cartao {
+  position: relative;
+  min-width: 0;
+}
+.cartao .item {
+  width: 100%;
+}
+.cartao .item.anima .foto::after {
+  right: auto;
+  left: 6px;
+}
+.estrela {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 19px;
+  line-height: 1;
+  color: #ffd45e;
+  background: #1c1a24cc;
+  border-color: transparent;
+}
+.escolhidos {
+  position: sticky;
+  bottom: 0;
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: var(--alto);
+  border: 1px solid var(--linha);
+  border-radius: 7px;
+  padding: 10px 14px;
+  box-shadow: 0 -4px 18px #0008;
+}
+.escolhidos select {
+  width: auto;
+  max-width: 240px;
+  padding: 7px 10px;
+}
+#limpar {
+  margin-left: auto;
 }

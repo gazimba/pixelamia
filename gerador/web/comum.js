@@ -1,4 +1,4 @@
-// O que as três telas usam.
+// O que as telas usam.
 const $ = s => document.querySelector(s)
 let tempoRecado,
   feitas = -1
@@ -98,6 +98,12 @@ const escolhas = () => {
     intensidade: $('#intensidade').value,
     estilos: v === 'todos' ? [...$('#estilo').options].map(o => o.value).filter(x => x && x !== 'todos') : v ? [v] : [],
   }
+}
+// A biblioteca abre um item na tela dele com o id no fim do endereço. Usa itens e abrir() de cada tela.
+function abrirDoEndereco() {
+  const i = itens.find(x => x.id === location.hash.slice(1))
+  if (i) abrir(i)
+  if (location.hash) history.replaceState(null, '', location.pathname)
 }
 // Barra do motor e andamento. Usa proj e carregar() de cada tela.
 async function olhar() {

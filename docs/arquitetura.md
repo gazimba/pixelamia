@@ -10,7 +10,7 @@ A organização segue a ideia do **MVC** (modelo, visão e controle), com uma pa
 gerador/
 ├── web/           Visão: as telas. Mostram e pedem, não decidem nada
 ├── rotas/         Controle: recebem o pedido da tela e chamam quem resolve
-├── modelos/       Modelo: projetos, objetos, personagens e magias, e como ficam guardados
+├── modelos/       Modelo: projetos, objetos, personagens, magias e biblioteca, e como ficam guardados
 ├── servicos/      Gerar: montar o pedido, organizar a fila e falar com o motor
 ├── imagem/        Transformar o desenho grande em pixel art e em animação
 ├── textos/        Temas e tradução das palavras difíceis

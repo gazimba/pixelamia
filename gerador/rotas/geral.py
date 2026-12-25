@@ -34,6 +34,11 @@ def pagina_das_magias():
     return FileResponse(WEB / "magias.html")
 
 
+@rotas.get("/biblioteca")
+def pagina_da_biblioteca():
+    return FileResponse(WEB / "biblioteca.html")
+
+
 @rotas.get("/web/{arquivo}")
 def arquivo_da_tela(arquivo: str):
     if arquivo not in ARQUIVOS:
