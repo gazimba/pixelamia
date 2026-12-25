@@ -209,6 +209,14 @@ def passo_para(img, maior):
     return float(_lado(recortar(img)[1]) / (maior - 2)) or None
 
 
+def altura_do_desenho(img):
+    """Altura do que está desenhado, em pixels da imagem grande."""
+    ys = np.where(recortar(img)[1].sum(1) > 3)[0]
+    if not len(ys):
+        raise ValueError("A imagem saiu vazia. Gere de novo.")
+    return int(ys[-1] - ys[0] + 1)
+
+
 def reduzir_serie(imagens, maior=64, cores=32, contorno=(46, 34, 47), peso_escuro=0.34, passo=None, vista=None):
     """Quadros de uma animação: mesma escala, mesma paleta e mesma caixa, para nada pular entre eles.
 

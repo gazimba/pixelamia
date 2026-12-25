@@ -62,7 +62,7 @@ A tabela é uma proposta nossa.
 ## Na Pixelamia
 
 - `ritmo`, em `personagens.movimentos` (`ajustes/config.json`), multiplica o tempo de cada quadro. "Atacar" e "Conjurar" já usam.
-- "Rolar" gira o corpo por código, em `imagem/ciclo.py`. De lado, o quadro encolhido gira no chão (`cambalhota`). De frente e de costas, o corpo passa de cabeça para baixo mostrando o lado oposto (`cambalhota_de_frente`).
+- "Rolar" junta vídeo e desenho: o vídeo dá o abaixar e o levantar, e o meio do giro são três desenhos próprios (mergulho, bola e pés para cima), pedidos em `poses` (`ajustes/config.json`). Virar ou achatar o mesmo desenho por código ficou estranho. Bichos ainda usam o giro por código (`cambalhota`, em `imagem/ciclo.py`).
 - Magias têm folha e tela próprias. Fases, cores e tempos ficam em `ajustes/magias.json`; o fundo preto é separado pela claridade, em `imagem/brilho.py`.
 - Faísca, começo e fim da magia saem por código. O modelo desenha o voo, o estouro e a fumaça.
 

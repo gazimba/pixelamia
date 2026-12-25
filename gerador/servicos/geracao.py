@@ -194,16 +194,27 @@ def _desenhar_direcao(_, proj, ident, direcao):
     personagens.por_direcao(proj, ident, direcao, *_desenhar(proj, ficha, direcao, base))
 
 
+def _desenhar_poses(proj, ficha, direcao, movimento):
+    """Os desenhos das poses que o vídeo não sabe fazer, como o meio de um rolamento."""
+    poses = personagens.poses_de(ficha, movimento)
+    if not poses:
+        return []
+    brutos = personagens.brutos(proj, ficha["id"])
+    enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(personagens.quem_mostrar_na_pose(ficha, direcao, brutos))]
+    return [motor.gerar(personagens.pedido_de_pose(ficha, direcao, p), semente_nova(), enviadas) for p in poses]
+
+
 def _filmar_direcao(_, proj, ident, direcao, movimento):
     ficha = personagens.ler(proj, ident)
     with Image.open(personagens.pasta(proj, ident) / f"{direcao}.png") as im:
         sprite = im.convert("RGBA")
+    poses = _desenhar_poses(proj, ficha, direcao, movimento)
     fundo = personagens.fundo_do_filme(sprite)
     inicio = motor.enviar(personagens.comeco_do_filme(sprite, fundo), "pixelamia-inicio.png")
     pedido = personagens.pedido_de_filme(ficha, direcao, personagens.texto_na_vista(movimento, direcao), fundo)
     quadros = motor.filmar(personagens.CFG["filme"], pedido, semente_nova(), inicio,
                            fim=inicio if personagens.termina_como_comeca(direcao, movimento) else None)
-    personagens.por_movimento(proj, ident, direcao, movimento, quadros)
+    personagens.por_movimento(proj, ident, direcao, movimento, quadros, poses)
 
 
 def pedir_personagem(proj, texto, corpo, px, quantas, temas_pedidos=(), estilos=(), imagem=None, tom=None):

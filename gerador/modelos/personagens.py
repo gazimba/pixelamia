@@ -19,10 +19,10 @@ from ..erros import AgoraNao, ErroDePedido, NaoExiste
 from ..imagem import armas, bonecos, capa
 from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno
-from ..imagem.ciclo import cambalhota, cambalhota_de_frente, cores_de, mais_baixo, sprites_do_filme
+from ..imagem.ciclo import cambalhota, com_as_cores_de, cores_de, rolamento, sprites_do_filme
 from ..imagem.cores import INTENSIDADES, intensidade, pintar
 from ..imagem.rastro import com_rastro
-from ..imagem.reduzir import passo_para, reduzir, reduzir_serie
+from ..imagem.reduzir import altura_do_desenho, passo_para, reduzir, reduzir_serie
 from ..textos import temas
 from ..textos.dicionario import cita, traduzir, trecho
 from . import projetos
@@ -324,6 +324,23 @@ def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
                    copia=CFG["copia"], tipo=c["tipo"], texto=", ".join(filter(None, descricao)))
 
 
+def poses_de(ficha, movimento):
+    """As poses desenhadas à parte. Só para gente: os textos falam de mãos, joelhos e botas."""
+    return movimento.get("poses", []) if e_gente(ficha) else []
+
+
+def quem_mostrar_na_pose(ficha, direcao, brutos):
+    """Os desenhos que dizem ao modelo quem é o personagem: a frente e a própria direção (ou as costas, se for de frente)."""
+    outra = brutos.get(DIRECOES[direcao]["na_pose"]["com"])
+    return [do_lado_certo(ficha, direcao, brutos[FRENTE]), *([outra] if outra else [])]
+
+
+def pedido_de_pose(ficha, direcao, pose):
+    c = CORPOS[ficha["corpo"]]
+    return _montar(CFG["pedidos"]["pose"], tipo=c["tipo"], outra=DIRECOES[direcao]["na_pose"]["texto"], pose=pose["texto"][direcao],
+                   copia=CFG["copia"], texto=traduzir(ficha["texto"]))
+
+
 def pedido_de_detalhe(ficha):
     return _montar(CFG["pedidos"]["mais_detalhe"], texto=traduzir(ficha["texto"]))
 
@@ -374,6 +391,12 @@ def ler(proj, ident):
     return projetos.ler_json(pasta(proj, ident) / "ficha.json")
 
 
+def brutos(proj, ident):
+    """Os desenhos grandes que existem, por direção."""
+    d = pasta(proj, ident)
+    return {x: Image.open(d / f"{x}-bruto.png").convert("RGB") for x in DESENHADAS if (d / f"{x}-bruto.png").exists()}
+
+
 def gravar(proj, ficha):
     projetos.gravar_json(raiz(proj) / ficha["id"] / "ficha.json", ficha)
 
@@ -405,6 +428,16 @@ def pequeno(proj, ficha, direcao, dado):
     ficha["passo"] = ficha.get("passo") or passo_para(bruto, ficha["px"])
     vista = DIRECOES[direcao].get("rosto") if CORPOS[ficha["corpo"]].get("rosto") else None
     return reduzir(bruto, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"], ficha["passo"], vista)
+
+
+def _pose_pequena(proj, ficha, parado, dado, altura):
+    """Reduz o desenho de uma pose para `altura` vezes a do personagem parado, com as cores dele."""
+    bruto = Image.open(io.BytesIO(dado)).convert("RGB")
+    _, y0, _, y1 = parado.getbbox()
+    passo = altura_do_desenho(bruto) / ((y1 - y0) * altura)
+    # muitas cores aqui, porque a escolha final é entre as do personagem
+    sprite = reduzir(bruto, ficha["px"], CFG["cores_da_pose"], None, CFG["peso_do_traco"], passo)
+    return com_as_cores_de(sprite, cores_de(parado))
 
 
 def _completar_pequenos(proj, ficha, d, tem):
@@ -462,8 +495,6 @@ def por_direcao(proj, ident, direcao, dado, sprite):
     ficha, d = ler(proj, ident), pasta(proj, ident)
     (d / f"{direcao}-bruto.png").write_bytes(dado)
     sprite.save(d / f"{direcao}-pequeno.png")
-    for velho in d.glob(f"*-{direcao}-limpo.png"):
-        velho.unlink()
     _refazer_sprites(proj, ficha)
     for m in list(ficha["movimentos"].values()):
         m["direcoes"] = [x for x in m["direcoes"] if DIRECOES[x].get("espelho", x) != direcao]
@@ -472,16 +503,21 @@ def por_direcao(proj, ident, direcao, dado, sprite):
     gravar(proj, ficha)
 
 
-def por_movimento(proj, ident, direcao, mov, quadros):
-    """Transforma o vídeo em sprites. `mov` traz id, nome, repete, quadros, ms e texto."""
+def por_movimento(proj, ident, direcao, mov, quadros, poses=()):
+    """Transforma o vídeo em sprites. `mov` traz id, nome, repete, quadros, ms e texto.
+
+    poses: os desenhos grandes das poses do movimento, na ordem de `mov["poses"]`, para o que o vídeo não sabe fazer.
+    """
     ficha = ler(proj, ident)
     parado = Image.open(pasta(proj, ident) / f"{direcao}.png").convert("RGBA")
     s = sprites_do_filme([Image.open(io.BytesIO(q)).convert("RGB") for q in quadros], parado, mov["quadros"], mov["repete"])
     if mov.get("fim_livre") and not termina_como_comeca(direcao, mov):
         s[-1] = parado  # o vídeo acabou em outra pose: fecha com o desenho parado
     d = pasta(proj, ident)
-    if mov.get("giros"):
-        s = _rolando(d, mov, direcao, s)
+    if poses:
+        s = rolamento(s, [_pose_pequena(proj, ficha, parado, dado, p["altura"]) for p, dado in zip(mov["poses"], poses)])
+    elif mov.get("giros") and DIRECOES[direcao].get("rosto") == "lado":
+        s = cambalhota(s, mov["giros"])
     if "rastro" in mov:
         folha(s).save(_limpo(d, mov["id"], direcao))
         s = _com_rastro(s, direcao) if mov["rastro"] else s
@@ -495,23 +531,6 @@ def por_movimento(proj, ident, direcao, mov, quadros):
         ficha["movimentos"][mov["id"]]["rastro"] = mov["rastro"]
     ficha.update(versao=ficha["versao"] + 1, salvo=None)
     gravar(proj, ficha)
-
-
-def _rolando(d, mov, direcao, quadros):
-    """O giro do rolamento. De frente e de costas ele usa também o lado oposto, que é refeito quando este chega."""
-    if DIRECOES[direcao].get("rosto") == "lado":
-        return cambalhota(quadros, mov["giros"])
-    folha(quadros).save(_limpo(d, mov["id"], direcao))
-    oposta = DIRECOES[direcao]["oposta"]
-    lado = quadros[0].width
-    encolhido, parado = _limpo(d, mov["id"], oposta), d / f"{oposta}.png"
-    if encolhido.exists():
-        do_outro = _quadros(encolhido, lado)
-        _gravar_tira(d, mov["id"], oposta, cambalhota_de_frente(do_outro, mais_baixo(quadros), mov["achatado"]))
-        return cambalhota_de_frente(quadros, mais_baixo(do_outro), mov["achatado"])
-    if parado.exists():
-        return cambalhota_de_frente(quadros, Image.open(parado).convert("RGBA"), mov["achatado"])
-    return quadros
 
 
 def _gravar_tira(d, mov, direcao, quadros):

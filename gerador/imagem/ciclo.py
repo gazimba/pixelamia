@@ -199,13 +199,12 @@ def _altura(im):
     return y1 - y0
 
 
-def _abaixa_e_levanta(sprites, giros):
-    """Quadros de antes, o quadro mais baixo e os quadros de depois, deixando lugar para `giros` quadros no meio."""
-    baixo, n = int(np.argmin([_altura(im) for im in sprites])), len(sprites)
-    depois = (n - giros - 1) // 2
-    descendo = np.linspace(0, baixo, n - giros - depois).round().astype(int)
-    subindo = np.linspace(baixo, n - 1, depois + 1).round().astype(int)[1:]
-    return [sprites[i] for i in descendo], sprites[baixo], [sprites[i] for i in subindo]
+def _mais_baixo(sprites):
+    return int(np.argmin([_altura(im) for im in sprites]))
+
+
+def _entre(sprites, de, ate, quantos):
+    return [sprites[i] for i in np.linspace(de, ate, quantos).round().astype(int)]
 
 
 def _no_chao(desenho, como):
@@ -221,28 +220,24 @@ def cambalhota(sprites, giros=3):
 
     Gira de 90 em 90 graus, que não borra nenhum pixel, para o lado esquerdo, que é para onde ele olha.
     """
-    antes, encolhido, depois = _abaixa_e_levanta(sprites, giros)
+    baixo, n = _mais_baixo(sprites), len(sprites)
+    depois = (n - giros - 1) // 2
+    encolhido = sprites[baixo]
     corpo = encolhido.crop(encolhido.getbbox())
-    return antes + [_no_chao(corpo.rotate(90 * k, expand=True), encolhido) for k in range(1, giros + 1)] + depois
+    girando = [_no_chao(corpo.rotate(90 * k, expand=True), encolhido) for k in range(1, giros + 1)]
+    return _entre(sprites, 0, baixo, n - giros - depois) + girando + _entre(sprites, baixo, n - 1, depois + 1)[1:]
 
 
-def cambalhota_de_frente(sprites, outro_lado, achatado=0.7):
-    """Um rolamento na direção de quem olha, ou para longe: o corpo passa de cabeça para baixo mostrando o outro lado.
-
-    outro_lado: o personagem visto pelo lado oposto, encolhido se possível. Em pé, é achatado até a altura do encolhido.
-    achatado: quanto da altura sobra quando o corpo está deitado, no meio de cada volta.
-    """
-    antes, encolhido, depois = _abaixa_e_levanta(sprites, 3)
-    alto = _altura(encolhido)
-
-    def corpo(im, altura):
-        c = im.crop(im.getbbox())
-        return c.resize((c.width, max(1, round(altura))), Image.Resampling.NEAREST)
-    virado = corpo(outro_lado, min(alto, _altura(outro_lado))).rotate(180)
-    giro = [corpo(encolhido, alto * achatado), virado, corpo(virado, alto * achatado)]
-    return antes + [_no_chao(c, encolhido) for c in giro] + depois
+def rolamento(sprites, poses):
+    """Um rolamento com desenhos próprios para o giro: ele se abaixa, passa pelas `poses`, volta agachado e se levanta."""
+    baixo, n = _mais_baixo(sprites), len(sprites)
+    girando = [_no_chao(p.crop(p.getbbox()), sprites[0]) for p in poses]
+    return [sprites[0], sprites[baixo], *girando, *_entre(sprites, baixo, n - 1, n - 2 - len(poses))]
 
 
-def mais_baixo(sprites):
-    """O quadro em que o personagem está mais encolhido."""
-    return min(sprites, key=_altura)
+def com_as_cores_de(sprite, paleta):
+    """Troca cada cor pela mais parecida da paleta."""
+    a = np.asarray(sprite.convert("RGBA")).copy()
+    cheio = a[..., 3] > 0
+    a[cheio, :3] = paleta[_perto(a[cheio][:, :3], paleta)]
+    return Image.fromarray(a)
