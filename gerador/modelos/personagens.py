@@ -19,7 +19,7 @@ from ..erros import AgoraNao, ErroDePedido, NaoExiste
 from ..imagem import armas, bonecos, capa
 from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno
-from ..imagem.ciclo import cambalhota, cores_de, sprites_do_filme
+from ..imagem.ciclo import cambalhota, cambalhota_de_frente, cores_de, mais_baixo, sprites_do_filme
 from ..imagem.cores import INTENSIDADES, intensidade, pintar
 from ..imagem.rastro import com_rastro
 from ..imagem.reduzir import passo_para, reduzir, reduzir_serie
@@ -462,6 +462,8 @@ def por_direcao(proj, ident, direcao, dado, sprite):
     ficha, d = ler(proj, ident), pasta(proj, ident)
     (d / f"{direcao}-bruto.png").write_bytes(dado)
     sprite.save(d / f"{direcao}-pequeno.png")
+    for velho in d.glob(f"*-{direcao}-limpo.png"):
+        velho.unlink()
     _refazer_sprites(proj, ficha)
     for m in list(ficha["movimentos"].values()):
         m["direcoes"] = [x for x in m["direcoes"] if DIRECOES[x].get("espelho", x) != direcao]
@@ -477,9 +479,9 @@ def por_movimento(proj, ident, direcao, mov, quadros):
     s = sprites_do_filme([Image.open(io.BytesIO(q)).convert("RGB") for q in quadros], parado, mov["quadros"], mov["repete"])
     if mov.get("fim_livre") and not termina_como_comeca(direcao, mov):
         s[-1] = parado  # o vídeo acabou em outra pose: fecha com o desenho parado
-    if mov.get("giros") and DIRECOES[direcao].get("rosto") == "lado":
-        s = cambalhota(s, mov["giros"])
     d = pasta(proj, ident)
+    if mov.get("giros"):
+        s = _rolando(d, mov, direcao, s)
     if "rastro" in mov:
         folha(s).save(_limpo(d, mov["id"], direcao))
         s = _com_rastro(s, direcao) if mov["rastro"] else s
@@ -493,6 +495,23 @@ def por_movimento(proj, ident, direcao, mov, quadros):
         ficha["movimentos"][mov["id"]]["rastro"] = mov["rastro"]
     ficha.update(versao=ficha["versao"] + 1, salvo=None)
     gravar(proj, ficha)
+
+
+def _rolando(d, mov, direcao, quadros):
+    """O giro do rolamento. De frente e de costas ele usa também o lado oposto, que é refeito quando este chega."""
+    if DIRECOES[direcao].get("rosto") == "lado":
+        return cambalhota(quadros, mov["giros"])
+    folha(quadros).save(_limpo(d, mov["id"], direcao))
+    oposta = DIRECOES[direcao]["oposta"]
+    lado = quadros[0].width
+    encolhido, parado = _limpo(d, mov["id"], oposta), d / f"{oposta}.png"
+    if encolhido.exists():
+        do_outro = _quadros(encolhido, lado)
+        _gravar_tira(d, mov["id"], oposta, cambalhota_de_frente(do_outro, mais_baixo(quadros), mov["achatado"]))
+        return cambalhota_de_frente(quadros, mais_baixo(do_outro), mov["achatado"])
+    if parado.exists():
+        return cambalhota_de_frente(quadros, Image.open(parado).convert("RGBA"), mov["achatado"])
+    return quadros
 
 
 def _gravar_tira(d, mov, direcao, quadros):

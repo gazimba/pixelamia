@@ -6,7 +6,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from gerador.imagem import bonecos, ciclo
-from gerador.imagem.ciclo import cambalhota, para_pixels, sprites_do_filme
+from gerador.imagem.ciclo import cambalhota, cambalhota_de_frente, para_pixels, sprites_do_filme
 from gerador.modelos import personagens
 
 
@@ -100,6 +100,36 @@ def test_cambalhota_gira_o_quadro_mais_baixo_sem_sair_do_chao():
     assert len(s) == 8 and [im.getbbox()[3] for im in s] == [36] * 8
     assert [im.getbbox()[3] - im.getbbox()[1] for im in s] == [30, 24, 18, 12, 18, 12, 24, 30]
     assert all(set(im.getdata()) <= {(0, 0, 0, 0), (200, 40, 40, 255), (0, 0, 255, 255)} for im in s)
+
+
+def _de_pe(altura, cor):
+    """Um corpo com a cabeça de outra cor, em cima."""
+    im = Image.new("RGBA", (40, 40))
+    im.paste(cor, (14, 36 - altura, 26, 36))
+    im.paste((0, 0, 255, 255), (14, 36 - altura, 26, 38 - altura))
+    return im
+
+
+@pytest.mark.parametrize("altura_do_outro", [30, 18])
+def test_cambalhota_de_frente_passa_de_cabeca_para_baixo_mostrando_as_costas(altura_do_outro):
+    frente, costas = (200, 40, 40, 255), (40, 160, 60, 255)
+    s = cambalhota_de_frente([_de_pe(a, frente) for a in (30, 30, 24, 18, 18, 24, 30, 30)], _de_pe(altura_do_outro, costas), 0.5)
+    assert len(s) == 8 and [im.getbbox()[3] for im in s] == [36] * 8
+    assert [im.getbbox()[3] - im.getbbox()[1] for im in s] == [30, 24, 18, 9, 18, 9, 24, 30]
+    assert [costas in set(im.getdata()) for im in s] == [False] * 4 + [True] * 2 + [False] * 2
+    assert s[4].getpixel((20, 35)) == (0, 0, 255, 255) and s[4].getpixel((20, 19)) == costas  # a cabeça encosta no chão
+
+
+def test_rolamento_de_frente_e_refeito_quando_chega_o_de_costas(tmp_path):
+    mov = personagens.MOVIMENTOS["rolar"]
+    frente, costas = (200, 40, 40, 255), (40, 160, 60, 255)
+    _de_pe(30, frente).save(tmp_path / "baixo.png")
+    de_frente = personagens._rolando(tmp_path, mov, "baixo", [_de_pe(a, frente) for a in (30, 24, 18, 18, 18, 18, 24, 30)])
+    assert all(costas not in set(im.getdata()) for im in de_frente)  # ainda não há desenho de costas
+    de_costas = personagens._rolando(tmp_path, mov, "cima", [_de_pe(a, costas) for a in (30, 24, 18, 18, 18, 18, 24, 30)])
+    assert frente in set(de_costas[4].getdata())
+    refeito = personagens._quadros(tmp_path / "rolar-baixo.png", 40)
+    assert costas in set(refeito[4].getdata()) and refeito[0] == _de_pe(30, frente)
 
 
 def test_brilho_que_tinge_o_quadro_volta_as_cores_do_desenho():
