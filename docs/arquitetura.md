@@ -68,6 +68,7 @@ Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho p
 | Capa, mochila e outras coisas vistas de costas | `ajustes/config.json`, em `personagens.nas_costas` |
 | Quantidade de cores, sombras e brilho | `imagem/cores.py` e `ajustes/config.json`, em `cores` |
 | Salto ou sujeira no andar | `imagem/ciclo.py` |
+| O rastro claro da arma no golpe | `ajustes/config.json`, em `rastro`; a conta fica em `imagem/rastro.py` |
 | Magias: fases, desenhos-chave, textos, tempos e tamanhos | `ajustes/magias.json`; o recorte pelo brilho fica em `imagem/brilho.py` |
 | Um efeito de luz | `imagem/animar.py` e `ajustes/config.json`, em `animacao.efeitos` |
 | Trocar o modelo que desenha | `servicos/motor.py` e `ajustes/config.json`; o download fica em `instalar.py` |

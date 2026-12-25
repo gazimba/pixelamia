@@ -8,6 +8,7 @@ Cada personagem é uma pasta em dados/projetos/<projeto>/personagens/<id>/:
   <movimento>-<direção>.png   quadros lado a lado, na mesma tela
 """
 import io
+import shutil
 import time
 
 import numpy as np
@@ -20,6 +21,7 @@ from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno
 from ..imagem.ciclo import cambalhota, cores_de, sprites_do_filme
 from ..imagem.cores import INTENSIDADES, intensidade, pintar
+from ..imagem.rastro import com_rastro
 from ..imagem.reduzir import passo_para, reduzir, reduzir_serie
 from ..textos import temas
 from ..textos.dicionario import cita, traduzir, trecho
@@ -48,7 +50,7 @@ def escolher_movimento(ficha, nome, texto=None):
         m["texto"] = m.get("por_corpo", {}).get(ficha["corpo"], m["texto"])
         arma = _arma(ficha) if e_gente(ficha) else None
         if arma and m["id"] == "atacar":
-            m |= {"texto": arma["ataque"], "fim_livre": arma.get("fim_livre", False)}
+            m |= {"texto": arma["ataque"], "fim_livre": arma.get("fim_livre", False), "rastro": arma.get("corta", False)}
         elif arma and m["id"] == "conjurar":
             m["texto"] = arma.get("conjura", m["texto"])
     elif texto:  # inventado: começa e termina parado
@@ -377,7 +379,12 @@ def gravar(proj, ficha):
 
 def listar(proj):
     projetos.pasta(proj)
-    return projetos.listar_fichas(raiz(proj).glob("*/ficha.json"))
+    return [_para_a_tela(f) for f in projetos.listar_fichas(raiz(proj).glob("*/ficha.json"))]
+
+
+def _para_a_tela(ficha):
+    """A ficha com o que a tela precisa saber e não fica gravado."""
+    return ficha | {"cortam": [m for m in ficha["movimentos"] if corta(ficha, m)]}
 
 
 def _na_tela(sprite, n):
@@ -472,26 +479,69 @@ def por_movimento(proj, ident, direcao, mov, quadros):
     if mov.get("giros") and DIRECOES[direcao].get("rosto") == "lado":
         s = cambalhota(s, mov["giros"])
     d = pasta(proj, ident)
-    folha(s).save(d / f"{mov['id']}-{direcao}.png")
-    prontas = {direcao}
-    for outra, v in DIRECOES.items():
-        if v.get("espelho") == direcao:
-            folha([ImageOps.mirror(q) for q in s]).save(d / f"{mov['id']}-{outra}.png")
-            prontas.add(outra)
+    if "rastro" in mov:
+        folha(s).save(_limpo(d, mov["id"], direcao))
+        s = _com_rastro(s, direcao) if mov["rastro"] else s
+    _gravar_tira(d, mov["id"], direcao, s)
+    prontas = {direcao} | {outra for outra, v in DIRECOES.items() if v.get("espelho") == direcao}
     velho = ficha["movimentos"].get(mov["id"], {})
     prontas |= set(velho.get("direcoes", ())) if velho.get("quadros") == mov["quadros"] else set()
     ficha["movimentos"][mov["id"]] = {k: mov[k] for k in ("nome", "quadros", "ms", "texto", "repete")} | {
         "tempos": tempos(mov), "direcoes": [x for x in DIRECOES if x in prontas]}
+    if "rastro" in mov:
+        ficha["movimentos"][mov["id"]]["rastro"] = mov["rastro"]
     ficha.update(versao=ficha["versao"] + 1, salvo=None)
     gravar(proj, ficha)
 
 
+def _gravar_tira(d, mov, direcao, quadros):
+    folha(quadros).save(d / f"{mov}-{direcao}.png")
+    for outra, v in DIRECOES.items():
+        if v.get("espelho") == direcao:
+            folha([ImageOps.mirror(q) for q in quadros]).save(d / f"{mov}-{outra}.png")
+
+
+def _limpo(d, mov, direcao):
+    """Os quadros sem o rastro, para poder tirar e pôr sem animar de novo."""
+    return d / f"{mov}-{direcao}-limpo.png"
+
+
+def _com_rastro(quadros, direcao):
+    return com_rastro(quadros, espelhado=DIRECOES[direcao].get("rosto") == "costas")  # de costas a arma fica do outro lado
+
+
+def mudar_rastro(proj, ident, mov, ligado):
+    """Põe ou tira o rastro da arma em um golpe pronto. Vale também para os feitos antes de o rastro existir."""
+    ficha, d = ler(proj, ident), pasta(proj, ident)
+    feito = ficha["movimentos"].get(mov)
+    if not feito or not corta(ficha, mov):
+        raise ErroDePedido("Só um golpe pronto, de espada, machado ou martelo, pode ter rastro.")
+    for x in [x for x in feito["direcoes"] if x in DESENHADAS]:
+        limpo = _limpo(d, mov, x)
+        if not limpo.exists():
+            shutil.copyfile(d / f"{mov}-{x}.png", limpo)
+        quadros = _quadros(limpo, ficha["tela"])
+        _gravar_tira(d, mov, x, _com_rastro(quadros, x) if ligado else quadros)
+    feito["rastro"] = ligado
+    ficha.update(versao=ficha["versao"] + 1, salvo=None)
+    gravar(proj, ficha)
+    return ficha
+
+
+def corta(ficha, mov):
+    """Se este movimento é um golpe de arma que deixa rastro."""
+    arma = _arma(ficha) if e_gente(ficha) else None
+    return mov == "atacar" and bool(arma and arma.get("corta"))
+
+
+def _quadros(arquivo_da_tira, n):
+    with Image.open(arquivo_da_tira) as t:
+        t = t.convert("RGBA")
+        return [t.crop((i * n, 0, (i + 1) * n, n)) for i in range(t.width // n)]
+
+
 def _tiras(d, ficha, mov):
-    n, tiras = ficha["tela"], {}
-    for x in ficha["movimentos"][mov]["direcoes"]:
-        t = Image.open(d / f"{mov}-{x}.png").convert("RGBA")
-        tiras[x] = [t.crop((i * n, 0, (i + 1) * n, n)) for i in range(t.width // n)]
-    return tiras
+    return {x: _quadros(d / f"{mov}-{x}.png", ficha["tela"]) for x in ficha["movimentos"][mov]["direcoes"]}
 
 
 def salvar(proj, ident, nome):

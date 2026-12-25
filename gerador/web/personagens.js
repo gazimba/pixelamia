@@ -153,6 +153,8 @@ function escolher(m) {
         })
       : []),
   )
+  $('#rastro').hidden = !i.cortam?.includes(m)
+  $('#rastro').textContent = feito?.rastro ? 'Tirar o rastro da arma' : 'Pôr o rastro da arma'
   montarVistas()
 }
 function montarVistas() {
@@ -203,6 +205,10 @@ async function pedirMovimento(p) {
 $('#dIntensidade').onchange = tentar(async () => {
   abrir(await api(P(`/${atual.id}/cores`), { intensidade: $('#dIntensidade').value }))
   carregar()
+})
+$('#rastro').onclick = tentar(async () => {
+  await api(P(`/${atual.id}/rastro`), { movimento: mov, ligado: !atual.movimentos[mov].rastro })
+  await carregar()
 })
 $('#animar').onclick = tentar(async () => {
   const p = { movimento: mov, direcoes: desenhadas().map(d => d.id) }

@@ -4,7 +4,7 @@ from fastapi.responses import FileResponse
 
 from ..modelos import personagens
 from ..servicos import geracao
-from .formatos import Cores, Direcoes, Movimento, Nome, NovoPersonagem
+from .formatos import Cores, Direcoes, Movimento, Nome, NovoPersonagem, Rastro
 
 rotas = APIRouter()
 RAIZ = "/api/p/{proj}/personagens"
@@ -49,6 +49,12 @@ def mudar_cores(proj: str, ident: str, p: Cores):
 @rotas.post(RAIZ + "/{ident}/movimento")
 def animar(proj: str, ident: str, p: Movimento):
     geracao.pedir_movimento(proj, ident, p.movimento, p.direcoes, p.texto)
+    return {"ok": True}
+
+
+@rotas.post(RAIZ + "/{ident}/rastro")
+def mudar_rastro(proj: str, ident: str, p: Rastro):
+    personagens.mudar_rastro(proj, ident, p.movimento, p.ligado)
     return {"ok": True}
 
 

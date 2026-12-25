@@ -102,6 +102,11 @@ class DesenhosDeMagia(BaseModel):
     desenhos: list[str] = Field(min_length=1, max_length=8)
 
 
+class Rastro(BaseModel):
+    movimento: str
+    ligado: bool
+
+
 class Movimento(Direcoes):
     movimento: str
     texto: str | None = Field(None, min_length=2, max_length=300)
