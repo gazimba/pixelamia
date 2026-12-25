@@ -73,7 +73,9 @@
         </div>
         <button id="cancelar">Cancelar</button>
       </div>
-      <div class="filtro" id="filtro"><button id="pasta">Abrir pasta dos salvos</button><span></span></div>
+      <div class="filtro" id="filtro">
+        <button id="pasta">Abrir pasta dos salvos</button><button id="todos" hidden>Mostrar todos</button><span></span>
+      </div>
       <div id="galeria"></div>
     </main>
 
@@ -122,8 +124,47 @@
         </div>
         <p class="dica" id="dSalvo"></p>
       </div>
+      <div>
+        <span class="rotulo">Outros da mesma linha</span>
+        <div class="linha"><button id="abrirLinha">Criar parecidos</button><button id="verLinha"></button></div>
+        <p class="dica">Mesmo corpo, tamanho, estilo, tema e cores deste, com outras pessoas.</p>
+      </div>
       <button id="descartar">Descartar</button>
     </aside>
+    <dialog id="dlgLinha">
+      <form method="dialog">
+        <h2>Outros da mesma linha</h2>
+        <div>
+          <label for="lTextos">Quem criar, um por linha</label>
+          <textarea
+            id="lTextos"
+            rows="7"
+            placeholder="arqueira de capuz verde&#10;ferreiro forte de avental de couro"
+          ></textarea>
+          <button type="button" id="lIdeias" style="margin-top: 7px">Me dê ideias</button>
+        </div>
+        <div>
+          <label for="lComum">O que todos têm igual</label>
+          <input
+            type="text"
+            id="lComum"
+            maxlength="290"
+            placeholder="Opcional. Ex.: detalhes dourados e um sol no peito"
+          />
+          <label class="marca" id="lMarcaVestir"
+            ><input type="checkbox" id="lVestir" /> Roupa simples e mãos vazias, para usar no Vestiário</label
+          >
+        </div>
+        <div>
+          <label for="lQuantas">Tentativas de cada um</label
+          ><select id="lQuantas"></select>
+        </div>
+        <div class="linha">
+          <button type="button" id="lVoltar">Voltar</button
+          ><button type="submit" class="principal" id="lCriar"></button>
+        </div>
+      </form>
+    </dialog>
     <div id="recado" role="status"><span></span><button hidden>Desfazer</button></div>
 
     <script src="/web/comum.js"></script>

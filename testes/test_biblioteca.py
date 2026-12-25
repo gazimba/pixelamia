@@ -17,7 +17,7 @@ def proj(tmp_path, monkeypatch):
     bruto = motor_falso.desenho(1)
     objetos.novo(ident, "1700000000001-1", png(bruto), bruto.convert("RGBA").resize((32, 32)), texto="balde", px=32)
     objetos.novo(ident, "1700000000001-10", png(bruto), bruto.convert("RGBA").resize((32, 32)), texto="poste", px=32)
-    for m, texto, extra in ((personagens, "maga", {"direcoes": ["baixo"], "movimentos": {}, "salvo": "maga-v1"}),
+    for m, texto, extra in ((personagens, "maga", {"corpo": "aventura", "direcoes": ["baixo"], "movimentos": {}, "salvo": "maga-v1"}),
                             (magias, "bola de fogo", {"fases": {"voar": {}}, "salvo": None})):
         d = m.raiz(ident) / f"1700000000002-{len(texto)}"
         projetos.gravar_json(d / "ficha.json", {"id": d.name, "texto": texto, "criado": 1700000002, "versao": 3} | extra)

@@ -19,3 +19,11 @@ jobs:
       - run: pip install -r requirements.txt -r testes/requirements.txt
       - run: ruff check .
       - run: python -m pytest -q
+      - name: o Instalar.bat prepara o programa
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call Instalar.bat --conferir < nul
+          if not exist .venv\requisitos.txt exit /b 1
+          call Componentes.bat || exit /b 1
+          .venv\Scripts\python.exe -c "import gerador.servidor" || exit /b 1

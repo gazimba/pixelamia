@@ -5,6 +5,7 @@ let cfg,
   atual = null,
   corpo,
   imagem = null,
+  soDaLinha = null, // mostra só os personagens desta linha
   mov = 'parado',
   quadro = 0,
   vistas = [],
@@ -30,6 +31,7 @@ function abrirProjeto(id) {
   $('#projeto').value = proj.id
   $('#estilo').value = ''
   itens = []
+  soDaLinha = null
   mostrar()
   return carregar()
 }
@@ -46,9 +48,11 @@ async function carregar() {
   mostrar()
 }
 function mostrar() {
-  const g = $('#galeria')
-  $('#filtro span').textContent = itens.length
-    ? `${itens.length} ${itens.length > 1 ? 'personagens' : 'personagem'}`
+  const g = $('#galeria'),
+    visiveis = soDaLinha ? itens.filter(i => i.linha === soDaLinha) : itens
+  $('#todos').hidden = !soDaLinha
+  $('#filtro span').textContent = visiveis.length
+    ? `${visiveis.length} ${visiveis.length > 1 ? 'personagens' : 'personagem'}${soDaLinha ? ' desta linha' : ''}`
     : ''
   if (!itens.length) {
     g.style.display = 'block'
@@ -62,7 +66,7 @@ function mostrar() {
   }
   g.style.display = ''
   g.replaceChildren(
-    ...itens.map(i => {
+    ...visiveis.map(i => {
       const k = Math.max(1, Math.floor(160 / i.tela)),
         b = el(
           'button',
@@ -110,6 +114,9 @@ function abrir(i) {
   $('#dSalvo').textContent = i.salvo
     ? `Salvo como ${i.salvo}`
     : 'Salva uma folha por movimento, com uma linha por direção, e um GIF.'
+  const parecidos = itens.filter(x => x.linha === i.linha).length
+  $('#verLinha').textContent = `Ver os ${parecidos}`
+  $('#verLinha').hidden = parecidos < 2 || soDaLinha === i.linha
   escolher(mov)
   mostrar()
 }
@@ -239,6 +246,45 @@ $('#gerar').onclick = tentar(async () => {
 $('#texto').onkeydown = e => {
   if (e.key === 'Enter' && e.ctrlKey) $('#gerar').click()
 }
+// Outros da mesma linha
+const nomesDaLinha = () =>
+  $('#lTextos')
+    .value.split('\n')
+    .map(t => t.trim())
+    .filter(Boolean)
+const contarLinha = () => {
+  const n = nomesDaLinha().length * $('#lQuantas').value
+  $('#lCriar').textContent = n ? `Criar ${n} ${n > 1 ? 'desenhos' : 'desenho'}` : 'Criar'
+  $('#lCriar').disabled = !n
+}
+$('#abrirLinha').onclick = () => {
+  $('#lTextos').value = ''
+  $('#lMarcaVestir').hidden = !atual.gente
+  $('#lVestir').checked = false
+  contarLinha()
+  $('#dlgLinha').showModal()
+}
+$('#lTextos').oninput = $('#lQuantas').onchange = contarLinha
+$('#lVoltar').onclick = () => $('#dlgLinha').close()
+$('#lIdeias').onclick = tentar(async () => {
+  $('#lTextos').value = (await api(P(`/${atual.id}/ideias`))).join('\n')
+  contarLinha()
+})
+$('#dlgLinha form').onsubmit = tentar(async e => {
+  e.preventDefault()
+  const comum = [$('#lComum').value.trim(), $('#lVestir').checked && cfg.para_vestir].filter(Boolean).join(', ')
+  await api(P(`/${atual.id}/linha`), { textos: nomesDaLinha(), comum, quantas: +$('#lQuantas').value })
+  $('#dlgLinha').close()
+  verLinha(atual.linha)
+  recado('Pedido na fila.')
+})
+function verLinha(linha) {
+  soDaLinha = linha
+  if (atual) abrir(atual)
+  else mostrar()
+}
+$('#verLinha').onclick = () => verLinha(atual.linha)
+$('#todos').onclick = () => verLinha(null)
 $('#escolher').onclick = () => $('#arquivo').click()
 $('#arquivo').onchange = tentar(async e => {
   const f = e.target.files[0]
@@ -300,7 +346,8 @@ $('#pasta').onclick = tentar(async () =>
     }),
   )
   $('#corpos').firstChild.click()
-  for (let n = 1; n <= geral.tentativas_max; n++) $('#quantas').append(el('option', { value: n, textContent: n }))
+  for (const lista of ['#quantas', '#lQuantas'])
+    for (let n = 1; n <= geral.tentativas_max; n++) $(lista).append(el('option', { value: n, textContent: n }))
   $('#quantas').value = cfg.tentativas_padrao
   for (const d of desenhadas().filter(d => d.id !== 'baixo')) {
     const b = el('button', { textContent: 'Refazer ' + d.nome.toLowerCase() })

@@ -58,6 +58,7 @@ Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho p
 | Corrigir uma palavra que sai errada | `ajustes/dicionario.json` |
 | Textos dos pedidos, tamanhos, velocidades e limites | `ajustes/config.json` |
 | Nome, proporção ou texto de um tipo de corpo | `ajustes/config.json`, em `personagens.corpos`; as medidas do boneco ficam em `imagem/bonecos.py` |
+| As ideias de "Outros da mesma linha" | `ajustes/ideias.json` |
 | Um movimento novo na lista | `ajustes/config.json`, em `personagens.movimentos` |
 | Uma forma de objeto (molde) | `ajustes/moldes.json` |
 | Contorno, tamanho ou recorte do fundo | `imagem/reduzir.py` |

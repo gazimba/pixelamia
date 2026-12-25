@@ -7,6 +7,7 @@ from ..configuracao import CONFIG
 
 COR = r"^#[0-9a-fA-F]{6}$"
 Descricao = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=600)]
+DescricaoCurta = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=300)]
 Quantas = Annotated[int, Field(ge=1, le=CONFIG["tentativas_max"])]
 Px = Annotated[int, Field(ge=8, le=256)]
 Imagem = Annotated[str | None, Field(max_length=30_000_000)]
@@ -51,6 +52,13 @@ class NovoObjeto(_Desenho):
 class NovoPersonagem(_Desenho):
     px: int = Field(ge=16, le=128)
     corpo: str
+
+
+class Linha(BaseModel):
+    """Vários personagens parecidos com um que já existe."""
+    textos: list[DescricaoCurta] = Field(min_length=1, max_length=20)
+    comum: Annotated[str, StringConstraints(strip_whitespace=True, max_length=290)] = ""
+    quantas: Quantas = 1
 
 
 class Mudanca(BaseModel):

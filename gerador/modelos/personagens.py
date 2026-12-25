@@ -8,13 +8,14 @@ Cada personagem é uma pasta em dados/projetos/<projeto>/personagens/<id>/:
   <movimento>-<direção>.png   quadros lado a lado, na mesma tela
 """
 import io
+import random
 import shutil
 import time
 
 import numpy as np
 from PIL import Image, ImageOps
 
-from ..configuracao import CONFIG
+from ..configuracao import CONFIG, IDEIAS
 from ..erros import AgoraNao, ErroDePedido, NaoExiste
 from ..imagem import armas, bonecos, capa
 from ..imagem.animar import folha, gif
@@ -32,6 +33,7 @@ CFG = CONFIG["personagens"]
 LANCANDO = "esquerda"  # a magia também voa para a esquerda
 FRENTE = "baixo"  # a primeira direção desenhada; as outras copiam o personagem dela
 CORPOS = {c["id"]: c for c in CFG["corpos"]}
+IGUAIS_NA_LINHA = ("corpo", "px", "estilo", "temas", "intensidade")
 DIRECOES = {d["id"]: d for d in CFG["direcoes"]}
 DESENHADAS = [d for d, v in DIRECOES.items() if "espelho" not in v]
 COSTAS_VISTAS = {"baixo": "de_frente", "esquerda": "de_lado", "cima": "texto"}  # o que dizer da capa e da mochila
@@ -422,9 +424,25 @@ def listar(proj):
     return [_para_a_tela(f) for f in projetos.listar_fichas(raiz(proj).glob("*/ficha.json"))]
 
 
+def linha_de(ficha):
+    """Personagens da mesma linha têm o mesmo valor: o id do primeiro deles."""
+    return ficha.get("linha") or ficha["id"]
+
+
+def ideias(proj, ident, sorte=random):
+    """Algumas frases para começar uma linha, do tema do personagem. Evita as que já foram usadas no projeto."""
+    ficha = ler(proj, ident)
+    # sem tema, sorteia um só, para as ideias combinarem entre si
+    temas_dele = [t for t in ficha.get("temas") or () if t in IDEIAS["gente"]] or [sorte.choice(list(IDEIAS["gente"]))]
+    todas = [i for t in temas_dele for i in IDEIAS["gente"][t]] if e_gente(ficha) else IDEIAS["bicho"]
+    usadas = [f["texto"] for f in listar(proj)]
+    novas = [i for i in todas if not any(u.startswith(i) for u in usadas)] or todas
+    return sorte.sample(novas, min(IDEIAS["por_vez"], len(novas)))
+
+
 def _para_a_tela(ficha):
     """A ficha com o que a tela precisa saber e não fica gravado."""
-    return ficha | {"cortam": [m for m in ficha["movimentos"] if corta(ficha, m)]}
+    return ficha | {"linha": linha_de(ficha), "gente": e_gente(ficha), "cortam": [m for m in ficha["movimentos"] if corta(ficha, m)]}
 
 
 def _na_tela(sprite, n):

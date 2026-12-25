@@ -233,7 +233,19 @@ def pedir_personagem(proj, texto, corpo, px, quantas, temas_pedidos=(), estilos=
     for estilo, _ in _nos_estilos(projeto, estilos, temas_pedidos):
         ficha = {"texto": texto, "corpo": corpo, "px": px, "estilo": estilo, "temas": list(temas_pedidos),
                  "intensidade": tom}
-        fila.por(Trabalho(proj, texto, [partial(_desenhar_frente, proj=proj, ficha=ficha, imagem=base)] * quantas))
+        _por_personagem(proj, ficha, base, quantas)
+
+
+def _por_personagem(proj, ficha, imagem, quantas):
+    fila.por(Trabalho(proj, ficha["texto"], [partial(_desenhar_frente, proj=proj, ficha=ficha, imagem=imagem)] * quantas))
+
+
+def pedir_linha(proj, ident, textos, comum, quantas):
+    """Personagens novos com o mesmo corpo, tamanho, estilo, temas e cores de outro. `comum`: o que todos têm igual."""
+    modelo = personagens.ler(proj, ident)
+    iguais = {k: modelo.get(k) for k in personagens.IGUAIS_NA_LINHA} | {"linha": personagens.linha_de(modelo)}
+    for texto in textos:
+        _por_personagem(proj, iguais | {"texto": ", ".join(filter(None, [texto, comum]))}, None, quantas)
 
 
 def pedir_direcoes(proj, ident, direcoes):

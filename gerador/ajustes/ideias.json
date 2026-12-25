@@ -1,0 +1,106 @@
+{
+ "por_vez": 5,
+ "para_vestir": "roupa simples de um tecido só, mãos vazias",
+ "gente": {
+  "medieval": [
+   "arqueira de capuz verde e colete de couro",
+   "ferreiro forte de barba e avental de couro",
+   "curandeira de manto branco com bordas azuis",
+   "mago idoso de barba branca e manto azul-escuro",
+   "ladino de capuz preto e adagas no cinto",
+   "taverneira de vestido marrom e avental branco",
+   "guarda de cota de malha e lança",
+   "rainha de vestido vermelho com dourado e coroa",
+   "camponês de chapéu de palha e camisa bege",
+   "caçadora de casaco de pele e arco",
+   "barda de roupa roxa com alaúde",
+   "alquimista de óculos redondos e frascos no cinto"
+  ],
+  "atual": [
+   "estudante de moletom vermelho e mochila",
+   "cozinheiro de avental branco e chapéu de cozinheiro",
+   "médica de jaleco branco",
+   "skatista de boné e camiseta amarela",
+   "bombeira de uniforme vermelho e capacete",
+   "mecânico de macacão azul",
+   "fotógrafa de colete bege e câmera",
+   "policial de uniforme azul-escuro",
+   "jardineiro de macacão verde e chapéu de palha",
+   "música de jaqueta preta e guitarra"
+  ],
+  "futurista": [
+   "piloto de traje branco com detalhes azuis",
+   "hacker de jaqueta preta com luzes roxas",
+   "engenheira de macacão laranja e luvas grossas",
+   "soldado de armadura branca e visor azul",
+   "médica de jaleco com painéis luminosos",
+   "ciborgue de braço de metal e casaco cinza",
+   "exploradora de traje espacial e capacete",
+   "mercador de casaco comprido com placas de metal",
+   "guarda-costas de armadura preta com linhas vermelhas",
+   "cientista idoso de óculos holográficos"
+  ],
+  "natureza": [
+   "druida de manto de folhas e cajado de galho",
+   "guardiã da floresta de roupa de casca de árvore",
+   "pescador de chapéu de palha e colete azul",
+   "colhedora de frutas de vestido verde e cesta",
+   "apicultor de roupa bege e chapéu com véu",
+   "caçador de roupa de couro com penas",
+   "jardineira de avental verde e flores no cabelo",
+   "lenhador de barba e camisa xadrez vermelha"
+  ],
+  "mistico": [
+   "bruxa de chapéu pontudo e vestido roxo",
+   "vidente de lenço na cabeça e bola de cristal",
+   "monge de roupa laranja e colar de contas",
+   "feiticeiro de manto preto com estrelas douradas",
+   "sacerdotisa de vestido branco e tiara dourada",
+   "cavaleiro de armadura com runas azuis brilhantes",
+   "aprendiz de magia de manto azul curto e livro",
+   "xamã de colares de osso e máscara de madeira"
+  ],
+  "steampunk": [
+   "inventora de óculos de latão e avental de couro",
+   "capitão de dirigível de casaco comprido e cartola",
+   "mecânico de macacão marrom com engrenagens",
+   "dama de vestido vinho e sombrinha",
+   "relojoeiro idoso de colete e lupa no olho",
+   "aviadora de jaqueta de couro e cachecol",
+   "detetive de sobretudo cinza e bengala",
+   "soldado de armadura de latão com vapor"
+  ],
+  "pos-apocaliptico": [
+   "sobrevivente de casaco rasgado e máscara de gás",
+   "catadora de sucata de óculos e mochila grande",
+   "guerreiro de armadura feita de pneus",
+   "médica de jaleco remendado e bolsa vermelha",
+   "motoqueira de jaqueta de couro com espinhos",
+   "caçador de capuz e besta",
+   "mercador de chapéu velho e casaco cheio de bolsos",
+   "menina de capa de chuva amarela"
+  ],
+  "oriental": [
+   "samurai de armadura vermelha",
+   "ninja de roupa preta e lenço no rosto",
+   "gueixa de quimono rosa com flores",
+   "monge de roupa laranja e chapéu de palha",
+   "arqueira de quimono verde",
+   "mestre idoso de barba branca e bengala",
+   "vendedor de chá de avental azul",
+   "espadachim de quimono azul e cabelo preso"
+  ]
+ },
+ "bicho": [
+  "filhote de raposa de fogo com rabo em chamas",
+  "tartaruga com casco de cristal azul",
+  "lagarto verde com folhas nas costas",
+  "coruja azul com penas em forma de nuvem",
+  "tatu de pedra com musgo no casco",
+  "lobo cinza com listras de raio amarelas",
+  "sapo roxo com cogumelos nas costas",
+  "pássaro branco com penas de gelo",
+  "gato preto com manchas de estrela",
+  "besouro dourado com chifre de metal"
+ ]
+}

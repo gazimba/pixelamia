@@ -2,9 +2,10 @@
 from fastapi import APIRouter
 from fastapi.responses import FileResponse
 
+from ..configuracao import IDEIAS
 from ..modelos import personagens
 from ..servicos import geracao
-from .formatos import Cores, Direcoes, Movimento, Nome, NovoPersonagem, Rastro
+from .formatos import Cores, Direcoes, Linha, Movimento, Nome, NovoPersonagem, Rastro
 
 rotas = APIRouter()
 RAIZ = "/api/p/{proj}/personagens"
@@ -16,7 +17,7 @@ def opcoes():
     return {"tentativas_padrao": c["tentativas_padrao"], "tamanhos": c["tamanhos"], "movimentos": c["movimentos"],
             "corpos": [{"id": x["id"], "nome": x["nome"], "px": x.get("px", c["px_padrao"])} for x in c["corpos"]],
             "direcoes": [{"id": x["id"], "nome": x["nome"], "espelho": x.get("espelho")} for x in c["direcoes"]],
-            "video_pronto": geracao.video_pronto()}
+            "para_vestir": IDEIAS["para_vestir"], "video_pronto": geracao.video_pronto()}
 
 
 @rotas.get(RAIZ)
@@ -38,6 +39,17 @@ def imagem(proj: str, ident: str, arquivo: str):
 @rotas.post(RAIZ + "/{ident}/direcoes")
 def desenhar_direcoes(proj: str, ident: str, p: Direcoes):
     geracao.pedir_direcoes(proj, ident, p.direcoes)
+    return {"ok": True}
+
+
+@rotas.get(RAIZ + "/{ident}/ideias")
+def ideias(proj: str, ident: str):
+    return personagens.ideias(proj, ident)
+
+
+@rotas.post(RAIZ + "/{ident}/linha")
+def criar_linha(proj: str, ident: str, p: Linha):
+    geracao.pedir_linha(proj, ident, p.textos, p.comum, p.quantas)
     return {"ok": True}
 
 

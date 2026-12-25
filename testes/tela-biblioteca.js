@@ -73,7 +73,9 @@ const pasta = process.argv[2] || '.'
   ok('a cópia chega no outro projeto', (await p.textContent('.item .nome')) === nome)
   await p.click('.item')
   await p.click('#abrir')
-  await p.waitForSelector('body.aberto #dNome')
+  await p.waitForURL(u => !u.pathname.includes('biblioteca'))
+  // uma cena não tem painel lateral: tela-montar.js já confere que ela abre
+  if (!p.url().includes('montar')) await p.waitForSelector('body.aberto #dNome')
   ok('abre o item na tela dele', !p.url().includes('biblioteca'))
   ok('sem erros na página: ' + erros.join(' | '), !erros.length)
   await b.close()

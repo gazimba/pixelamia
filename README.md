@@ -47,6 +47,7 @@ Funciona melhor com personagens de roupa simples e mãos vazias. O desenho da pe
 
 - **Desenha as quatro direções** a partir de uma frase ou de uma imagem sua. A direita é a esquerda espelhada.
 - **Faz andar, correr, respirar, atacar e pular**, ou um movimento que você descrever.
+- **Cria vários da mesma linha**: escreva um por linha ou peça ideias, e todos saem com o mesmo corpo, tamanho, estilo e cores.
 - **Fecha o ciclo sozinho**, sem salto entre o último quadro e o primeiro, com as mesmas cores do desenho parado.
 - **Salva uma folha por movimento**, com uma linha por direção e os pés sempre no mesmo lugar.
 
@@ -58,17 +59,17 @@ Saiu ruim em uma direção? Dá para refazer só ela. Em estudo: imagem de refer
 - Placa NVIDIA com driver atualizado. Testado em uma RTX 5070 de 12 GB; placas de 8 GB devem funcionar, mas ainda não testamos.
 - 32 GB de memória é o que testamos. Para animar personagens, feche o navegador e outros programas pesados: a memória fica no limite.
 - 25 GB livres no disco, e mais 42 GB para animar personagens
-- [Python 3.13](https://www.python.org/downloads/) (3.12 e 3.14 também servem) e [Git](https://git-scm.com)
+- [Python 3.13](https://www.python.org/downloads/) (3.12 e 3.14 também servem). Se faltar, o instalador oferece instalar.
 
 ## Instalar
 
 1. Baixe este repositório em **Code > Download ZIP** e extraia em uma pasta de caminho curto, como `D:\pixelamia`.
-2. Dê dois cliques em **Instalar.bat**. Ele baixa cerca de 15 GB. Se a internet cair, abra de novo que ele continua.
+2. Dê dois cliques em **Instalar.bat** e escolha: só os desenhos (cerca de 15 GB) ou tudo, com movimentos e magias (cerca de 53 GB). Se a internet cair, abra de novo que ele continua.
 3. Dê dois cliques em **Abrir.bat**. A tela abre no navegador.
 
-Para animar personagens, abra também **Instalar personagens.bat**. São mais 38 GB.
+Começou só com os desenhos? **Instalar personagens.bat** baixa o resto depois.
 
-Baixou uma versão nova? Abra o **Instalar.bat** de novo antes de usar.
+Baixou uma versão nova? Extraia por cima da antiga e abra pelo **Abrir.bat**: ele atualiza o que mudou.
 
 Já tem o ComfyUI? Rode `Instalar.bat --comfyui D:\caminho\ComfyUI` para aproveitar o seu. Ele precisa ter um ambiente `.venv` dentro da pasta.
 
