@@ -22,7 +22,7 @@ from ..imagem.basico import cor_do_contorno
 from ..imagem.ciclo import cambalhota, com_as_cores_de, cores_de, rolamento, sprites_do_filme
 from ..imagem.cores import INTENSIDADES, intensidade, pintar
 from ..imagem.rastro import com_rastro
-from ..imagem.reduzir import altura_do_desenho, passo_para, reduzir, reduzir_serie
+from ..imagem.reduzir import passo_para, passo_pela_area, reduzir, reduzir_serie
 from ..textos import temas
 from ..textos.dicionario import cita, traduzir, trecho
 from . import projetos
@@ -430,16 +430,19 @@ def pequeno(proj, ficha, direcao, dado):
     return reduzir(bruto, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"], ficha["passo"], vista)
 
 
-def _pose_pequena(proj, ficha, parado, dado, altura):
-    """Reduz o desenho de uma pose para `altura` vezes a do personagem parado, com as cores dele."""
-    bruto = Image.open(io.BytesIO(dado)).convert("RGB")
-    _, y0, _, y1 = parado.getbbox()
-    passo = altura_do_desenho(bruto) / ((y1 - y0) * altura)
+def _pose_pequena(proj, ficha, direcao, dado, tamanho):
+    """Reduz o desenho de uma pose até ocupar `tamanho` vezes a área do personagem parado de frente, com as cores dele.
+
+    Vale a área porque um corpo enrolado ou deitado muda de altura e de largura, mas ocupa quase o mesmo tanto.
+    """
+    d, bruto = pasta(proj, ficha["id"]), Image.open(io.BytesIO(dado)).convert("RGB")
+    if DIRECOES[direcao]["na_pose"].get("espelha"):
+        bruto = ImageOps.mirror(bruto)
+    parados = {x: Image.open(d / f"{x}.png").convert("RGBA") for x in DESENHADAS if (d / f"{x}.png").exists()}
+    cheio = np.count_nonzero(np.asarray(parados[FRENTE])[..., 3])
     # muitas cores aqui, porque a escolha final é entre as do personagem
-    sprite = reduzir(bruto, ficha["px"], CFG["cores_da_pose"], None, CFG["peso_do_traco"], passo)
-    # de costas o giro mostra o rosto e o peito, que só têm cor no desenho de frente
-    frente = Image.open(pasta(proj, ficha["id"]) / f"{FRENTE}.png")
-    return com_as_cores_de(sprite, np.concatenate([cores_de(parado), cores_de(frente)]))
+    sprite = reduzir(bruto, ficha["px"], CFG["cores_da_pose"], None, CFG["peso_do_traco"], passo_pela_area(bruto, cheio * tamanho))
+    return com_as_cores_de(sprite, np.unique(np.concatenate([cores_de(p) for p in parados.values()]), axis=0))
 
 
 def _completar_pequenos(proj, ficha, d, tem):
@@ -517,7 +520,7 @@ def por_movimento(proj, ident, direcao, mov, quadros, poses=()):
         s[-1] = parado  # o vídeo acabou em outra pose: fecha com o desenho parado
     d = pasta(proj, ident)
     if poses:
-        s = rolamento(s, [_pose_pequena(proj, ficha, parado, dado, p["altura"]) for p, dado in zip(mov["poses"], poses)])
+        s = rolamento(s, [_pose_pequena(proj, ficha, direcao, dado, p["tamanho"]) for p, dado in zip(mov["poses"], poses)])
     elif mov.get("giros") and DIRECOES[direcao].get("rosto") == "lado":
         s = cambalhota(s, mov["giros"])
     if "rastro" in mov:

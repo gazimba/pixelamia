@@ -139,9 +139,9 @@ def test_rolar_desenha_as_poses_e_poe_no_meio_do_video(api):
     ficha = api.get(b).json()[0]
     assert ficha["movimentos"]["rolar"]["direcoes"] == ["baixo"]
     quadros = personagens._quadros(personagens.pasta(p, i) / "rolar-baixo.png", ficha["tela"])
-    alturas = [q.getbbox()[3] - q.getbbox()[1] for q in quadros]
-    parado = alturas[0]
-    assert len(quadros) == 8 and all(abs(a / parado - alvo) < 0.06 for a, alvo in zip(alturas[2:5], (0.62, 0.52, 0.7)))
+    parado = np.count_nonzero(np.asarray(Image.open(personagens.pasta(p, i) / "baixo.png"))[..., 3])
+    areas = [np.count_nonzero(np.asarray(q)[..., 3]) for q in quadros]
+    assert len(quadros) == 8 and all(abs(a / parado - alvo) < 0.1 for a, alvo in zip(areas[2:5], (0.68, 0.56, 0.66)))
 
 
 def test_brilho_que_tinge_o_quadro_volta_as_cores_do_desenho():
