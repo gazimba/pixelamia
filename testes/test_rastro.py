@@ -42,6 +42,17 @@ def test_levantar_a_arma_nao_deixa_rastro():
     assert com_rastro(subindo) == subindo
 
 
+def test_barra_da_capa_balancando_nao_e_golpe():
+    quadros = _golpe([215, 150, 90, 5, 5, 90, 150, 215])
+    for q in quadros[3:5]:  # a espada passa por trás da cabeça e a capa abre embaixo
+        ImageDraw.Draw(q).polygon([(80, 82), (50, 118), (68, 118)], fill=(40, 90, 50, 255))
+    assert _tem_rastro(com_rastro(quadros))[3:5] == [False, False]
+
+
+def test_golpe_que_acaba_no_ultimo_quadro_ainda_se_desfaz():
+    assert _tem_rastro(com_rastro(_golpe([215, 130, 80, 75, 75, 80, 165, 205]))) == [False] * 6 + [True, False]
+
+
 def test_de_costas_o_rastro_fica_do_outro_lado():
     certo = _golpe([215, 130, 80, 75, 195, 197, 210, 215])
     virado = [q.transpose(Image.FLIP_LEFT_RIGHT) for q in certo]

@@ -213,10 +213,13 @@
     "grossura": 0.42,
     "ombro": 0.32,
     "angulos": [20, 236],
+    "embaixo": 200,
+    "esticada": 0.8,
     "giro_minimo": 25,
     "estica": 10,
     "arco_minimo": 45,
     "sai_de": 142,
+    "chega_em": 150,
     "pedacos": [[0.38, 0.62], [0.68, 0.86], [0.9, 1]]
   },
   "personagens": {

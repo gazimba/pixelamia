@@ -22,22 +22,26 @@ def _pontas(cheios, ombro, corpo):
     """A ponta da arma em cada quadro, como (ângulo, distância): o ponto mais longe do ombro fora do corpo.
 
     O ângulo cresce no sentido do golpe: 0 é para trás, 90 para cima, 180 para a frente e 270 para baixo. Capa e pernas, atrás e
-    embaixo, ficam de fora.
+    embaixo, ficam de fora. Embaixo só vale a arma esticada: um ponto mais perto é a barra da capa balançando.
     """
     perto = ndimage.binary_dilation(corpo, iterations=2)
     y, x = np.mgrid[:corpo.shape[0], :corpo.shape[1]]
     longe = np.hypot(x - ombro[0], y - ombro[1])
     angulo = np.degrees(np.arctan2(ombro[1] - y, x - ombro[0])) % 360
+    soltos = cheios & ~perto & (angulo > CFG["angulos"][0]) & (angulo < CFG["angulos"][1])
+    soltos &= (angulo < CFG["embaixo"]) | (longe >= CFG["esticada"] * (longe * soltos).max())
     pontas = []
-    for m in cheios:
-        solto = m & ~perto & (angulo > CFG["angulos"][0]) & (angulo < CFG["angulos"][1])
+    for solto in soltos:
         i = np.argmax(np.where(solto, longe, -1))
         pontas.append((float(angulo.flat[i]), float(longe.flat[i])) if solto.any() else None)
     return pontas
 
 
 def _golpes(pontas):
-    """Os quadros em que a arma desceu depressa ou se esticou, vinda de cima: {quadro: (de, até)}. Cada descida tem um rastro só, no fim."""
+    """Os quadros em que a arma desceu depressa ou se esticou, vinda de cima: {quadro: (de, até)}. Cada descida tem um rastro só, no fim.
+
+    O último quadro só ganha rastro se for o único da descida, porque depois dele não há onde o rastro se desfazer.
+    """
     achados, comeco, ultimo = {}, None, None
     for k in range(1, len(pontas)):
         antes, agora = pontas[k - 1], pontas[k]
@@ -46,7 +50,10 @@ def _golpes(pontas):
             continue
         comeco = comeco or antes
         depressa = agora[0] - antes[0] >= CFG["giro_minimo"] or agora[1] - antes[1] >= CFG["estica"]
-        if depressa and agora[0] - comeco[0] >= CFG["arco_minimo"] and comeco[0] <= CFG["sai_de"]:
+        vem_de_cima = comeco[0] <= CFG["sai_de"] and agora[0] >= CFG["chega_em"]
+        if depressa and vem_de_cima and agora[0] - comeco[0] >= CFG["arco_minimo"]:
+            if ultimo and k == len(pontas) - 1:
+                break
             achados.pop(ultimo, None)
             achados[k], ultimo = (comeco, agora), k
     return achados
