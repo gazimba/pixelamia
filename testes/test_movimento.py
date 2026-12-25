@@ -126,6 +126,8 @@ def test_so_gente_tem_poses_desenhadas():
         for d in personagens.DESENHADAS:
             pedido = personagens.pedido_de_pose({"corpo": "detalhado", "texto": "guerreira com uma espada"}, d, pose)
             assert "{" not in pedido and pose["texto"][d] in pedido
+            assert "gripping the handle of the only sword" in pedido and "both hands on the ground" not in pedido
+            assert "gripping" not in personagens.pedido_de_pose({"corpo": "detalhado", "texto": "monge"}, d, pose)
 
 
 def test_rolar_desenha_as_poses_e_poe_no_meio_do_video(api):

@@ -340,8 +340,9 @@ def quem_mostrar_na_pose(ficha, direcao, brutos):
 
 def pedido_de_pose(ficha, direcao, pose):
     c = CORPOS[ficha["corpo"]]
-    return _montar(CFG["pedidos"]["pose"], tipo=c["tipo"], outra=DIRECOES[direcao]["na_pose"]["texto"], pose=pose["texto"][direcao],
-                   copia=CFG["copia"], texto=traduzir(ficha["texto"]))
+    leva = "; ".join(x["na_pose"] for x in _segura(ficha)) or CFG["pedidos"]["pose_sem_nada"]
+    return _montar(CFG["pedidos"]["pose"], na_mao=leva, tipo=c["tipo"], outra=DIRECOES[direcao]["na_pose"]["texto"],
+                   pose=pose["texto"][direcao], copia=CFG["copia"], texto=traduzir(ficha["texto"]))
 
 
 def pedido_de_detalhe(ficha):
