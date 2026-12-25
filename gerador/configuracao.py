@@ -14,5 +14,6 @@ CONFIG = _ler("config.json")
 ANGULOS = {a["id"]: a for a in CONFIG["angulos"]}
 MOLDES = {m["id"]: m for m in _ler("moldes.json")}
 MAGIAS = _ler("magias.json")
+CENAS = _ler("cenas.json")
 TEMAS = _ler("temas.json")
 PALAVRAS = _ler("dicionario.json")

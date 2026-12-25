@@ -5,20 +5,11 @@ let projetos = [],
   vendo = 'tudo',
   tipo = '',
   marcados = new Set()
-const TIPOS = {
-  objetos: { nome: 'Objetos', tela: '/', imagem: i => `imagem/${i.id}.png` },
-  personagens: {
-    nome: 'Personagens',
-    tela: '/personagens',
-    imagem: i => `personagens/${i.id}/baixo.png?v=${i.versao}`,
-  },
-  magias: { nome: 'Magias', tela: '/magias', imagem: i => `magias/${i.id}/parada.png?v=${i.versao}` },
-}
 const FIXAS = {
   tudo: {
     nome: 'Tudo',
     tem: () => true,
-    vazio: 'Crie algo nas telas Objetos, Personagens ou Magias e ele aparece aqui.',
+    vazio: 'Crie algo nas outras telas e ele aparece aqui.',
   },
   favoritos: { nome: 'Favoritos', tem: i => i.favorito, vazio: 'Clique na estrela de um item para ele aparecer aqui.' },
   soltos: { nome: 'Sem pasta', tem: i => !i.pasta, vazio: 'Tudo deste projeto já está em alguma pasta.' },
@@ -33,7 +24,6 @@ const P = (r = '') => `p/${proj.id}/biblioteca${r}`,
   escolhidos = () => itens.filter(i => marcados.has(chave(i))),
   so = lista => lista.map(({ tipo, id }) => ({ tipo, id })),
   contar = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
-const semAcento = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 function abrirProjeto(id) {
   proj = projetos.find(p => p.id === id) || projetos[0]
@@ -109,18 +99,12 @@ function mostrarGaleria() {
       ),
     )
 }
-// Amplia só em múltiplos inteiros, para os pixels ficarem todos do mesmo tamanho.
-function ampliar(im) {
-  const lado = Math.max(im.naturalWidth, im.naturalHeight),
-    vezes = Math.floor(160 / lado) || 160 / lado
-  im.width = im.naturalWidth * vezes
-}
 function cartao(i) {
   const im = el('img', {
       alt: '',
       loading: 'lazy',
       onload: () => ampliar(im),
-      src: `/api/p/${proj.id}/${TIPOS[i.tipo].imagem(i)}`,
+      src: imagemDe(i),
     }),
     b = el(
       'button',

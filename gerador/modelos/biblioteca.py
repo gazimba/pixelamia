@@ -1,4 +1,4 @@
-"""Biblioteca: objetos, personagens e magias do projeto em um lugar só, com pastas e favoritos.
+"""Biblioteca: objetos, personagens, magias e cenas do projeto em um lugar só, com pastas e favoritos.
 
 Os itens continuam onde sempre estiveram. Em dados/projetos/<projeto>/biblioteca.json fica só a arrumação:
   pastas   os nomes, na ordem em que foram criados
@@ -8,9 +8,9 @@ import threading
 import time
 
 from ..erros import ErroDePedido
-from . import magias, objetos, personagens, projetos
+from . import cenas, magias, objetos, personagens, projetos
 
-TIPOS = {"objetos": objetos, "personagens": personagens, "magias": magias}
+TIPOS = {"objetos": objetos, "personagens": personagens, "magias": magias, "cenas": cenas}
 RESERVADOS = ("tudo", "favoritos", "sem pasta")  # nomes que a tela já usa
 _trava = threading.Lock()  # dois pedidos juntos não podem apagar a arrumação um do outro
 

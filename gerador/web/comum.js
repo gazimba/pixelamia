@@ -99,6 +99,25 @@ const escolhas = () => {
     estilos: v === 'todos' ? [...$('#estilo').options].map(o => o.value).filter(x => x && x !== 'todos') : v ? [v] : [],
   }
 }
+// Os tipos de item do projeto, como a biblioteca mostra.
+const TIPOS = {
+  objetos: { nome: 'Objetos', tela: '/', imagem: i => `imagem/${i.id}.png` },
+  personagens: {
+    nome: 'Personagens',
+    tela: '/personagens',
+    imagem: i => `personagens/${i.id}/baixo.png?v=${i.versao}`,
+  },
+  magias: { nome: 'Magias', tela: '/magias', imagem: i => `magias/${i.id}/parada.png?v=${i.versao}` },
+  cenas: { nome: 'Cenas', tela: '/montar', imagem: i => `cenas/${i.id}/pronta.png?v=${i.versao}` },
+}
+const imagemDe = i => `/api/p/${proj.id}/${TIPOS[i.tipo].imagem(i)}`
+const semAcento = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+// Amplia só em múltiplos inteiros, para os pixels ficarem todos do mesmo tamanho.
+function ampliar(im, tamanho = 160) {
+  const lado = Math.max(im.naturalWidth, im.naturalHeight),
+    vezes = Math.floor(tamanho / lado) || tamanho / lado
+  im.width = im.naturalWidth * vezes
+}
 // A biblioteca abre um item na tela dele com o id no fim do endereço. Usa itens e abrir() de cada tela.
 function abrirDoEndereco() {
   const i = itens.find(x => x.id === location.hash.slice(1))

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Montar cena · Pixelamia</title>
+    <link rel="stylesheet" href="/web/estilo.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Pixelamia</h1>
+      <nav class="abas">
+        <a href="/">Objetos</a><a href="/personagens">Personagens</a><a href="/magias">Magias</a
+        ><a href="/montar" aria-current="page">Montar cena</a><a href="/biblioteca">Biblioteca</a>
+      </nav>
+      <label for="projeto" class="oculto">Projeto</label
+      ><select id="projeto"></select>
+      <div class="motor" id="motor"><i></i><span></span><button id="desligar" hidden>Desligar motor</button></div>
+    </header>
+
+    <aside id="form" aria-label="Itens da biblioteca">
+      <div>
+        <label for="pasta">Itens da biblioteca</label>
+        <div class="linha">
+          <select id="pasta"></select>
+          <input type="text" id="busca" aria-label="Buscar" placeholder="Buscar" />
+        </div>
+      </div>
+      <div class="miniaturas" id="miniaturas"></div>
+      <div class="acoes">
+        <button class="principal inteiro" id="colocar"></button>
+        <button class="inteiro" id="comecar"></button>
+        <p class="dica" id="dica"></p>
+      </div>
+    </aside>
+
+    <main>
+      <div id="aviso" role="alert"></div>
+      <div id="andamento" role="status">
+        <div>
+          <p></p>
+          <progress max="1" value="0"></progress>
+        </div>
+        <button id="cancelar">Cancelar</button>
+      </div>
+      <div class="filtro" id="filtro">
+        <button id="vazia">Cena vazia</button><button id="marcarTodas"></button><button id="desfazer">Desfazer</button>
+        <button id="abrirSalvos">Abrir pasta dos salvos</button><span></span>
+      </div>
+      <div class="cenas" id="cenas"></div>
+    </main>
+    <div id="recado" role="status"><span></span><button hidden>Desfazer</button></div>
+
+    <script src="/web/comum.js"></script>
+    <script src="/web/montar.js"></script>
+  </body>
+</html>

@@ -34,6 +34,11 @@ def pagina_das_magias():
     return FileResponse(WEB / "magias.html")
 
 
+@rotas.get("/montar")
+def pagina_de_montar_cena():
+    return FileResponse(WEB / "montar.html")
+
+
 @rotas.get("/biblioteca")
 def pagina_da_biblioteca():
     return FileResponse(WEB / "biblioteca.html")

@@ -126,7 +126,7 @@ class Item(BaseModel):
 
 
 class _Itens(BaseModel):
-    """Os itens marcados na biblioteca."""
+    """Os itens marcados na biblioteca ou em Montar cena."""
     itens: list[Item] = Field(min_length=1, max_length=500)
 
     def pares(self):
@@ -143,3 +143,23 @@ class Favoritos(_Itens):
 
 class Copia(_Itens):
     destino: str
+
+
+class NovasCenas(_Itens):
+    itens: list[Item] = Field([], max_length=500)
+
+
+class Colocacao(_Itens):
+    cenas: list[str] = Field(min_length=1, max_length=500)
+
+
+class Peca(BaseModel):
+    imagem: str
+    nome: str = Field(max_length=600)
+    x: int = Field(ge=-10_000, le=10_000)
+    y: int = Field(ge=-10_000, le=10_000)
+    espelhada: bool = False
+
+
+class Pecas(BaseModel):
+    pecas: list[Peca] = Field(max_length=500)

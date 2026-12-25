@@ -597,7 +597,7 @@ details img {
   font-size: 18px;
   overflow-wrap: anywhere;
 }
-#busca {
+#cabecalho #busca {
   flex: 0 1 240px;
   margin-left: auto;
 }
@@ -646,4 +646,106 @@ details img {
 }
 #limpar {
   margin-left: auto;
+}
+
+#pasta {
+  flex: 1;
+}
+.miniaturas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 7px;
+  flex: 1 1 200px;
+  min-height: 200px;
+  overflow: auto;
+  align-content: start;
+}
+.miniaturas button {
+  height: 92px;
+  padding: 0;
+  background: var(--chao);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-width: 2px;
+}
+.miniaturas button[aria-pressed='true'] {
+  background: var(--chao);
+  box-shadow: inset 0 0 0 2px var(--ciano);
+}
+.miniaturas img,
+.peca img {
+  image-rendering: pixelated;
+}
+.acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cenas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.cenas .vazio {
+  grid-column: 1/-1;
+}
+.cenaAberta {
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  padding: 10px;
+}
+.cenaAberta.marcada {
+  border-color: var(--ciano);
+}
+.cenaAberta .opcoes {
+  margin: 10px 0 0;
+}
+.cenaAberta .dica:empty {
+  display: none;
+}
+.chao {
+  position: relative;
+  overflow: hidden;
+  margin: 0 auto;
+  background: var(--chao);
+  border-radius: 7px;
+}
+.peca {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+.peca[aria-pressed='true'] {
+  background: none;
+  outline: 2px dashed var(--texto);
+}
+.peca img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.linhaDaCena {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.linhaDaCena input[type='checkbox'] {
+  accent-color: var(--ciano);
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.linhaDaCena .nomeDaCena {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
 }
