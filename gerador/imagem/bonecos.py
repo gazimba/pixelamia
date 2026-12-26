@@ -14,6 +14,8 @@ BIPEDE = dict(tipo="bipede", perna=0.36, quadril=0.075, passo=0.17, levanta=0.10
               cabeca=0.17, grossura=0.062, balanco=0.02)
 ADULTO = BIPEDE | dict(perna=0.45, quadril=0.07, passo=0.19, tronco=0.29, ombro=0.125, braco=0.38, cabeca=0.105, grossura=0.05)
 AVENTURA = BIPEDE | dict(perna=0.38, quadril=0.085, tronco=0.27, ombro=0.155, braco=0.33, cabeca=0.165, grossura=0.066)
+HEROI = BIPEDE | dict(perna=0.46, quadril=0.08, passo=0.19, tronco=0.28, ombro=0.138, braco=0.39, cabeca=0.09,
+                     grossura=0.056, folga=0.93)
 QUADRUPEDE = dict(tipo="quadrupede", perna=0.29, quadril=0.14, passo=0.15, levanta=0.09, tronco=0.40, cabeca=0.22,
                   grossura=0.062, balanco=0.015, focinho=0.13, focinho_desce=0.3, orelha=0.20, cauda=0.44, cauda_lado=0.0)
 
@@ -53,7 +55,7 @@ def pose(m, fase, parado=False, mao_em=None, abre=True):
     def perna(x, y, z, f, dobra, tom):
         dy, dz = _pe(f, passo, levanta)
         pe = (x, y + dy, g * 0.8 + dz)
-        j = _junta((x, y, z), pe, m["perna"] * (1.0 if parado and m["tipo"] == "quadrupede" else 1.06), dobra)
+        j = _junta((x, y, z), pe, m["perna"] * (1.0 if parado and m["tipo"] == "quadrupede" else m.get("folga", 1.06)), dobra)
         osso((x, y, z), j, g * 1.15, g, tom)
         osso(j, pe, g, g * 0.85, tom)
         osso(pe, (x, pe[1] + g * 1.1, g * 0.75 + dz), g * 0.9, g * 0.8, tom - 0.1)
