@@ -65,6 +65,7 @@
       {"id": "intenso", "nome": "Bem colorido", "croma": 1.45, "contraste": 1.15, "detalhe": 0.6, "escurece": 0.04}
     ],
     "croma_teto": 0.26,
+    "croma_que_basta": [0.07, 0.13],
     "detalhe_no_sprite": 0.3,
     "tons_iguais": 0.022,
     "preto": 0.19,

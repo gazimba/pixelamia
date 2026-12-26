@@ -52,8 +52,11 @@ def _juntar(tons, peso, n, perto):
 
 def paleta(rgb, n):
     """Até `n` tons em OKLab. Cor rara e viva (fogo, joia) ganha lugar; tons quase iguais viram um só."""
-    c, quantos = np.unique(rgb.reshape(-1, 3) >> 3, axis=0, return_counts=True)
-    lab, peso = para_lab(c * 8 + 4), np.sqrt(quantos)
+    rgb = rgb.reshape(-1, 3)
+    c, grupo, quantos = np.unique(rgb >> 3, axis=0, return_inverse=True, return_counts=True)
+    # a cor média de cada grupo, e não o meio da caixa, que pinta o cinza de verde ou de rosa
+    media = np.stack([np.bincount(grupo.ravel(), rgb[:, k], len(c)) for k in range(3)], 1) / quantos[:, None]
+    lab, peso = para_lab(media), np.sqrt(quantos)
     centros = [np.average(lab, axis=0, weights=quantos)]
     d = _d2_tom(lab, np.array(centros))[:, 0]
     while len(centros) < min(n, len(c)):
@@ -91,7 +94,10 @@ def realcar(rgb, m, i, passo):
     z = luz - np.median(luz[m])
     lab[..., 0] = np.clip(luz - z + np.where(z < 0, z * i["contraste"], z) - i["escurece"], piso, .97)
     croma = np.hypot(lab[..., 1], lab[..., 2]) + 1e-6
-    alvo = np.minimum(croma * i["croma"], np.maximum(croma, CFG["croma_teto"]))
+    ganho = i["croma"]
+    if ganho > 1:  # o que já nasce colorido, como a casca do pão, ganha menos cor
+        ganho = 1 + (ganho - 1) * np.interp(croma, CFG["croma_que_basta"], (1, 0))
+    alvo = np.minimum(croma * ganho, np.maximum(croma, CFG["croma_teto"]))
     lab[..., 1:] *= (alvo / croma)[..., None]
     novo = rgb.copy()
     novo[m] = para_rgb(lab[m])
