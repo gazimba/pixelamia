@@ -7,7 +7,7 @@ from PIL import Image
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
-from ..imagem import armas, capa, empunhar, folha, grade, vista
+from ..imagem import armas, capa, empunhar, folha, grade, punho, vista
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
 from ..modelos import objetos, personagens, projetos, vestiario
@@ -227,7 +227,7 @@ def _costas_armadas(proj, ficha, base, estilo):
     arma, pega, escudo = personagens.na_mao_de_costas(ficha, base)
     if not pega and not escudo:
         return _desenho_grande(ficha, "cima", base, estilo)
-    livre, atras, na_frente = _de_maos_vazias(proj, ficha, base), [], []
+    livre, atras, na_frente = _de_maos_vazias(proj, ficha, base), [], ()
     guia, pose, tambem, dobrado = None, "", (), bool(pega) and personagens.braco_dobrado(ficha)
     if pega:
         guia = personagens.boneco_vestido(ficha, "cima", base, pega)
@@ -239,10 +239,13 @@ def _costas_armadas(proj, ficha, base, estilo):
     if escudo:
         atras.append(empunhar.escudo_no_braco(costas, sozinhas["escudo"], escudo, armas.altura_de(base)))
     if pega:
-        punho = empunhar.achar_punho(costas, pega, dobrado)
-        cabo, lamina = empunhar.arma_na_mao(costas.size, sozinhas["arma"], pega, punho, arma, pela_guarda=not dobrado)
-        atras.append(cabo)
-        na_frente += [lamina] if lamina else []
+        mao = empunhar.achar_punho(costas, pega, dobrado)
+        cabo, lamina = empunhar.arma_na_mao(costas.size, sozinhas["arma"], pega, mao, arma, pela_guarda=not dobrado)
+        if dobrado:
+            atras.append(cabo)
+        else:
+            costas, antebraco, fechada = punho.fechar(costas, mao, pega)
+            na_frente = [cabo, antebraco, fechada, lamina]
     return _em_png(empunhar.em_camadas(costas, atras, na_frente))
 
 

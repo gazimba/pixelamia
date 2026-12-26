@@ -1,7 +1,8 @@
 """Encaixa a arma e o escudo, desenhados sozinhos, no corpo visto de costas.
 
 De costas o braço e a mão ficam entre quem olha e a arma. Por isso ela entra por trás do desenho do corpo: o punho cobre o cabo,
-e nunca aparecem os dedos da frente. A espada tem duas camadas: o cabo passa por trás da mão, a guarda e a lâmina pela frente dela.
+e nunca aparecem os dedos da frente. A espada, ao lado do corpo, vai na frente dele e fica em volta da mão: o cabo atravessa o punho
+por trás dos dedos, com a ponta aparecendo do lado de dentro, e a guarda e a lâmina passam pela frente (ver punho.py).
 As medidas saem do desenho de frente, espelhado.
 """
 from typing import NamedTuple
@@ -159,6 +160,20 @@ def _afinar(peca, pega):
     return peca.resize((max(1, round(peca.width * np.clip(fina, *CFG["afina"]))), peca.height), Image.LANCZOS)
 
 
+def _encurtar_cabo(peca, pega):
+    """A espada com pouco cabo sobrando depois da mão: comprido, ele subiria pelo antebraço. Sai o pedaço que a mão esconde."""
+    m = np.asarray(peca)[..., 3] > 127
+    comeca, por_ponto = _fim_da_guarda(m), pega.total / max(1, _linha_da_guarda(m))
+    fica = round((CFG["punho"]["ate_a_guarda"] + CFG["punho"]["sobra_do_cabo"]) * pega.altura / por_ponto)
+    sobra = peca.height - comeca - fica
+    if sobra <= 0:
+        return peca
+    curta = Image.new("RGBA", (peca.width, peca.height - sobra))
+    curta.paste(peca.crop((0, 0, peca.width, comeca)))
+    curta.paste(peca.crop((0, comeca + sobra, *peca.size)), (0, comeca))
+    return curta
+
+
 def _no_lugar(tela, peca, pega_na_peca, escala, ponta, destino):
     """A peça na tela, com `pega_na_peca` em `destino` e o alto dela apontando para `ponta`."""
     # cada ponto da tela vem de: gira de volta, desfaz a escala, soma a pega
@@ -179,8 +194,8 @@ def arma_na_mao(tela, sozinha, pega, punho, arma_na_frente, pela_guarda=False):
     Devolve o que passa por trás da mão e o que passa pela frente dela, que só a espada (`pela_guarda`) tem.
     """
     peca = em_pe(sozinha)
-    if pela_guarda and pega.grossura:
-        peca = _afinar(peca, pega)
+    if pela_guarda:
+        peca = _encurtar_cabo(_afinar(peca, pega) if pega.grossura else peca, pega)
 
     def por(im, destino, so_ate=None):
         m = np.asarray(im)[..., 3] > 127
