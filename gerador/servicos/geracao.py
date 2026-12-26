@@ -151,16 +151,18 @@ def _conferencia(ficha, direcao, base):
     return None
 
 
+def _abrir(dado):
+    return Image.open(io.BytesIO(dado)).convert("RGB")
+
+
 def _em_png(im):
     saida = io.BytesIO()
     im.save(saida, "PNG")
     return saida.getvalue()
 
 
-def _desenhar(proj, ficha, direcao, base):
-    """Desenho grande e sprite de uma direção, sobre o boneco cinza que fixa a pose. `base` é a imagem que mostra quem é o personagem."""
-    projeto = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
-    estilo = projeto["estilo"]
+def _desenho_grande(ficha, direcao, base, estilo):
+    """Uma direção sobre o boneco cinza que fixa a pose. `base` é a imagem que mostra quem é o personagem."""
     referencias = [i for i in (personagens.quem_mostrar(ficha, direcao, base), personagens.boneco(ficha, direcao, base)) if i is not None]
     enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(referencias)]
     pedido = personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None)
@@ -171,7 +173,29 @@ def _desenhar(proj, ficha, direcao, base):
     conferir = _conferencia(ficha, direcao, base)
     dado = _repetir(gerar, *conferir) if conferir else gerar()
     if base is not None:
-        dado = _em_png(personagens.sem_repetidas(ficha, direcao, base, Image.open(io.BytesIO(dado))))
+        dado = _em_png(personagens.sem_repetidas(ficha, direcao, base, _abrir(dado)))
+    return dado
+
+
+def _armado_depois(proj, ficha, direcao, base, estilo):
+    """Desenha a direção de mãos vazias e só então põe as armas e o escudo da frente. Assim o corpo vira de verdade."""
+    livre = personagens.maos_vazias(proj, ficha["id"])
+    if livre is None:
+        dado = motor.gerar(personagens.pedido_sem_armas(ficha), semente_nova(), [motor.enviar(base)])
+        personagens.guardar_maos_vazias(proj, ficha["id"], dado)
+        livre = _abrir(dado)
+    virado = _abrir(_desenho_grande(personagens.de_maos_vazias(ficha), direcao, livre, estilo))
+    enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate((virado, base))]
+    return motor.gerar(personagens.pedido_de_armar(ficha, direcao), semente_nova(), enviadas)
+
+
+def _desenhar(proj, ficha, direcao, base):
+    """Desenho grande e sprite de uma direção."""
+    projeto = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
+    if base is not None and direcao != personagens.FRENTE and personagens.arma_depois(ficha, direcao):
+        dado = _armado_depois(proj, ficha, direcao, base, projeto["estilo"])
+    else:
+        dado = _desenho_grande(ficha, direcao, base, projeto["estilo"])
     pequeno = personagens.pequeno(proj, ficha, direcao, dado)
     if direcao == personagens.FRENTE and personagens.CORPOS[ficha["corpo"]].get("mais_detalhe"):
         dado = _detalhar(ficha, pequeno)
@@ -198,21 +222,34 @@ def _desenhar_direcao(_, proj, ident, direcao):
     personagens.por_direcao(proj, ident, direcao, *_desenhar(proj, ficha, direcao, base))
 
 
+def _vestir(proj, ficha, frente, roupa, pecas):
+    """A frente da pessoa com a roupa e as peças. Sem nada para pôr, é a própria frente."""
+    if not roupa and not pecas:
+        return _em_png(frente)
+    nomes = [vestiario.nome_no_personagem(p) for p in pecas]
+    imagens = [frente, *(vestiario.desenho_grande(proj, p) for p in pecas)]
+    enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(imagens)]
+    return motor.gerar(personagens.pedido_de_roupa(ficha, ", ".join(filter(None, [roupa, *nomes])), nomes), semente_nova(), enviadas)
+
+
 def _trocar_roupa(novo, proj, ident, roupa, pecas):
     """Outro personagem, com o rosto e a pose do primeiro, vestindo a roupa nova e segurando as peças escolhidas.
 
-    Só a frente sai do desenho antigo. As outras direções saem da frente nova, pelo mesmo caminho de um personagem comum,
-    que confere as costas e as armas.
+    Primeiro a roupa e o chapéu, de mãos vazias; depois as armas. As outras direções saem da frente nova, pelo mesmo caminho
+    de um personagem comum.
     """
     de = personagens.ler(proj, ident)
-    nomes = [vestiario.nome_no_personagem(p) for p in pecas]
-    tudo = ", ".join(filter(None, [roupa, *nomes]))
-    ficha, projeto = personagens.de_roupa_nova(de, tudo), projetos.com_estilo(projetos.ler(proj), de["estilo"])
-    imagens = [personagens.brutos(proj, ident)[personagens.FRENTE], *(vestiario.desenho_grande(proj, p) for p in pecas)]
-    enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(imagens)]
-    dado = motor.gerar(personagens.pedido_de_roupa(ficha, tudo, nomes), semente_nova(), enviadas)
+    na_mao = [p for p in pecas if p["parte"] != "cabeca"]
+    no_corpo = [p for p in pecas if p["parte"] == "cabeca"]
+    nomes = [vestiario.nome_no_personagem(p) for p in (*no_corpo, *na_mao)]
+    ficha, projeto = personagens.de_roupa_nova(de, roupa, nomes), projetos.com_estilo(projetos.ler(proj), de["estilo"])
+    vestida = personagens.de_roupa_nova(de, roupa, nomes[:len(no_corpo)])
+    livre = _vestir(proj, vestida, personagens.brutos(proj, ident)[personagens.FRENTE], roupa, no_corpo)
+    dado = _vestir(proj, ficha, _abrir(livre), "", na_mao)
     pequeno = personagens.pequeno(proj, ficha, personagens.FRENTE, dado)
     personagens.novo(proj, novo, ficha, dado, _retocar_personagem(ficha, personagens.FRENTE, pequeno, projeto))
+    if na_mao and not personagens.tem_coisas_na_mao(vestida):
+        personagens.guardar_maos_vazias(proj, novo, livre)
     for direcao in personagens.brutos(proj, ident):
         if direcao != personagens.FRENTE:
             _desenhar_direcao(None, proj, novo, direcao)
@@ -242,7 +279,7 @@ def _filmar_direcao(_, proj, ident, direcao, movimento):
     pedido = personagens.pedido_de_filme(ficha, direcao, personagens.texto_na_vista(movimento, direcao), fundo)
     fim = inicio if personagens.termina_como_comeca(direcao, movimento) else None
     for _ in range(CONFIG["gesto"]["tentativas"]):
-        quadros = motor.filmar(personagens.CFG["filme"], pedido, semente_nova(), inicio, fim=fim)
+        quadros = motor.filmar(personagens.filme_de(sprite), pedido, semente_nova(), inicio, fim=fim)
         if personagens.gesto_certo(proj, ident, direcao, movimento, quadros):
             break
     personagens.por_movimento(proj, ident, direcao, movimento, quadros, poses)

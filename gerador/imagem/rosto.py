@@ -263,6 +263,36 @@ def corar(rgb, m, vista):
     return novo
 
 
+def _mancha_de_pele(lab, dentro):
+    """A maior mancha com cor de pele na cabeça do sprite. A pele clara vale antes, porque chapéu de couro tem a cor da escura."""
+    c, croma = CFG["risco_fino"], np.hypot(lab[..., 1], lab[..., 2])
+    for tom in CFG["tons_de_pele"]:
+        de, ate = tom["pele"]
+        pele = dentro & (lab[..., 0] > de) & (lab[..., 0] < ate) & (lab[..., 1] > 0.004) & (lab[..., 2] > 0.004) & (croma < c["croma"])
+        partes, n = ndimage.label(pele)
+        tamanhos = np.bincount(partes.ravel())[1:]
+        if n and tamanhos.max() >= c["menor"]:
+            return partes == tamanhos.argmax() + 1
+    return np.zeros(dentro.shape, bool)
+
+
+def _com_nariz_e_boca(sprite, rgb, origem, passo):
+    """Nariz e boca são riscos mais finos que um pixel do sprite, e a cor que mais aparece ali é a pele. Aqui eles voltam."""
+    c, a = CFG["risco_fino"], np.asarray(sprite).copy()
+    alto = int(a.shape[0] * CFG["cabeca"])
+    lab = para_lab(a[:alto, :, :3])
+    pele = _mancha_de_pele(lab, a[:alto, :, 3] > 0)
+    for j, i in np.argwhere(ndimage.binary_erosion(pele, np.ones((3, 3)))):
+        if np.ptp(lab[j - 1:j + 2, i - 1:i + 2, 0]) > c["vizinhos"]:
+            continue  # beirada da sombra ou do cabelo
+        y, x = origem[0] + (j - 1) * passo, origem[1] + (i - 1) * passo
+        pedaco = rgb[int(max(0, y)):int(y + passo), int(max(0, x)):int(x + passo)].reshape(-1, 3)
+        escuro = para_lab(pedaco)[:, 0] < lab[j, i, 0] - c["mais_escuro"]
+        if escuro.mean() > c["parte"]:
+            a[j, i, :3] = np.median(pedaco[escuro], 0) * c["tom"]
+    return Image.fromarray(a)
+
+
 def desenhar(sprite, rgb, m, origem, passo, vista="frente"):
     """O sprite com o rosto refeito, ou o próprio sprite se não achar os olhos. `vista`: "frente" ou "lado" (olhando para a esquerda).
 
@@ -272,6 +302,8 @@ def desenhar(sprite, rgb, m, origem, passo, vista="frente"):
         return sprite
     achar, pintar = VISTAS[vista]
     altura = np.ptp(np.nonzero(m)[0])
+    if altura / passo > CFG["sem_molde_acima_de"]:  # cabe o rosto do próprio desenho, com nariz e expressão
+        return _com_nariz_e_boca(sprite, rgb, origem, passo)
     medida = altura / CFG["altura_de_medida"]  # os olhos são achados na mesma escala em qualquer tamanho de sprite
     achados = ((achar(rgb, m, medida, tom), tom) for tom in CFG["tons_de_pele"])  # do claro para o escuro: vale o primeiro que servir
     o, tom = next((x for x in achados if x[0]), (None, None))

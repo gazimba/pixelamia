@@ -66,6 +66,7 @@ Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho p
 | O segundo passo, que dá nitidez ao sprite | `ajustes/config.json`, em `retoque`; a leitura da grade fica em `imagem/grade.py` |
 | Como a capa é vista de costas e quando o desenho é refeito | `ajustes/config.json`, em `capa`; a conta fica em `imagem/capa.py` |
 | Como espada, escudo e cajado são segurados e trocam de lado de costas | `ajustes/config.json`, em `na_mao` e `armas`; a conta fica em `imagem/armas.py` |
+| Vistas desenhadas de mãos vazias e armadas depois | `ajustes/config.json`, em `personagens.armar_depois`; os passos ficam em `servicos/geracao.py` |
 | Capa, mochila e outras coisas vistas de costas | `ajustes/config.json`, em `personagens.nas_costas` |
 | Quantidade de cores, sombras e brilho | `imagem/cores.py` e `ajustes/config.json`, em `cores` |
 | Salto ou sujeira no andar | `imagem/ciclo.py` |

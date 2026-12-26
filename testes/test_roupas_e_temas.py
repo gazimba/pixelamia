@@ -54,12 +54,28 @@ def test_desenha_a_pessoa_segurando_as_pecas_escolhidas(api, proj, monkeypatch):
     rota, corpo = f"/api/p/{proj}/vestiario/roupa", {"personagens": [um["id"]], "pecas": pecas}
     assert api.post(rota, json=corpo).status_code == 200
     esperar(api)
-    texto, _, enviadas = pedidos[0]
-    assert len(enviadas) == 3 and "Image 2" in texto and "Image 3" in texto
-    assert "fist closed around" in texto and "brim" in texto
-    assert api.get(f"/api/p/{proj}/personagens").json()[0]["texto"].endswith("espada de aço, chapéu de couro")
+    chapeu, espada = pedidos  # primeiro o que ela veste, de mãos vazias; depois a arma
+    assert "brim" in chapeu[0] and "hands are empty" in chapeu[0] and "fist closed around" in espada[0]
+    assert len(chapeu[2]) == len(espada[2]) == 2 and "Image 2" in espada[0]
+    assert api.get(f"/api/p/{proj}/personagens").json()[0]["texto"].endswith("chapéu de couro, espada de aço")
     assert api.post(rota, json={"personagens": [um["id"]]}).status_code == 400
     assert api.post(rota, json=corpo | {"pecas": [pecas[0]] * 2}).status_code == 400
+
+
+def test_de_lado_vira_de_maos_vazias_e_depois_ganha_as_armas(api, proj, monkeypatch):
+    corpo = _corpo(gente=True)
+    api.post(f"/api/p/{proj}/personagens", json={"texto": "guerreira ruiva, espada longa, escudo", "corpo": corpo, "px": 64, "quantas": 1})
+    esperar(api)
+    ident = api.get(f"/api/p/{proj}/personagens").json()[0]["id"]
+    monkeypatch.setattr(geracao.vista, "virou", lambda desenho, frente: 1.0)
+    pedidos, gerar = [], geracao.motor.gerar
+    monkeypatch.setattr(geracao.motor, "gerar", lambda *a: pedidos.append(a[0]) or gerar(*a))
+    for _ in range(2):
+        api.post(f"/api/p/{proj}/personagens/{ident}/direcoes", json={"direcoes": ["esquerda"]})
+        esperar(api)
+    sem, virada, armada, *segunda = pedidos
+    assert "both hands empty" in sem and "sword" not in virada and "shield on the near forearm" in armada
+    assert len(segunda) == 2  # a frente de mãos vazias fica guardada
 
 
 def test_bicho_nao_troca_de_roupa(api, proj):

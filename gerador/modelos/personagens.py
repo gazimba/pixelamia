@@ -9,6 +9,7 @@ Cada personagem é uma pasta em dados/projetos/<projeto>/personagens/<id>/:
 """
 import io
 import random
+import re
 import shutil
 import time
 
@@ -91,8 +92,16 @@ def modelos_do_filme():
 
 def tela_de(px):
     """Lado da tela do sprite: sobra espaço para o movimento e divide certo o quadro do vídeo."""
-    lado = CFG["filme"]["lado"]
-    return next(n for n in range(int(px * 1.25), lado + 1) if lado % n == 0)
+    c = CFG["filme"]
+    telas = [next(n for n in range(int(px * 1.25), lado + 1) if lado % n == 0) for lado in (c["lado"], *c["outros_lados"])]
+    # o quadro de sempre, a não ser que o personagem ficasse pequeno demais nele
+    return telas[0] if telas[0] <= px * c["sobra_de_tela"] else min(telas)
+
+
+def filme_de(sprite):
+    """Os ajustes do vídeo, com o quadro em que cada pixel deste sprite vira um quadrado inteiro."""
+    c = CFG["filme"]
+    return c | {"lado": next((lado for lado in (c["lado"], *c["outros_lados"]) if lado % sprite.width == 0), c["lado"])}
 
 
 # ---------- pedidos ----------
@@ -214,6 +223,19 @@ def e_gente(ficha):
 
 def tem_coisas_na_mao(ficha):
     return e_gente(ficha) and bool(_segura(ficha))
+
+
+def arma_depois(ficha, direcao):
+    """Se nesta direção ele é desenhado de mãos vazias e só depois ganha as armas. Vendo-as antes, o modelo não vira o corpo."""
+    return tem_coisas_na_mao(ficha) and direcao in CFG["armar_depois"]
+
+
+def de_maos_vazias(ficha):
+    """A mesma ficha, com o texto sem as armas e o escudo."""
+    armas_e_escudo = [p for x in CFG["na_mao"] for p in x["palavras"]]
+    quem, *resto = ficha["texto"].split(",")
+    quem = " e ".join(p.strip() for p in re.split(r"\b(?:com|segurando|empunhando|e)\b", quem) if not cita(p, armas_e_escudo))
+    return ficha | {"texto": ", ".join([quem, *(r.strip() for r in resto if not cita(r, armas_e_escudo))])}
 
 
 def onde_comeca_o_corpo(ficha, direcao, frente):
@@ -340,10 +362,20 @@ def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
                    copia=CFG["copia"], tipo=c["tipo"], texto=", ".join(filter(None, descricao)))
 
 
-def de_roupa_nova(ficha, roupa):
-    """A ficha da mesma pessoa com outra roupa. Do texto antigo fica só o começo, que diz quem ela é: o resto descreve a roupa velha."""
-    quem = ficha["texto"].split(",")[0].strip()
-    return {k: ficha.get(k) for k in (*IGUAIS_NA_LINHA, "passo")} | {"texto": f"{quem}, {roupa}", "linha": linha_de(ficha)}
+def pedido_sem_armas(ficha):
+    return _montar(CFG["pedidos"]["desarmar"], tipo=CORPOS[ficha["corpo"]]["tipo"], copia=CFG["copia"])
+
+
+def pedido_de_armar(ficha, direcao):
+    return _montar(CFG["pedidos"]["armar"], tipo=CORPOS[ficha["corpo"]]["tipo"], vista=DIRECOES[direcao]["desenho"], copia=CFG["copia"],
+                   equipamento="; ".join(x["posto"][direcao] for x in _segura(ficha)))
+
+
+def de_roupa_nova(ficha, roupa, pecas=()):
+    """A ficha da mesma pessoa com outra roupa e as peças. Da roupa velha não fica nada: só o começo do texto, que diz quem ela é."""
+    antes = ficha["texto"].split(",")[0].strip() if roupa else ficha["texto"].replace(f", {IDEIAS['para_vestir']}", "")
+    return {k: ficha.get(k) for k in (*IGUAIS_NA_LINHA, "passo")} | {"texto": ", ".join(filter(None, [antes, roupa, *pecas])),
+                                                                      "linha": linha_de(ficha)}
 
 
 def pedido_de_roupa(nova, roupa, pecas=()):
@@ -402,7 +434,7 @@ def fundo_do_filme(sprite):
 def comeco_do_filme(sprite, fundo):
     t = Image.new("RGB", sprite.size, tuple(fundo["cor"]))
     t.paste(sprite, (0, 0), sprite)
-    k = CFG["filme"]["lado"] // sprite.width
+    k = filme_de(sprite)["lado"] // sprite.width
     return t.resize((sprite.width * k, sprite.height * k), Image.NEAREST)
 
 
@@ -438,6 +470,16 @@ def brutos(proj, ident):
     """Os desenhos grandes que existem, por direção."""
     d = pasta(proj, ident)
     return {x: Image.open(d / f"{x}-bruto.png").convert("RGB") for x in DESENHADAS if (d / f"{x}-bruto.png").exists()}
+
+
+def maos_vazias(proj, ident):
+    """O desenho grande da frente sem nada nas mãos, se já foi feito."""
+    arquivo = pasta(proj, ident) / "maos-vazias.png"
+    return Image.open(arquivo).convert("RGB") if arquivo.exists() else None
+
+
+def guardar_maos_vazias(proj, ident, dado):
+    (pasta(proj, ident) / "maos-vazias.png").write_bytes(dado)
 
 
 def gravar(proj, ficha):

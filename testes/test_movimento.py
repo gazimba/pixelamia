@@ -55,10 +55,10 @@ def test_branco_do_personagem_troca_o_fundo():
     assert personagens.fundo_do_filme(_parado())["cor"] == [255, 255, 255]
 
 
-@pytest.mark.parametrize("px", [32, 48, 64, 96, 128])
+@pytest.mark.parametrize("px", [32, 48, 64, 96, 128, 160, 192])
 def test_tela_divide_o_video(px):
     n = personagens.tela_de(px)
-    assert n >= px * 1.25 and personagens.CFG["filme"]["lado"] % n == 0
+    assert n >= px * 1.25 and personagens.filme_de(Image.new("L", (n, n)))["lado"] % n == 0
 
 
 def test_acao_corta_a_parte_parada():

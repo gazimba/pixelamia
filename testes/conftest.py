@@ -18,7 +18,7 @@ def _gerar(pedido, semente, refs=()):
 def _filmar(cfg, pedido, *_, **__):
     if motor_falso.e_magia(pedido):
         return [png(motor_falso.magia(0, 640, n)) for n in range(49)]
-    return [png(motor_falso.andando(n)) for n in range(49)]
+    return [png(motor_falso.andando(n).resize((cfg["lado"],) * 2, 0)) for n in range(49)]
 
 
 @pytest.fixture
