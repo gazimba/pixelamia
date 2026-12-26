@@ -56,11 +56,34 @@ def _guarda(ao_longo, de_lado, altura):
     return (ate + largas[0]) * passo if len(largas) else None
 
 
-def pega_do_cabo(arma, mao):
-    """A pega de cajado, lança, machado ou martelo: a ponta é a de cima. `arma`: o recorte só dela, já do lado das costas."""
-    eixo = np.array(mao.eixo) * (-1 if mao.eixo[1] > 0 else 1)
+def _para_cima(eixo):
+    return np.array(eixo) * (-1 if eixo[1] > 0 else 1)
+
+
+def cabo_abaixo_da_mao(desenho, mao):
+    """Até onde o cabo desce depois da mão. Acompanha o desenho inteiro, porque o recorte da arma às vezes corta o cabo."""
+    c, m, eixo = CFG["cabo"], recortar(desenho)[1], _para_cima(mao.eixo)
+    fora, ultimo, larguras = np.array([-eixo[1], eixo[0]]), 0, []
+    alcance = np.arange(-round(c["alcance"] * mao.altura), round(c["alcance"] * mao.altura) + 1)
+    for s in range(round(c["depois_da_mao"] * mao.altura), round(mao.altura)):
+        xs, ys = (np.array([mao.x, mao.y]) - eixo * s + alcance[:, None] * fora).round().astype(int).T
+        dentro = (xs >= 0) & (xs < m.shape[1]) & (ys >= 0) & (ys < m.shape[0])
+        largura = _largura_no_meio(alcance[dentro][m[ys[dentro], xs[dentro]]])
+        if not largura or (larguras and largura > c["mais_largo"] * np.median(larguras)):
+            break
+        larguras.append(largura)
+        ultimo = s
+    return ultimo
+
+
+def pega_do_cabo(arma, mao, abaixo=0):
+    """A pega de cajado, lança, machado ou martelo: a ponta é a de cima. `arma`: o recorte só dela, já do lado das costas.
+
+    `abaixo`: quanto o cabo desce depois da mão, quando o recorte o corta antes.
+    """
+    eixo = _para_cima(mao.eixo)
     s = (_pontos(_do_lado_da_mao(arma, mao)) - (mao.x, mao.y)) @ eixo
-    return Pega(mao.x, mao.y, tuple(eixo), float(s.max()), float(np.ptp(s)), mao.altura, mao.lado)
+    return Pega(mao.x, mao.y, tuple(eixo), float(s.max()), float(s.max() + max(-s.min(), abaixo)), mao.altura, mao.lado)
 
 
 def pega_da_espada(arma, mao):

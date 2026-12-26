@@ -209,6 +209,7 @@
   "empunhar": {
     "tentativas": 3,
     "torta": 1.5,
+    "cabo": {"alcance": 0.05, "depois_da_mao": 0.06, "mais_largo": 2.2},
     "guarda": {"lamina": [0.04, 0.14], "mais_larga": 1.35, "falha": 4, "alcance": 0.12, "sem_guarda": 0.36, "punho": 0.055},
     "punho": {"raio": 0.035, "perto": 0.09, "longe": 0.12, "minimo": 0.4},
     "escudo": {"estreita": 0.7, "entra": 0.03}
@@ -219,7 +220,8 @@
     "vestido": 0.75,
     "tronco": {"entre": [0.4, 0.52], "lado": 0.09, "claro": 150, "amarelo": [25, 130]},
     "mesma_roupa": 0.42,
-    "ombros_e_bracos": {"faixas": [[0.2, 0.3], [0.3, 0.42]], "longe": [0.09, 0.17], "perto": 30}
+    "ombros_e_bracos": {"faixas": [[0.2, 0.3], [0.3, 0.42]], "longe": [0.09, 0.17], "perto": 30},
+    "tinta": {"de": 0.015, "ate": 0.05, "diferenca": 0.016}
   },
   "gesto": {
     "tentativas": 2,
@@ -349,7 +351,7 @@
     },
     "costas_vazias": {
       "menos": ["costas", "asa", "asas", "aljava", "back", "wing", "wings", "quiver", "violao", "alaude"],
-      "texto": {"baixo": "both shoulders are free, only the clothes on them", "esquerda": "the back is flat, only the clothes on it", "cima": "the back shows only the plain back of the same clothes, with the same shoulder pieces, sleeves, cuffs, gloves and trims as image 1"}
+      "texto": {"baixo": "both shoulders are free, only the clothes on them", "esquerda": "the back is flat, only the clothes on it", "cima": "the back shows only the plain back of the same clothes, with the same shoulder pieces, sleeves, cuffs and trims as image 1, bare hands stay bare"}
     },
     "direcoes": [
       {"id": "baixo", "nome": "Frente", "rosto": "frente", "na_pose": {"com": "cima", "texto": "the back"}, "desenho": "front view, facing the viewer", "filme": "seen from the front, facing the viewer"},

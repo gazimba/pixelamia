@@ -235,6 +235,7 @@ def _costas_armadas(proj, ficha, base, estilo):
         pose = personagens.CFG["punho_de_costas"]["dobrado" if dobrado else "caido"]
         tambem = [(partial(empunhar.punho_no_lugar, pega=pega, dobrado=dobrado), empunhar.CFG["punho"]["minimo"])]
     costas = _abrir(_desenho_grande(personagens.de_maos_vazias(ficha), "cima", livre, estilo, guia, pose, tambem))
+    costas = vista.sem_tinta(costas, base)
     sozinhas = _pecas_sozinhas(proj, ficha, base)
     if escudo:
         partes.append(empunhar.escudo_no_braco(costas.size, sozinhas["escudo"], escudo))

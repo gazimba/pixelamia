@@ -305,8 +305,11 @@ def na_mao_de_costas(ficha, frente):
     escudo = empunhar.so_o_escudo(coisas, mao) if coisas and any(x.get("no_braco") for x in _segura(ficha)) else None
     if not mao:
         return None, None, escudo
-    arma, medir = armas.so_a_arma(coisas, mao), empunhar.pega_do_cabo if braco_dobrado(ficha) else empunhar.pega_da_espada
-    return arma, medir(arma, mao), escudo
+    arma = armas.so_a_arma(coisas, mao)
+    if not braco_dobrado(ficha):
+        return arma, empunhar.pega_da_espada(arma, mao), escudo
+    abaixo = empunhar.cabo_abaixo_da_mao(ImageOps.mirror(frente), _mao_no_desenho(ficha, frente))
+    return arma, empunhar.pega_do_cabo(arma, mao, abaixo), escudo
 
 
 def braco_dobrado(ficha):

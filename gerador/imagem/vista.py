@@ -3,7 +3,7 @@ import numpy as np
 from PIL import Image
 
 from ..configuracao import CONFIG
-from .cores import para_lab
+from .cores import para_lab, para_rgb
 from .reduzir import recortar
 
 CFG = CONFIG["vista"]
@@ -45,26 +45,51 @@ def vestido(desenho, frente):
 
 
 def _cores_do_lado(desenho, faixa, lado):
-    """Quanto há de cada cor, por alto, no ombro ou no braço de um lado. None se não houver nada desenhado ali."""
+    """As cores, em Lab, do ombro ou do braço de um lado."""
     c = CFG["ombros_e_bracos"]
     rgb, m = recortar(desenho)
     meio = m.shape[1] // 2
     linhas = np.nonzero(m[:, meio - c["perto"]:meio + c["perto"]].any(1))[0]
     if not len(linhas):
-        return None
+        return np.zeros((0, 3))
     altura = np.ptp(linhas)
     y = slice(*(int(linhas[0] + p * altura) for p in faixa))
     x = slice(*sorted(int(meio + lado * p * altura) for p in c["longe"]))
-    pontos = rgb[y, x][m[y, x]]
-    if not len(pontos):
-        return None
+    return para_lab(rgb[y, x][m[y, x]].astype(float)[None])[0]
+
+
+def _pares(costas, frente):
+    """As cores de cada ombro e braço nas costas e na frente, onde há desenho nas duas."""
+    pares = [(_cores_do_lado(costas, faixa, lado), _cores_do_lado(frente, faixa, -lado))
+             for faixa in CFG["ombros_e_bracos"]["faixas"] for lado in (-1, 1)]
+    return [(a, b) for a, b in pares if len(a) and len(b)]
+
+
+def _por_alto(cores):
+    """Quanto há de cada cor, em caixas grandes."""
     grade = [np.linspace(0, 1, 6), np.linspace(-0.2, 0.2, 9), np.linspace(-0.2, 0.2, 9)]
-    return np.histogramdd(para_lab(pontos.astype(float)[None])[0], grade)[0] / len(pontos)
+    return np.histogramdd(cores, grade)[0] / len(cores)
 
 
 def mesma_roupa(desenho, frente):
     """De 0 a 1, quanto os ombros e os braços de costas têm as cores da frente. Cai quando somem ombreiras, colete ou braçadeiras."""
-    pares = [(_cores_do_lado(desenho, faixa, lado), _cores_do_lado(frente, faixa, -lado))
-             for faixa in CFG["ombros_e_bracos"]["faixas"] for lado in (-1, 1)]
-    iguais = [float(np.minimum(a, b).sum()) for a, b in pares if a is not None and b is not None]
+    iguais = [float(np.minimum(_por_alto(a), _por_alto(b)).sum()) for a, b in _pares(desenho, frente)]
     return float(np.mean(iguais)) if iguais else 1.0
+
+
+def sem_tinta(costas, frente):
+    """As costas sem a tinta que o modelo às vezes põe por cima de tudo, como o aço que volta roxo.
+
+    Só mexe se todos os ombros e braços mudaram para o mesmo lado: se cada um mudou de um jeito, a roupa é que é outra ali.
+    """
+    c, pares = CFG["tinta"], _pares(costas, frente)
+    if len(pares) < len(CFG["ombros_e_bracos"]["faixas"]) * 2:
+        return costas
+    mudou = np.array([np.median(a, 0) - np.median(b, 0) for a, b in pares])[:, 1:]
+    tinta = np.median(mudou, 0)
+    if not c["de"] < np.hypot(*tinta) < c["ate"] or np.hypot(*(mudou - tinta).T).max() > c["diferenca"]:
+        return costas
+    rgb, m = recortar(costas)
+    lab = para_lab(rgb.astype(float))
+    lab[..., 1:] -= tinta
+    return Image.fromarray(np.where(m[..., None], para_rgb(lab), np.asarray(costas.convert("RGB"))).astype(np.uint8))
