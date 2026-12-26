@@ -18,7 +18,7 @@ from PIL import Image, ImageOps
 
 from ..configuracao import CONFIG, IDEIAS, VESTIARIO
 from ..erros import AgoraNao, ErroDePedido, NaoExiste
-from ..imagem import armas, bonecos, capa
+from ..imagem import armas, bonecos, capa, empunhar
 from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno, ponta_da_frente
 from ..imagem.ciclo import cambalhota, com_as_cores_de, cores_de, rolamento, sprites_do_filme
@@ -250,10 +250,15 @@ def _virado(ficha, direcao):
     return e_gente(ficha) and DIRECOES[direcao].get("rosto") == "lado"
 
 
-def boneco_vestido(ficha, direcao, frente):
-    """Boneco cinza que fixa a pose, já de capa quando ela aparece, na cor que ela tem no desenho de `frente`."""
-    solto, mao = _do_tamanho_certo(ficha, direcao, frente), _de_costas(ficha, frente)[1] if direcao == "cima" and frente else None
-    im = _de_braco_dobrado(ficha, direcao, frente, mao) if mao else solto
+def boneco_vestido(ficha, direcao, frente, punho=None):
+    """Boneco cinza que fixa a pose, já de capa quando ela aparece, na cor que ela tem no desenho de `frente`.
+
+    `punho`: onde fica a mão da arma, se já foi medido.
+    """
+    if punho is None and direcao == "cima" and frente:
+        punho = _de_costas(ficha, frente)[1]
+    solto = _do_tamanho_certo(ficha, direcao, frente)
+    im = _de_braco_dobrado(ficha, direcao, frente, punho) if punho else solto
     if not mostra_capa(ficha, direcao):
         return im
     vestido = capa.vestir(solto, frente, cor_da_capa(ficha), _de_capuz(ficha))  # medida pelo braço dobrado, a capa alargaria
@@ -294,10 +299,19 @@ def arma_de_costas(ficha, frente):
     return (armas.so_a_arma(coisas, mao), mao.lado) if mao else None
 
 
-def arma_no_corpo(ficha, frente):
-    """(boneco de costas, recorte só da arma) quando ela fica junto do corpo, na mão em que está de frente. None sem arma."""
-    mao = _mao_no_desenho(ficha, frente)
-    return (_do_tamanho_certo(ficha, "cima", frente), armas.so_a_arma(_coisas(ficha, frente), mao)) if mao else None
+def na_mao_de_costas(ficha, frente):
+    """(recorte da arma, a pega dela, recorte do escudo) medidos na frente e já do lado das costas. None no que ele não tiver."""
+    coisas, mao = _de_costas(ficha, frente)
+    escudo = empunhar.so_o_escudo(coisas, mao) if coisas and any(x.get("no_braco") for x in _segura(ficha)) else None
+    if not mao:
+        return None, None, escudo
+    arma, medir = armas.so_a_arma(coisas, mao), empunhar.pega_do_cabo if braco_dobrado(ficha) else empunhar.pega_da_espada
+    return arma, medir(arma, mao), escudo
+
+
+def braco_dobrado(ficha):
+    """Se de costas o braço da arma dobra para o lado. O da espada fica caído."""
+    return not _arma(ficha).get("junto_do_corpo")
 
 
 def _coisas(ficha, frente):
@@ -357,7 +371,8 @@ def _vista(ficha, direcao):
     return "; ".join([vista, *_carrega(ficha, direcao), *_costas(ficha, direcao), *_na_cabeca(ficha), *_na_mao(ficha, direcao)])
 
 
-def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
+def pedido_de_desenho(ficha, direcao, estilo, primeiro=False, pose=""):
+    """`pose`: o que o boneco faz de diferente nesta direção, por escrito."""
     c = CORPOS[ficha["corpo"]]
     qual = ("primeiro" if primeiro else "direcao") + ("" if c["boneco"] else "_livre")
     for de, para in CFG["trocas_no_estilo"].items():
@@ -367,7 +382,8 @@ def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
     if primeiro:
         descricao += [_olhos(ficha), temas.frase(ficha.get("temas", ()), "personagem", ficha["texto"])]
     # "copia": o estilo de um redesenho vem da imagem; descrever outro muda o personagem
-    return _montar(CFG["pedidos"][qual], vista=_vista(ficha, direcao), corpo=c["texto"], modelo=c["modelo"], estilo=estilo,
+    vista = "; ".join(filter(None, [_vista(ficha, direcao), pose]))
+    return _montar(CFG["pedidos"][qual], vista=vista, corpo=c["texto"], modelo=c["modelo"], estilo=estilo,
                    copia=CFG["copia"], tipo=c["tipo"], texto=", ".join(filter(None, descricao)))
 
 
@@ -375,9 +391,23 @@ def pedido_sem_armas(ficha):
     return _montar(CFG["pedidos"]["desarmar"], tipo=CORPOS[ficha["corpo"]]["tipo"], copia=CFG["copia"])
 
 
-def armada_nesta_vista(direcao, frente):
-    """O desenho de frente com as armas do lado em que aparecem nesta vista: de costas, elas trocam de lado na tela."""
-    return ImageOps.mirror(frente) if direcao == "cima" else frente
+def _nome_no_texto(ficha, coisa):
+    """Como a pessoa descreveu a arma ou o escudo, sem o resto do personagem."""
+    quem, *resto = ficha["texto"].split(",")
+    partes = [*re.split(r"\b(?:com|segurando|empunhando|e)\b", quem), *resto]
+    outras = [p for x in CFG["na_mao"] if x is not coisa for p in x["palavras"]]
+    dela = next(p for p in partes if cita(p, coisa["palavras"]))
+    if cita(dela, outras):
+        dela = next(p for p in re.split(r"\b(?:com|e)\b", dela) if cita(p, coisa["palavras"]))
+    return traduzir(re.sub(r"^(?:uma?|[oa])\s", "", dela.strip())).replace(" com ", " with ")
+
+
+def pecas_sozinhas(ficha):
+    """O que desenhar à parte para as costas: {nome do arquivo: (pedido, largura e altura aceitas)}."""
+    return {("escudo" if x.get("no_braco") else "arma"): (_montar(CFG["pedidos"]["sozinha"], tipo=CORPOS[ficha["corpo"]]["tipo"],
+                                                                  como=x["sozinha"]["texto"], nome=_nome_no_texto(ficha, x)),
+                                                          x["sozinha"]["proporcao"])
+            for x in (_arma(ficha), next((x for x in _segura(ficha) if x.get("no_braco")), None)) if x}
 
 
 def pedido_de_armar(ficha, direcao):
@@ -486,14 +516,14 @@ def brutos(proj, ident):
     return {x: Image.open(d / f"{x}-bruto.png").convert("RGB") for x in DESENHADAS if (d / f"{x}-bruto.png").exists()}
 
 
-def maos_vazias(proj, ident):
-    """O desenho grande da frente sem nada nas mãos, se já foi feito."""
-    arquivo = pasta(proj, ident) / "maos-vazias.png"
+def apoio(proj, ident, nome):
+    """Um desenho que serve de base para outros ("maos-vazias", "arma", "escudo"), se já foi feito."""
+    arquivo = pasta(proj, ident) / f"{nome}.png"
     return Image.open(arquivo).convert("RGB") if arquivo.exists() else None
 
 
-def guardar_maos_vazias(proj, ident, dado):
-    (pasta(proj, ident) / "maos-vazias.png").write_bytes(dado)
+def guardar_apoio(proj, ident, nome, dado):
+    (pasta(proj, ident) / f"{nome}.png").write_bytes(dado)
 
 
 def gravar(proj, ficha):

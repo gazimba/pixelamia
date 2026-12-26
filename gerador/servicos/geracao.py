@@ -3,11 +3,11 @@ import io
 import random
 from functools import partial
 
-from PIL import Image, ImageOps
+from PIL import Image
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
-from ..imagem import armas, capa, grade, vista
+from ..imagem import armas, capa, empunhar, grade, vista
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
 from ..modelos import objetos, personagens, projetos, vestiario
@@ -109,12 +109,15 @@ def _repetir(gerar, nota, cfg):
     return melhor
 
 
-def _conferencia_das_costas(ficha, base):
+def _conferencia_das_costas(ficha, base, tambem=()):
     """De costas valem a roupa, a capa inteira e as armas no lugar. A nota é a da pior parte, em relação ao mínimo dela."""
     notas = [(partial(vista.vestido, frente=base), vista.CFG["vestido"])] if personagens.e_gente(ficha) else []
+    notas += tambem
     if personagens.mostra_capa(ficha, "cima"):
         cor = capa.cor_do_pano(base, personagens.cor_da_capa(ficha))
         notas.append((partial(capa.inteira, cor=cor), capa.CFG["minimo"]))
+    elif notas and not personagens.tem_coisas_na_mao(ficha):  # a capa cobre os ombros, e a arma esconde o braço
+        notas.append((partial(vista.mesma_roupa, frente=base), vista.CFG["mesma_roupa"]))
     coisas = personagens.coisas_na_mao(ficha, "cima", base)
     if coisas:
         corpo = personagens.boneco_vestido(ficha, "cima", base)
@@ -144,10 +147,10 @@ def _a_pior(notas, tentativas):
     return lambda desenho: min(1, *(nota(desenho) / minimo for nota, minimo in notas)), {"tentativas": tentativas, "minimo": 1}
 
 
-def _conferencia(ficha, direcao, base):
+def _conferencia(ficha, direcao, base, tambem=()):
     """O que conferir no desenho desta direção: (nota, ajustes), ou None quando não há o que conferir."""
     if direcao == "cima" and base is not None:
-        return _conferencia_das_costas(ficha, base)
+        return _conferencia_das_costas(ficha, base, tambem)
     if direcao not in (personagens.FRENTE, "cima") and base is not None:
         return _conferencia_do_lado(ficha, direcao, base)
     return None
@@ -163,65 +166,90 @@ def _em_png(im):
     return saida.getvalue()
 
 
-def _desenho_grande(ficha, direcao, base, estilo):
-    """Uma direção sobre o boneco cinza que fixa a pose. `base` é a imagem que mostra quem é o personagem."""
-    referencias = [i for i in (personagens.quem_mostrar(ficha, direcao, base), personagens.boneco(ficha, direcao, base)) if i is not None]
+def _desenho_grande(ficha, direcao, base, estilo, guia=None, pose="", tambem=()):
+    """Uma direção sobre o boneco cinza que fixa a pose. `base` é a imagem que mostra quem é o personagem.
+
+    `guia` e `pose`: outro boneco e o que ele faz, por escrito. `tambem`: mais conferências, como (nota, mínimo).
+    """
+    guia = guia or personagens.boneco(ficha, direcao, base)
+    referencias = [i for i in (personagens.quem_mostrar(ficha, direcao, base), guia) if i is not None]
     enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(referencias)]
-    pedido = personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None)
+    pedido = personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None, pose=pose)
 
     def gerar():
         return motor.gerar(pedido, semente_nova(), enviadas)
 
-    conferir = _conferencia(ficha, direcao, base)
+    conferir = _conferencia(ficha, direcao, base, tambem)
     dado = _repetir(gerar, *conferir) if conferir else gerar()
     if base is not None:
         dado = _em_png(personagens.sem_repetidas(ficha, direcao, base, _abrir(dado)))
     return dado
 
 
-def _armado_depois(proj, ficha, direcao, base, estilo):
-    """Desenha a direção de mãos vazias e só então põe as armas e o escudo da frente. Assim o corpo vira de verdade."""
-    livre = personagens.maos_vazias(proj, ficha["id"])
+def _de_maos_vazias(proj, ficha, base):
+    """A frente sem nada nas mãos, desenhada uma vez por personagem."""
+    livre = personagens.apoio(proj, ficha["id"], "maos-vazias")
     if livre is None:
         dado = motor.gerar(personagens.pedido_sem_armas(ficha), semente_nova(), [motor.enviar(base)])
-        personagens.guardar_maos_vazias(proj, ficha["id"], dado)
+        personagens.guardar_apoio(proj, ficha["id"], "maos-vazias", dado)
         livre = _abrir(dado)
+    return livre
+
+
+def _armado_depois(proj, ficha, direcao, base, estilo):
+    """Desenha a direção de mãos vazias e só então põe as armas e o escudo da frente. Assim o corpo vira de verdade."""
+    livre = _de_maos_vazias(proj, ficha, base)
     virado = _abrir(_desenho_grande(personagens.de_maos_vazias(ficha), direcao, livre, estilo))
-    armada = personagens.armada_nesta_vista(direcao, base)
-    enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate((virado, armada))]
+    enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate((virado, base))]
     pedido = personagens.pedido_de_armar(ficha, direcao)
-
-    def gerar():
-        return _da_mao_certa(ficha, direcao, base, motor.gerar(pedido, semente_nova(), enviadas))
-
-    return _repetir(gerar, *_conferencia_do_armado(ficha, direcao, base))
+    return _repetir(lambda: motor.gerar(pedido, semente_nova(), enviadas), *_conferencia_do_lado(ficha, direcao, base))
 
 
-def _conferencia_do_armado(ficha, direcao, base):
-    """Armado depois, vale o mesmo do lado; de costas, a roupa e a arma inteira na mão certa."""
-    if direcao != "cima":
-        return _conferencia_do_lado(ficha, direcao, base)
-    notas, arma = [(partial(vista.vestido, frente=base), vista.CFG["vestido"])], personagens.arma_no_corpo(ficha, base)
-    if arma:
-        boneco, recorte = arma
-        notas.append((partial(armas.aparecem, boneco=boneco, coisas=recorte), armas.CFG["minimo"]))
-    return _a_pior(notas, vista.CFG["tentativas"])
+def _pecas_sozinhas(proj, ficha, base):
+    """A arma inteira e o lado de dentro do escudo, desenhados à parte uma vez por personagem."""
+    prontas = {}
+    for nome, (pedido, proporcao) in personagens.pecas_sozinhas(ficha).items():
+        im = personagens.apoio(proj, ficha["id"], nome)
+        if im is None:
+            enviada = motor.enviar(base)
+            dado = _repetir(partial(lambda p, e: motor.gerar(p, semente_nova(), [e]), pedido, enviada),
+                            partial(empunhar.e_a_peca, proporcao=proporcao), {"tentativas": empunhar.CFG["tentativas"], "minimo": 1})
+            personagens.guardar_apoio(proj, ficha["id"], nome, dado)
+            im = _abrir(dado)
+        prontas[nome] = empunhar.recorte(im)
+    return prontas
 
 
-def _da_mao_certa(ficha, direcao, base, dado):
-    """De costas, o modelo às vezes repete as mãos da frente. Espelhado, o desenho volta para as mãos certas."""
-    if direcao != "cima":
-        return dado
-    desenho, (nota, _) = _abrir(dado), _conferencia_do_armado(ficha, direcao, base)
-    espelhado = ImageOps.mirror(desenho)
-    return _em_png(espelhado) if nota(espelhado) > nota(desenho) else dado
+def _costas_armadas(proj, ficha, base, estilo):
+    """De costas, o corpo é desenhado de punho fechado no lugar certo, e a arma e o escudo entram por trás dele.
+
+    Vendo a mão da frente, o modelo repete os dedos nas costas; por isso ele nunca vê o personagem de costas com a arma.
+    """
+    arma, pega, escudo = personagens.na_mao_de_costas(ficha, base)
+    if not pega and not escudo:
+        return _desenho_grande(ficha, "cima", base, estilo)
+    livre, partes = _de_maos_vazias(proj, ficha, base), []
+    guia, pose, tambem, dobrado = None, "", (), bool(pega) and personagens.braco_dobrado(ficha)
+    if pega:
+        guia = personagens.boneco_vestido(ficha, "cima", base, pega)
+        pose = personagens.CFG["punho_de_costas"]["dobrado" if dobrado else "caido"]
+        tambem = [(partial(empunhar.punho_no_lugar, pega=pega, dobrado=dobrado), empunhar.CFG["punho"]["minimo"])]
+    costas = _abrir(_desenho_grande(personagens.de_maos_vazias(ficha), "cima", livre, estilo, guia, pose, tambem))
+    sozinhas = _pecas_sozinhas(proj, ficha, base)
+    if escudo:
+        partes.append(empunhar.escudo_no_braco(costas.size, sozinhas["escudo"], escudo))
+    if pega:
+        punho = empunhar.achar_punho(costas, pega, dobrado)
+        partes.append(empunhar.arma_na_mao(costas.size, sozinhas["arma"], pega, punho, arma, pela_guarda=not dobrado))
+    return _em_png(empunhar.por_tras(costas, partes))
 
 
 def _desenhar(proj, ficha, direcao, base):
     """Desenho grande e sprite de uma direção."""
     projeto = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
     if base is not None and direcao != personagens.FRENTE and personagens.arma_depois(ficha, direcao):
-        dado = _armado_depois(proj, ficha, direcao, base, projeto["estilo"])
+        armar = _costas_armadas if direcao == "cima" else partial(_armado_depois, direcao=direcao)
+        dado = armar(proj, ficha, base=base, estilo=projeto["estilo"])
     else:
         dado = _desenho_grande(ficha, direcao, base, projeto["estilo"])
     pequeno = personagens.pequeno(proj, ficha, direcao, dado)
@@ -277,7 +305,7 @@ def _trocar_roupa(novo, proj, ident, roupa, pecas):
     pequeno = personagens.pequeno(proj, ficha, personagens.FRENTE, dado)
     personagens.novo(proj, novo, ficha, dado, _retocar_personagem(ficha, personagens.FRENTE, pequeno, projeto))
     if na_mao and not personagens.tem_coisas_na_mao(vestida):
-        personagens.guardar_maos_vazias(proj, novo, livre)
+        personagens.guardar_apoio(proj, novo, "maos-vazias", livre)
     for direcao in personagens.brutos(proj, ident):
         if direcao != personagens.FRENTE:
             _desenhar_direcao(None, proj, novo, direcao)

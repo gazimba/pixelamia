@@ -3,6 +3,7 @@ import numpy as np
 from PIL import Image
 
 from ..configuracao import CONFIG
+from .cores import para_lab
 from .reduzir import recortar
 
 CFG = CONFIG["vista"]
@@ -41,3 +42,29 @@ def _pele_no_tronco(desenho):
 def vestido(desenho, frente):
     """De 0 a 1: cai com a pele que aparece no tronco de costas e não aparece de frente."""
     return 1 - max(0.0, _pele_no_tronco(desenho) - _pele_no_tronco(frente))
+
+
+def _cores_do_lado(desenho, faixa, lado):
+    """Quanto há de cada cor, por alto, no ombro ou no braço de um lado. None se não houver nada desenhado ali."""
+    c = CFG["ombros_e_bracos"]
+    rgb, m = recortar(desenho)
+    meio = m.shape[1] // 2
+    linhas = np.nonzero(m[:, meio - c["perto"]:meio + c["perto"]].any(1))[0]
+    if not len(linhas):
+        return None
+    altura = np.ptp(linhas)
+    y = slice(*(int(linhas[0] + p * altura) for p in faixa))
+    x = slice(*sorted(int(meio + lado * p * altura) for p in c["longe"]))
+    pontos = rgb[y, x][m[y, x]]
+    if not len(pontos):
+        return None
+    grade = [np.linspace(0, 1, 6), np.linspace(-0.2, 0.2, 9), np.linspace(-0.2, 0.2, 9)]
+    return np.histogramdd(para_lab(pontos.astype(float)[None])[0], grade)[0] / len(pontos)
+
+
+def mesma_roupa(desenho, frente):
+    """De 0 a 1, quanto os ombros e os braços de costas têm as cores da frente. Cai quando somem ombreiras, colete ou braçadeiras."""
+    pares = [(_cores_do_lado(desenho, faixa, lado), _cores_do_lado(frente, faixa, -lado))
+             for faixa in CFG["ombros_e_bracos"]["faixas"] for lado in (-1, 1)]
+    iguais = [float(np.minimum(a, b).sum()) for a, b in pares if a is not None and b is not None]
+    return float(np.mean(iguais)) if iguais else 1.0

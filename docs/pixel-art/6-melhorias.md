@@ -52,3 +52,4 @@ O contorno melhora a borda, mas **não cria detalhe**. O detalhe veio de um dese
 - Tom do meio automático nos cantos: quase não se nota em 64 px.
 - Arma, escudo e chapéu encaixados por cima de um personagem pronto: servem para provar, mas não parecem segurados. A pessoa precisa ser desenhada já com eles.
 - Trocar a roupa editando cada direção em separado: de costas saem o peitoral e a fivela da frente. As outras direções têm que nascer da frente nova.
+- Mostrar a frente com a arma ao pedir as costas: o modelo repete a mão da frente, com os dedos à vista. De costas a ordem é outra: primeiro o braço e o punho, depois a arma, que passa por trás.
