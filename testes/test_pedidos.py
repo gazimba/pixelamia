@@ -165,3 +165,13 @@ def test_machado_fica_em_pe_com_a_lamina_em_cima():
         machado, espada = (personagens.pedido_de_desenho({"texto": t, "corpo": "detalhado"}, direcao, "x")
                            for t in ("guerreira com um machado", "guerreira com uma espada"))
         assert "upper end" in machado and "upper end" not in espada
+
+
+@pytest.mark.parametrize("nome", ["andar", "correr"])
+def test_quem_anda_armado_nao_balanca_a_arma(nome):
+    ficha = {"corpo": "heroico", "movimentos": {}, "texto": "guerreira"}
+    armada = personagens.escolher_movimento(ficha | {"texto": "guerreira, espada de aço"}, nome)
+    solta = personagens.escolher_movimento(ficha, nome)
+    for direcao in ("baixo", "esquerda", "cima"):
+        assert "full length" in personagens.texto_na_vista(armada, direcao)
+        assert "full length" not in personagens.texto_na_vista(solta, direcao)

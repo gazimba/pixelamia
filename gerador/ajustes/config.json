@@ -358,12 +358,12 @@
     "copia": "Crisp 16-bit pixel art, dark outline, full body, plain solid flat white background, no glow, no floor, no shadow",
     "acabamento": "single {tipo}, full body, centered, the background is flat pure white with no glow, no light rays, no floor and no shadow",
     "movimentos": [
-      {"id": "andar", "nome": "Andar", "repete": true, "quadros": 8, "ms": 100, "texto": "walks in place at a steady pace, lifting each leg in turn",
+      {"id": "andar", "armado": "the arms swing only a little, each held item stays in the same hand and keeps its angle, its distance from the body and its full length the whole time", "nome": "Andar", "repete": true, "quadros": 8, "ms": 100, "texto": "walks in place at a steady pace, lifting each leg in turn",
         "por_corpo": {"quatro-patas": "walks in place on all four legs like a dog, lifting one paw after another", "livre": "moves forward in place in its own natural way, bouncing softly"},
         "por_vista": {
           "baixo": "marches in place toward the viewer, the hips and both boots always point at the viewer, one knee rises straight up in front of the body while the other leg stays straight, then the legs swap, the feet stay under the hips and never step to the side or cross",
           "cima": "marches in place away from the viewer, the hips always point away, one heel rises straight up behind the body while the other leg stays straight, then the legs swap, the feet stay under the hips and never step to the side or cross"}},
-      {"id": "correr", "nome": "Correr", "repete": true, "quadros": 8, "ms": 70, "texto": "runs in place fast with long energetic strides",
+      {"id": "correr", "armado": "the arms swing only a little, each held item stays in the same hand and keeps its angle, its distance from the body and its full length the whole time", "nome": "Correr", "repete": true, "quadros": 8, "ms": 70, "texto": "runs in place fast with long energetic strides",
         "por_corpo": {"quatro-patas": "gallops in place on all four legs like a dog", "livre": "moves forward in place very fast, bouncing"}},
       {"id": "respirar", "nome": "Respirar", "repete": true, "quadros": 6, "ms": 160, "texto": "stands still and breathes gently, the chest and head moving slightly up and down, feet not moving"},
       {"id": "atacar", "nome": "Atacar", "repete": false, "quadros": 8, "ms": 80, "ritmo": [1.2, 1.1, 2, 0.6, 0.6, 2, 1.2, 1], "texto": "does one quick attack forward and returns to the starting pose"},
