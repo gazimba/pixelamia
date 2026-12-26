@@ -326,8 +326,9 @@ $('#formRoupa').onsubmit = tentar(async e => {
   e.preventDefault()
   const texto = $('#roupa').value.trim()
   if (!marcados.size) throw Error('Marque pelo menos um personagem.')
-  if (!texto) throw Error('Escreva como é a roupa.')
-  await api(P('/roupa'), { personagens: [...marcados], texto })
+  const usadas = pecas.filter(p => quemVeste(p).length === marcados.size).map(p => p.id)
+  if (!texto && !usadas.length) throw Error('Escreva como é a roupa ou vista uma peça.')
+  await api(P('/roupa'), { personagens: [...marcados], texto, pecas: usadas })
   recado('Pedido na fila.')
 })
 $('#busca').oninput = mostrarObjetos

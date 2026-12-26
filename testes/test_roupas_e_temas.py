@@ -37,7 +37,29 @@ def test_roupa_nova_mantem_a_pessoa_e_as_direcoes(api, proj, monkeypatch):
     assert novo["texto"] == "ferreiro de barba, armadura de aço" and novo["linha"] == velho["linha"]
     assert novo["direcoes"] == velho["direcoes"] == ["baixo", "cima"] and novo["px"] == velho["px"]
     assert velho["texto"] == um["texto"]
-    assert len(pedidos) == 2 and pedidos[0][:2] == pedidos[1][:2]  # o mesmo pedido e a mesma semente nas duas direções
+    assert len(pedidos) == 2 and "steel" in pedidos[0][0]
+    assert "back view" in pedidos[1][0] and "back plate" in pedidos[1][0]  # as costas saem da frente nova, não do desenho antigo
+
+
+def test_desenha_a_pessoa_segurando_as_pecas_escolhidas(api, proj, monkeypatch):
+    um = _criar(api, proj, _corpo(gente=True))
+    pecas = []
+    for texto, parte in (("espada de aço em pé", "mao"), ("chapéu de couro", "cabeca")):
+        api.post(f"/api/p/{proj}/gerar", json={"texto": texto, "px": 48, "quantas": 1})
+        esperar(api)
+        objeto = next(o for o in api.get(f"/api/p/{proj}/galeria").json() if o["texto"] == texto)
+        pecas.append(api.post(f"/api/p/{proj}/vestiario/pecas", json={"objeto": objeto["id"], "parte": parte}).json()["id"])
+    pedidos, gerar = [], geracao.motor.gerar
+    monkeypatch.setattr(geracao.motor, "gerar", lambda *a: pedidos.append(a) or gerar(*a))
+    rota, corpo = f"/api/p/{proj}/vestiario/roupa", {"personagens": [um["id"]], "pecas": pecas}
+    assert api.post(rota, json=corpo).status_code == 200
+    esperar(api)
+    texto, _, enviadas = pedidos[0]
+    assert len(enviadas) == 3 and "Image 2" in texto and "Image 3" in texto
+    assert "fist closed around" in texto and "brim" in texto
+    assert api.get(f"/api/p/{proj}/personagens").json()[0]["texto"].endswith("espada de aço, chapéu de couro")
+    assert api.post(rota, json={"personagens": [um["id"]]}).status_code == 400
+    assert api.post(rota, json=corpo | {"pecas": [pecas[0]] * 2}).status_code == 400
 
 
 def test_bicho_nao_troca_de_roupa(api, proj):

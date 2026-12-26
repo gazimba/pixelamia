@@ -136,6 +136,34 @@ def descartar_peca(proj, ident, voltar=False):
         _gravar(proj, dados)
 
 
+def escolher(proj, idents):
+    """As peças pedidas, uma por parte do corpo no máximo."""
+    dados = _ler(proj)
+    pecas = [_peca(dados, i) for i in idents]
+    if len({p["parte"] for p in pecas}) < len(pecas):
+        raise ErroDePedido("Escolha só uma peça para cada parte do corpo.")
+    return pecas
+
+
+def nome_no_personagem(peca):
+    """O nome sem o jeito de posar do objeto: "espada em pé" faria a pessoa segurar a espada para cima."""
+    nome = peca["nome"]
+    for sobra in CFG["roupa"]["tirar_do_nome"]:
+        nome = nome.replace(sobra, "")
+    return nome
+
+
+def desenho_grande(proj, peca):
+    """O desenho grande da peça já acertado: a espada em pé e o chapéu sem a cabeça que às vezes vem junto."""
+    with Image.open(raiz(proj) / f"{peca['id']}.png") as im:
+        im = im.convert("RGBA")
+    vezes = max(1, CFG["peca_grande_px"] // max(im.size))
+    im = im.resize((im.width * vezes, im.height * vezes), Image.NEAREST)
+    fundo = Image.new("RGB", (CFG["peca_grande_px"] + 2 * CFG["peca_grande_margem"],) * 2, "white")
+    fundo.paste(im, ((fundo.width - im.width) // 2, (fundo.height - im.height) // 2), im)
+    return fundo
+
+
 def arquivo_da_peca(proj, ident):
     _peca(_ler(proj), ident)
     return raiz(proj) / f"{ident}.png"

@@ -6,7 +6,14 @@
   ],
   "arma_atras_com_escudo": ["esquerda"],
   "pontos": { "cabeca": "Cabeça", "mao": "Mão da arma", "outra_mao": "Outra mão" },
-  "roupa": "Dress this exact {tipo} in {roupa}. Keep the same face, hair, head size, pose, empty hands, body size, position, camera angle and plain background. Only the clothes change.",
+  "roupa": {
+    "pedido": "Redraw the exact {tipo} from image 1 wearing and carrying {roupa}. Keep the same face, hair, head size, stance, body size, position, camera angle and plain background. {detalhes}. Everything held is gripped for real, with the fingers wrapped around it.",
+    "peca": "Image {numero} shows the {nome}: use exactly this one, same shape and colors, at the right size for the body",
+    "maos_vazias": "Both hands are empty",
+    "tirar_do_nome": [" em pé", " de pé", " na vertical"]
+  },
+  "peca_grande_px": 640,
+  "peca_grande_margem": 64,
   "laminas": ["espada", "espadas", "adaga", "faca", "punhal", "sabre", "katana", "sword", "dagger"],
   "so_o_chapeu": { "aba": 0.75, "resto_minimo": 0.2 },
   "virada_nas_costas": true,

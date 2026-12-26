@@ -126,6 +126,17 @@ def _na_mao(ficha, direcao):
     return [x[chave] for x in _segura(ficha)]
 
 
+def _na_cabeca(ficha):
+    return [x["texto"] for x in CFG["na_cabeca"] if e_gente(ficha) and cita(ficha["texto"], x["palavras"])]
+
+
+def _costas(ficha, direcao):
+    """Como cada roupa é por trás. Sem isso o motor repete o peitoral e a fivela da frente."""
+    if direcao != "cima" or not e_gente(ficha):
+        return []
+    return [x["texto"] for x in CFG["de_costas_por_material"] if cita(ficha["texto"], x["palavras"])][:1]
+
+
 def _segura(ficha):
     """O que ele leva nas mãos. Quem usa duas armas iguais fica com o que o texto diz."""
     return [x for x in CFG["na_mao"] if cita(ficha["texto"], x["palavras"]) and not cita(ficha["texto"], x.get("menos", []))]
@@ -312,7 +323,7 @@ def do_lado_certo(ficha, direcao, frente):
 def _vista(ficha, direcao):
     """Como a pessoa vê o personagem: arma comprida inteira e, de costas, onde ficam a capa e a mochila, se ele tiver."""
     vista = DIRECOES[direcao]["desenho"]
-    return "; ".join([vista, *_carrega(ficha, direcao), *_na_mao(ficha, direcao)])
+    return "; ".join([vista, *_carrega(ficha, direcao), *_costas(ficha, direcao), *_na_cabeca(ficha), *_na_mao(ficha, direcao)])
 
 
 def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
@@ -335,8 +346,12 @@ def de_roupa_nova(ficha, roupa):
     return {k: ficha.get(k) for k in (*IGUAIS_NA_LINHA, "passo")} | {"texto": f"{quem}, {roupa}", "linha": linha_de(ficha)}
 
 
-def pedido_de_roupa(ficha, roupa):
-    return _montar(VESTIARIO["roupa"], tipo=CORPOS[ficha["corpo"]]["tipo"], roupa=traduzir(roupa))
+def pedido_de_roupa(nova, roupa, pecas=()):
+    """`nova`: a ficha já com a roupa no texto. `pecas`: nomes das peças do guarda-roupa, cujos desenhos vão da imagem 2 em diante."""
+    c = VESTIARIO["roupa"]
+    mostradas = [_montar(c["peca"], numero=str(n), nome=traduzir(p)) for n, p in enumerate(pecas, 2)]
+    detalhes = [*mostradas, *_na_cabeca(nova), *(_na_mao(nova, FRENTE) or [c["maos_vazias"]])]
+    return _montar(c["pedido"], tipo=CORPOS[nova["corpo"]]["tipo"], detalhes=". ".join(detalhes), roupa=traduzir(roupa))
 
 
 def poses_de(ficha, movimento):

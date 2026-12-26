@@ -11,7 +11,7 @@ Crie objetos e personagens animados em pixel art para o seu jogo descrevendo o q
 ## O que ele faz
 
 - **Gera de 1 a 8 versões por vez**, com fundo transparente e no tamanho exato em pixels.
-- **Um projeto para cada jogo**, com estilo, ângulo, cores, contorno e tamanhos próprios. Vem com quatro estilos prontos: RPG 16 bits, retrô 8 bits, fofo e sombrio.
+- **Um projeto para cada jogo**, com estilo, ângulo, cores, contorno e tamanhos próprios. Vem com cinco estilos prontos: RPG 16 bits, RPG moderno, retrô 8 bits, fofo e sombrio.
 - **Anima a luz** de lanternas, cristais, circuitos e telas. Clique na cor que deve brilhar e escolha o efeito.
 - **Muda uma coisa só** em um desenho pronto, como trocar madeira por metal.
 - **Usa um molde ou uma imagem sua** para fixar o formato.
@@ -26,10 +26,10 @@ Crie objetos e personagens animados em pixel art para o seu jogo descrevendo o q
 
 - **Transforma um objeto em arma, escudo ou chapéu** e veste vários personagens de uma vez, sem gerar nada de novo.
 - **A peça acompanha a mão e a cabeça** em cada quadro dos movimentos. Se o programa errar o lugar, é só clicar no certo.
-- **Troca a roupa** de vários personagens de uma vez: escreva "armadura de aço" e cada um ganha uma cópia com ela, com o mesmo rosto e a mesma pose, em todas as direções. Os movimentos da cópia são gerados de novo.
+- **Desenha o personagem equipado**: escreva "armadura de aço", escolha a espada e o chapéu do guarda-roupa, e cada um ganha uma cópia com o mesmo rosto, vestida e segurando a arma de verdade, em todas as direções. Os movimentos da cópia são gerados de novo.
 - **Salva em camadas**: o personagem sem nada e cada peça em folhas que se encaixam, para o jogo trocar o equipamento.
 
-Funciona melhor com personagens de roupa simples e mãos vazias. O desenho da peça é o mesmo em todas as vistas.
+Funciona melhor com personagens de roupa simples e mãos vazias. A prova rápida só encaixa a peça por cima; para o jogo, use "Desenhar equipado".
 
 ### Montar cena
 

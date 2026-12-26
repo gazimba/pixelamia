@@ -52,7 +52,7 @@ def vestir(proj: str, p: Vestir):
 
 @rotas.post(RAIZ + "/roupa")
 def trocar_roupa(proj: str, p: Roupa):
-    geracao.pedir_roupa(proj, p.personagens, p.texto)
+    geracao.pedir_roupa(proj, p.personagens, p.texto, p.pecas)
     return {"ok": True}
 
 

@@ -195,7 +195,8 @@ class Vestir(BaseModel):
 
 class Roupa(BaseModel):
     personagens: list[str] = Field(min_length=1, max_length=50)
-    texto: DescricaoCurta
+    texto: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    pecas: list[str] = Field([], max_length=5)
 
 
 class Ponto(BaseModel):

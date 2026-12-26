@@ -10,7 +10,7 @@ from ..erros import AgoraNao, ErroDePedido
 from ..imagem import armas, capa, grade, vista
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
-from ..modelos import objetos, personagens, projetos
+from ..modelos import objetos, personagens, projetos, vestiario
 from ..textos import temas
 from ..textos.dicionario import traduzir
 from .fila import Fila, Trabalho
@@ -198,19 +198,24 @@ def _desenhar_direcao(_, proj, ident, direcao):
     personagens.por_direcao(proj, ident, direcao, *_desenhar(proj, ficha, direcao, base))
 
 
-def _trocar_roupa(novo, proj, ident, roupa):
-    """Outro personagem, igual ao primeiro, com a roupa nova. Cada direção sai do desenho dela, por isso a pose e o rosto ficam."""
+def _trocar_roupa(novo, proj, ident, roupa, pecas):
+    """Outro personagem, com o rosto e a pose do primeiro, vestindo a roupa nova e segurando as peças escolhidas.
+
+    Só a frente sai do desenho antigo. As outras direções saem da frente nova, pelo mesmo caminho de um personagem comum,
+    que confere as costas e as armas.
+    """
     de = personagens.ler(proj, ident)
-    ficha, pedido = personagens.de_roupa_nova(de, roupa), personagens.pedido_de_roupa(de, roupa)
-    projeto = projetos.com_estilo(projetos.ler(proj), ficha["estilo"])
-    semente = semente_nova()  # a mesma em todas as direções, para a roupa sair parecida
-    for direcao, bruto in personagens.brutos(proj, ident).items():
-        dado = motor.gerar(pedido, semente, [motor.enviar(bruto)])
-        pequeno = _retocar_personagem(ficha, direcao, personagens.pequeno(proj, ficha, direcao, dado), projeto)
-        if direcao == personagens.FRENTE:
-            personagens.novo(proj, novo, ficha, dado, pequeno)
-        else:
-            personagens.por_direcao(proj, novo, direcao, dado, pequeno)
+    nomes = [vestiario.nome_no_personagem(p) for p in pecas]
+    tudo = ", ".join(filter(None, [roupa, *nomes]))
+    ficha, projeto = personagens.de_roupa_nova(de, tudo), projetos.com_estilo(projetos.ler(proj), de["estilo"])
+    imagens = [personagens.brutos(proj, ident)[personagens.FRENTE], *(vestiario.desenho_grande(proj, p) for p in pecas)]
+    enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(imagens)]
+    dado = motor.gerar(personagens.pedido_de_roupa(ficha, tudo, nomes), semente_nova(), enviadas)
+    pequeno = personagens.pequeno(proj, ficha, personagens.FRENTE, dado)
+    personagens.novo(proj, novo, ficha, dado, _retocar_personagem(ficha, personagens.FRENTE, pequeno, projeto))
+    for direcao in personagens.brutos(proj, ident):
+        if direcao != personagens.FRENTE:
+            _desenhar_direcao(None, proj, novo, direcao)
 
 
 def _desenhar_poses(proj, ficha, direcao, movimento):
@@ -267,11 +272,16 @@ def pedir_linha(proj, ident, textos, comum, quantas):
         _por_personagem(proj, iguais | {"texto": ", ".join(filter(None, [texto, comum]))}, None, quantas)
 
 
-def pedir_roupa(proj, idents, roupa):
-    """Uma cópia de cada personagem com a roupa nova, em todas as direções que ele já tem."""
+def pedir_roupa(proj, idents, roupa, pecas=()):
+    """Uma cópia de cada personagem com a roupa nova e as peças do guarda-roupa, em todas as direções que ele já tem."""
     if any(not personagens.e_gente(personagens.ler(proj, i)) for i in idents):
         raise ErroDePedido("Só dá para trocar a roupa de gente. Desmarque os bichos.")
-    fila.por(Trabalho(proj, "Roupa: " + roupa, [partial(_trocar_roupa, proj=proj, ident=i, roupa=roupa) for i in idents]))
+    escolhidas = vestiario.escolher(proj, pecas)
+    if not roupa and not escolhidas:
+        raise ErroDePedido("Escreva como é a roupa ou escolha uma peça.")
+    nome = ", ".join(filter(None, [roupa, *(p["nome"] for p in escolhidas)]))
+    passos = [partial(_trocar_roupa, proj=proj, ident=i, roupa=roupa, pecas=escolhidas) for i in idents]
+    fila.por(Trabalho(proj, "Vestir: " + nome, passos))
 
 
 def pedir_direcoes(proj, ident, direcoes):

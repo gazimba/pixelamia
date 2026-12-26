@@ -50,3 +50,5 @@ O contorno melhora a borda, mas **não cria detalhe**. O detalhe veio de um dese
 - Sombra no rosto feita por código: mancha o nariz.
 - Sombra em volta de cada mancha lisa feita por código: vira linha dentro da capa, o defeito dos degraus paralelos.
 - Tom do meio automático nos cantos: quase não se nota em 64 px.
+- Arma, escudo e chapéu encaixados por cima de um personagem pronto: servem para provar, mas não parecem segurados. A pessoa precisa ser desenhada já com eles.
+- Trocar a roupa editando cada direção em separado: de costas saem o peitoral e a fivela da frente. As outras direções têm que nascer da frente nova.

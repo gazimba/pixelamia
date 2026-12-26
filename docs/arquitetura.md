@@ -72,7 +72,8 @@ Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho p
 | O rastro claro da arma no golpe | `ajustes/config.json`, em `rastro`; a conta fica em `imagem/rastro.py` |
 | Magias: fases, desenhos-chave, textos, tempos e tamanhos | `ajustes/magias.json`; o recorte pelo brilho fica em `imagem/brilho.py` |
 | Quando o tema muda o material de um objeto ou enfeita uma roupa simples | `material_proprio` e `roupa_simples` em `ajustes/temas.json` |
-| O pedido de trocar a roupa | `roupa` em `ajustes/vestiario.json` |
+| O pedido de desenhar equipado | `roupa` em `ajustes/vestiario.json` |
+| Como o chapéu assenta e como a armadura é por trás | `na_cabeca` e `de_costas_por_material` em `ajustes/config.json` |
 | Vestiário: partes do corpo, tamanho das peças, o que fica na frente e como a mão é achada | `ajustes/vestiario.json`; as contas ficam em `imagem/ancoras.py` e `imagem/vestir.py` |
 | Montar cena: tamanho, margem e onde cada peça nova aparece | `ajustes/cenas.json`; a conta fica em `modelos/cenas.py` |
 | Um efeito de luz | `imagem/animar.py` e `ajustes/config.json`, em `animacao.efeitos` |

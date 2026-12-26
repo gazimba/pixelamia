@@ -1,0 +1,70 @@
+{
+  "nome": "RPG moderno",
+  "descricao": "Muito detalhe, materiais ricos e cores naturais, como nos jogos novos de pixel art.",
+  "estilo": "high-end modern pixel art game prop, hand-placed pixel clusters, rich materials with six close tones each, worn steel with sharp highlights and scratches, leather grain and stitching, woven cloth with deep folds, natural muted colors with a few vivid accents, dark outline tinted by each material, soft light from the upper left with a faint cool rim light",
+  "angulo": "frente",
+  "contorno": "#2e222f",
+  "cores": 56,
+  "tamanhos": [
+    {
+      "px": 32,
+      "nome": "Pequeno",
+      "uso": "pedrinha, flor"
+    },
+    {
+      "px": 48,
+      "nome": "Médio",
+      "uso": "pedra, vaso"
+    },
+    {
+      "px": 64,
+      "nome": "Grande",
+      "uso": "banco, tronco"
+    },
+    {
+      "px": 80,
+      "nome": "Alto",
+      "uso": "poste, pilar"
+    },
+    {
+      "px": 128,
+      "nome": "Enorme",
+      "uso": "máquina, portal"
+    }
+  ],
+  "toques": [
+    {
+      "nome": "Musgo",
+      "texto": "patches of green moss"
+    },
+    {
+      "nome": "Cipós",
+      "texto": "green vines wrapped around it"
+    },
+    {
+      "nome": "Neve",
+      "texto": "covered with some snow"
+    },
+    {
+      "nome": "Cristal",
+      "texto": "small glowing cyan crystals growing from it"
+    },
+    {
+      "nome": "Runas",
+      "texto": "glowing carved runes on its surface"
+    },
+    {
+      "nome": "Metal",
+      "texto": "worn dark metal plates bolted on it"
+    },
+    {
+      "nome": "Circuitos",
+      "texto": "thin glowing cyan circuit lines on its surface"
+    },
+    {
+      "nome": "Desgastado",
+      "texto": "old, cracked and weathered"
+    }
+  ],
+  "fundo": "#87983f"
+}
