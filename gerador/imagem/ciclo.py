@@ -140,8 +140,11 @@ def centrar(sprites, alvo):
     return [np.roll(s, int(round(alvo - m)), axis=1) for s, m in zip(sprites, lisos)]
 
 
-def achar_volta(sprites, menor=8, maior=30, pular=3):
-    """Trecho (início, tamanho) em que o quadro depois do fim é quase igual ao primeiro."""
+def achar_volta(sprites, menor=8, maior=30, pular=3, quantos=8, pulo=0.3):
+    """Trecho (início, tamanho) em que o quadro depois do fim é quase igual ao primeiro.
+
+    `pulo`: quanto pesa a emenda ser maior que a passagem comum entre dois dos `quantos` quadros, que é quando se vê o recomeço.
+    """
     v = np.stack([s.astype(np.float32) for s in sprites])
     v[..., 3] *= 1.5
     pernas = np.linspace(0.6, 1.8, v.shape[1])[None, :, None, None]  # as pernas dizem onde está o passo
@@ -153,7 +156,8 @@ def achar_volta(sprites, menor=8, maior=30, pular=3):
         for i in range(pular, len(v) - p - 1):
             costura = (d[i, i + p] + d[i + 1, i + p + 1]) / 2
             meio = d[i, i + p // 4: i + p - p // 4 + 1].max()  # precisa ter passo no meio
-            nota = costura / max(meio, 1e-3) + 0.004 * p
+            passo = np.mean([d[i + round(k * p / quantos), i + round((k + 1) * p / quantos)] for k in range(quantos - 1)])
+            nota = costura / max(meio, 1e-3) + 0.004 * p + pulo * max(0, costura / max(passo, 1e-3) - 1)
             if melhor is None or nota < melhor[0]:
                 melhor = (nota, i, p)
     if melhor is None:
@@ -186,7 +190,7 @@ def sprites_do_filme(quadros, parado, quantos=8, repete=True, **limites):
         raise ValueError("O personagem sumiu no meio do vídeo. Gere de novo.")
     if repete:
         s = centrar(s, _meio(base))
-        i, p = achar_volta(s, **limites)
+        i, p = achar_volta(s, quantos=quantos, **limites)
         s = [s[i + round(k * p / quantos)] for k in range(quantos)]
     else:
         i, f = _agitado(s)

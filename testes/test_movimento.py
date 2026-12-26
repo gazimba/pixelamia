@@ -41,6 +41,21 @@ def test_filme_vira_ciclo_fechado():
         sprites_do_filme([Image.new("RGB", (640, 640), "white")] * 20, _parado())
 
 
+def test_ciclo_nao_emenda_o_passo_com_a_pose_parada():
+    """O escudo ainda gira quando ele começa a andar. O trecho é o passo inteiro, de 22 quadros, e não um pedaço que recomeça num pulo."""
+    quadros = []
+    for k in range(33):
+        q = np.zeros((40, 40, 4), np.uint8)
+        q[8:24, 12:20] = (90, 90, 200, 255)
+        escudo = round(4 + max(0, 1 - k / 20) * 15)
+        q[8:26, 20:20 + escudo] = (240, 220, 200, 255)
+        passo = round(4 * np.sin(2 * np.pi * (k - 2) / 22)) if k > 2 else 0
+        q[24:36, 10 + passo:15 + passo] = (120, 70, 40, 255)
+        q[24:36, 18 - passo:23 - passo] = (60, 30, 20, 255)
+        quadros.append(q)
+    assert ciclo.achar_volta(quadros)[1] == 22
+
+
 def test_borda_nao_fica_clara():
     im = Image.new("RGB", (64, 64), "white")
     im.paste((40, 30, 50), (19, 19, 45, 45))  # não cai certinho na grade de 8

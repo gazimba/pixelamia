@@ -3,7 +3,7 @@ import io
 import random
 from functools import partial
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
@@ -185,8 +185,34 @@ def _armado_depois(proj, ficha, direcao, base, estilo):
         personagens.guardar_maos_vazias(proj, ficha["id"], dado)
         livre = _abrir(dado)
     virado = _abrir(_desenho_grande(personagens.de_maos_vazias(ficha), direcao, livre, estilo))
-    enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate((virado, base))]
-    return motor.gerar(personagens.pedido_de_armar(ficha, direcao), semente_nova(), enviadas)
+    armada = personagens.armada_nesta_vista(direcao, base)
+    enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate((virado, armada))]
+    pedido = personagens.pedido_de_armar(ficha, direcao)
+
+    def gerar():
+        return _da_mao_certa(ficha, direcao, base, motor.gerar(pedido, semente_nova(), enviadas))
+
+    return _repetir(gerar, *_conferencia_do_armado(ficha, direcao, base))
+
+
+def _conferencia_do_armado(ficha, direcao, base):
+    """Armado depois, vale o mesmo do lado; de costas, a roupa e a arma inteira na mão certa."""
+    if direcao != "cima":
+        return _conferencia_do_lado(ficha, direcao, base)
+    notas, arma = [(partial(vista.vestido, frente=base), vista.CFG["vestido"])], personagens.arma_no_corpo(ficha, base)
+    if arma:
+        boneco, recorte = arma
+        notas.append((partial(armas.aparecem, boneco=boneco, coisas=recorte), armas.CFG["minimo"]))
+    return _a_pior(notas, vista.CFG["tentativas"])
+
+
+def _da_mao_certa(ficha, direcao, base, dado):
+    """De costas, o modelo às vezes repete as mãos da frente. Espelhado, o desenho volta para as mãos certas."""
+    if direcao != "cima":
+        return dado
+    desenho, (nota, _) = _abrir(dado), _conferencia_do_armado(ficha, direcao, base)
+    espelhado = ImageOps.mirror(desenho)
+    return _em_png(espelhado) if nota(espelhado) > nota(desenho) else dado
 
 
 def _desenhar(proj, ficha, direcao, base):

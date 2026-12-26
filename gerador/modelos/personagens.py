@@ -291,6 +291,12 @@ def arma_de_costas(ficha, frente):
     return (armas.so_a_arma(coisas, mao), mao.lado) if mao else None
 
 
+def arma_no_corpo(ficha, frente):
+    """(boneco de costas, recorte só da arma) quando ela fica junto do corpo, na mão em que está de frente. None sem arma."""
+    mao = _mao_no_desenho(ficha, frente)
+    return (_do_tamanho_certo(ficha, "cima", frente), armas.so_a_arma(_coisas(ficha, frente), mao)) if mao else None
+
+
 def _coisas(ficha, frente):
     if not e_gente(ficha) or not _segura(ficha):
         return None
@@ -364,6 +370,11 @@ def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
 
 def pedido_sem_armas(ficha):
     return _montar(CFG["pedidos"]["desarmar"], tipo=CORPOS[ficha["corpo"]]["tipo"], copia=CFG["copia"])
+
+
+def armada_nesta_vista(direcao, frente):
+    """O desenho de frente com as armas do lado em que aparecem nesta vista: de costas, elas trocam de lado na tela."""
+    return ImageOps.mirror(frente) if direcao == "cima" else frente
 
 
 def pedido_de_armar(ficha, direcao):
