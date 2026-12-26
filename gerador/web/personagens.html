@@ -48,7 +48,12 @@
       <div>
         <span class="rotulo">Partir de uma imagem</span>
         <div class="linha"><button id="escolher">Escolher imagem</button><button id="tirar" hidden>Tirar</button></div>
-        <p class="dica" id="dicaImagem">Opcional. Serve um desenho seu, visto de frente.</p>
+        <p class="dica" id="dicaImagem"></p>
+        <div id="usoDaImagem" class="opcoes" hidden>
+          <button type="button" data-uso="quem" aria-pressed="true">Copiar o personagem</button>
+          <button type="button" data-uso="como" aria-pressed="false">Só o estilo do desenho</button>
+        </div>
+        <div id="folha" hidden></div>
         <input type="file" id="arquivo" accept="image/png,image/jpeg,image/webp" hidden />
       </div>
       <div class="linha">

@@ -189,17 +189,19 @@
     "em_pe": 31,
     "de_lado": {"arma": 0.06, "escudo": 0.03},
     "pernas": {"abaixo_de": 0.73, "ate": 0.27},
-    "mao": {"entre": [0.38, 0.68], "ate": 0.27, "alisa": 0.02, "raio": 0.045, "meio_cabo": 0.022, "ombro": 0.28, "pulseira": 0.1, "gira": 14, "desvia": 0.03, "amostra": 6000, "retalho": 0.1, "ponta": {"cabo_curto": 0.3, "ate": 0.09, "continua": 0.15}, "longe": 0.29, "beira": 12},
-    "sobra": {"folga": 40, "ate": 0.016, "ate_de_lado": 0.03},
-    "vao": {"folga": 4, "cheio": 0.085},
-    "cabo_extra": {"folga": 6, "fino": 8, "ate": 0.62, "tamanho": 0.0017},
-    "nota_da_repetida": 0.9,
-    "folga": 24,
-    "folga_das_certas": 7,
-    "repetida": 0.45,
-    "solto": 400,
-    "fino": 4,
-    "minimo": 0.65
+    "mao": {"entre": [0.38, 0.68], "ate": 0.27, "alisa": 0.02, "meio_cabo": 0.022, "ombro": 0.28, "pulseira": 0.1, "gira": 14, "desvia": 0.03, "amostra": 6000, "retalho": 0.1, "ponta": {"cabo_curto": 0.3, "ate": 0.09, "continua": 0.15}, "longe": 0.29, "beira": 12},
+    "sobra": {"folga": 40, "ate_de_lado": 0.03},
+    "fino": 4
+  },
+  "folha": {
+    "lado": 1400,
+    "menor": 0.3,
+    "maximo": 8,
+    "tentativas": 3,
+    "minimo": 0.8,
+    "palpites": {"1": ["baixo"], "2": ["baixo", "cima"], "3": ["baixo", "esquerda", "cima"], "4": ["baixo", "esquerda", "cima", "direita"]},
+    "pes": 0.05,
+    "pernas": [0.6, 0.85]
   },
   "limpeza": {
     "vaos": {"abaixo_de": 0.36, "menor": 30, "perto_do_fundo": 42, "traco_escuro": 110, "cercado": 0.68, "puro": 0.6},
@@ -362,6 +364,12 @@
     ],
     "pedidos": {
       "primeiro": "Turn this gray {modelo} into {texto}, {corpo}. Keep the same pose, position, size and facing direction as the {modelo}. {vista}. {estilo}",
+      "primeiro_no_estilo": "Turn the gray {modelo} of image 1 into {texto}, {corpo}. Keep the same pose, position, size and facing direction as the {modelo}. {vista}. Draw it in the same art style as image 2: same kind of outline, shading, color richness, level of detail and way of drawing faces. Image 2 is only a style sample: a different {tipo}, do not copy its clothes, hair, colors of clothes, weapons or pose. {copia}",
+      "primeiro_livre_no_estilo": "{texto}. {corpo}. {vista}, slightly from above. Draw it in the same art style as image 1: same kind of outline, shading, color richness and level of detail. Image 1 is only a style sample: do not copy its {tipo}, clothes, colors or pose. {copia}",
+      "seguir": {
+        "baixo": "Redraw the {tipo} from image 1 exactly as it stands there: same {vista}, same pose, same size and position, same proportions, same face, hair, clothes, colors and every weapon or tool in the same hand. {texto}. {estilo}",
+        "outra": "Redraw the {tipo} from image 1 exactly as it stands there: same {vista}, same pose, same size and position, same clothes and every weapon or tool in the same hand. Do not turn the {tipo} around. Image 2 shows the same {tipo} from the front: use it only for the colors, the materials and the way of drawing. {copia}"
+      },
       "primeiro_livre": "{texto}. {corpo}. {vista}, slightly from above, {estilo}",
       "direcao": "Redraw the {tipo} from image 1 in the exact pose, size, position and facing direction of the gray {modelo} in image 2. Same {tipo}, same colors, same markings, same clothes, same eyes and expression, same proportions as image 1. Every weapon or tool of image 1 appears exactly once, never duplicated. {texto}. {vista}. {copia}",
       "mais_detalhe": "This pixel art game sprite is {texto}. Add detail to it. Keep the same pixel grid, big square pixels, same pose, same size, same outline and same colors. Keep every garment, armor plate and accessory, with the same color and material. Do not change the head, the hair or the face. Add deep cloth folds, pockets, seams, straps, laces and buckles where they fit, shiny highlights and strong dark shadows between the parts. Clear readable face with two eyes. Crisp 16-bit pixel art, dark outline, plain solid flat white background, no floor, no shadow",

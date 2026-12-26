@@ -47,12 +47,14 @@ Funciona melhor com personagens de roupa simples e mãos vazias. A prova rápida
 ### Personagens
 
 - **Desenha as quatro direções** a partir de uma frase ou de uma imagem sua. A direita é a esquerda espelhada.
+- **Segue uma folha de personagem:** envie um arquivo com frente, lado e costas, e cada direção copia o desenho dela.
+- **Copia só o estilo:** use uma imagem como exemplo de traço e cores para criar outro personagem.
 - **Faz andar, correr, respirar, atacar e pular**, ou um movimento que você descrever.
 - **Cria vários da mesma linha**: escreva um por linha ou peça ideias, e todos saem com o mesmo corpo, tamanho, estilo e cores.
 - **Fecha o ciclo sozinho**, sem salto entre o último quadro e o primeiro, com as mesmas cores do desenho parado.
 - **Salva uma folha por movimento**, com uma linha por direção e os pés sempre no mesmo lugar.
 
-Saiu ruim em uma direção? Dá para refazer só ela. Em estudo: imagem de referência de estilo e correção de um pedaço do desenho.
+Saiu ruim em uma direção? Dá para refazer só ela. Em estudo: correção de um pedaço do desenho.
 
 ## Do que você precisa
 

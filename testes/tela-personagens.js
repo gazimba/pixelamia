@@ -73,6 +73,32 @@ const pasta = process.argv[2] || '.'
   ok('cria e mostra só a linha', (await p.textContent('#filtro span')).includes('desta linha'))
   await p.click('#todos')
   ok('volta a mostrar todos', (await p.locator('.item').count()) === 4)
+  const folha = await p.evaluate(() => {
+    const c = document.createElement('canvas')
+    c.width = 600
+    c.height = 300
+    const x = c.getContext('2d')
+    x.fillStyle = 'white'
+    x.fillRect(0, 0, 600, 300)
+    x.fillStyle = '#345'
+    for (const n of [0, 1, 2]) x.fillRect(60 + n * 190, 40, 90, 220)
+    return c.toDataURL().split(',')[1]
+  })
+  await p.setInputFiles('#arquivo', { name: 'folha.png', mimeType: 'image/png', buffer: Buffer.from(folha, 'base64') })
+  await p.waitForFunction(() => document.querySelectorAll('#folha img').length === 3)
+  const vistas = await p.evaluate(() => [...document.querySelectorAll('#folha select')].map(s => s.value))
+  ok('reconhece a folha', vistas[0] === 'baixo' && vistas[2] === 'cima')
+  await p.locator('#folha').scrollIntoViewIfNeeded()
+  await p.screenshot({ path: pasta + '/p4-folha.png' })
+  await p.selectOption('#quantas', '1')
+  await p.click('#gerar')
+  await p.waitForFunction(() => document.querySelectorAll('.item').length === 5)
+  ok('cria a partir da folha', true)
+  await p.click('#usoDaImagem >> text=Só o estilo')
+  ok('estilo não usa a folha', await p.isHidden('#folha'))
+  await p.click('#gerar')
+  await p.waitForFunction(() => document.querySelectorAll('.item').length === 6)
+  ok('cria com o estilo da imagem', true)
   ok('sem erros na página ' + erros.join(' | '), !erros.length)
   await b.close()
 })().catch(e => {

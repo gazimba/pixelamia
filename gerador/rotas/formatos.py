@@ -50,8 +50,10 @@ class NovoObjeto(_Desenho):
 
 
 class NovoPersonagem(_Desenho):
-    px: int = Field(ge=16, le=128)
+    px: int = Field(ge=16, le=192)
     corpo: str
+    vistas: dict[str, Imagem] = Field({}, max_length=4)
+    como: Imagem = None
 
 
 class Linha(BaseModel):

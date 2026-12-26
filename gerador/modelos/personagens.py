@@ -36,6 +36,7 @@ FRENTE = "baixo"  # a primeira direção desenhada; as outras copiam o personage
 CORPOS = {c["id"]: c for c in CFG["corpos"]}
 IGUAIS_NA_LINHA = ("corpo", "px", "estilo", "temas", "intensidade")
 DIRECOES = {d["id"]: d for d in CFG["direcoes"]}
+ESPELHOS = {d: v["espelho"] for d, v in DIRECOES.items() if "espelho" in v}
 DESENHADAS = [d for d, v in DIRECOES.items() if "espelho" not in v]
 COSTAS_VISTAS = {"baixo": "de_frente", "esquerda": "de_lado", "cima": "texto"}  # o que dizer da capa e da mochila
 MOVIMENTOS = {m["id"]: m for m in CFG["movimentos"]}
@@ -351,13 +352,29 @@ def _vista(ficha, direcao):
     return "; ".join([vista, *_carrega(ficha, direcao), *_costas(ficha, direcao), *_na_cabeca(ficha), *_na_mao(ficha, direcao)])
 
 
-def pedido_de_desenho(ficha, direcao, estilo, primeiro=False, pose=""):
-    """`pose`: o que o boneco faz de diferente nesta direção, por escrito."""
-    c = CORPOS[ficha["corpo"]]
-    qual = ("primeiro" if primeiro else "direcao") + ("" if c["boneco"] else "_livre")
+def _estilo_de_personagem(estilo):
     for de, para in CFG["trocas_no_estilo"].items():
         estilo = estilo.replace(de, para)
-    estilo = f"{estilo}, {CFG['acabamento']}"
+    return f"{estilo}, {CFG['acabamento']}"
+
+
+def segue_a_folha(ficha, direcao):
+    """Se a pessoa enviou o personagem visto desta direção."""
+    return direcao in ficha.get("folha", ())
+
+
+def pedido_de_seguir(ficha, direcao, estilo):
+    """Redesenhar a vista enviada como ela é."""
+    qual = CFG["pedidos"]["seguir"][FRENTE if direcao == FRENTE else "outra"]
+    return _montar(qual, vista=DIRECOES[direcao]["desenho"], estilo=_estilo_de_personagem(estilo), copia=CFG["copia"],
+                   tipo=CORPOS[ficha["corpo"]]["tipo"], texto=traduzir(ficha["texto"]))
+
+
+def pedido_de_desenho(ficha, direcao, estilo, primeiro=False, pose="", no_estilo=False):
+    """`pose`: o que o boneco faz de diferente nesta direção, por escrito. `no_estilo`: se uma imagem mostra o estilo."""
+    c = CORPOS[ficha["corpo"]]
+    qual = ("primeiro" if primeiro else "direcao") + ("" if c["boneco"] else "_livre") + ("_no_estilo" if no_estilo else "")
+    estilo = _estilo_de_personagem(estilo)
     descricao = [traduzir(ficha["texto"])]
     if primeiro:
         descricao += [_olhos(ficha), temas.frase(ficha.get("temas", ()), "personagem", ficha["texto"])]
@@ -497,7 +514,7 @@ def brutos(proj, ident):
 
 
 def apoio(proj, ident, nome):
-    """Um desenho que serve de base para outros ("maos-vazias", "arma", "escudo"), se já foi feito."""
+    """Um desenho que serve de base para outros ("maos-vazias", "arma", "escudo", "folha-cima"), se já foi feito."""
     arquivo = pasta(proj, ident) / f"{nome}.png"
     return Image.open(arquivo).convert("RGB") if arquivo.exists() else None
 

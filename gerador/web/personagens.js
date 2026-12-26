@@ -4,7 +4,9 @@ let cfg,
   itens = [],
   atual = null,
   corpo,
-  imagem = null,
+  imagem = null, // o arquivo escolhido: {dado, nome}
+  uso = 'quem', // o que copiar da imagem: quem é o personagem ou como é o desenho
+  folha = [], // os desenhos achados na imagem, com a direção de cada um
   soDaLinha = null, // mostra só os personagens desta linha
   mov = 'parado',
   quadro = 0,
@@ -240,7 +242,7 @@ $('#gerar').onclick = tentar(async () => {
     $('#texto').focus()
     throw Error('Escreva quem você quer criar.')
   }
-  await api(P(''), { texto, corpo, px: +$('#px').value, quantas: +$('#quantas').value, ...escolhas(), imagem })
+  await api(P(''), { texto, corpo, px: +$('#px').value, quantas: +$('#quantas').value, ...escolhas(), ...daImagem() })
   recado('Pedido na fila.')
 })
 $('#texto').onkeydown = e => {
@@ -290,14 +292,58 @@ $('#arquivo').onchange = tentar(async e => {
   const f = e.target.files[0]
   e.target.value = ''
   if (!f) return
-  imagem = await lerArquivo(f)
-  $('#tirar').hidden = false
-  $('#dicaImagem').textContent = `Usando ${f.name}. O personagem será redesenhado a partir dela.`
+  const dado = await lerArquivo(f)
+  folha = await api('folha', { imagem: dado })
+  imagem = { dado, nome: f.name }
+  mostrarImagem()
 })
 $('#tirar').onclick = () => {
   imagem = null
-  $('#tirar').hidden = true
-  $('#dicaImagem').textContent = 'Opcional. Serve um desenho seu, visto de frente.'
+  folha = []
+  mostrarImagem()
+}
+// Uma folha tem o mesmo personagem de vários lados. Com um desenho só, vale o arquivo inteiro.
+const eFolha = () => uso === 'quem' && folha.length > 1
+function daImagem() {
+  if (!imagem) return {}
+  if (uso === 'como') return { como: imagem.dado }
+  if (!eFolha()) return { imagem: imagem.dado }
+  const marcados = folha.filter(d => d.vista)
+  if (new Set(marcados.map(d => d.vista)).size < marcados.length)
+    throw Error('Dois desenhos da folha estão com a mesma direção.')
+  if (!marcados.some(d => d.vista === 'baixo')) throw Error('Marque qual dos desenhos é o de frente.')
+  return { vistas: Object.fromEntries(marcados.map(d => [d.vista, d.imagem])) }
+}
+function dicaDaImagem() {
+  if (!imagem)
+    return 'Opcional. Serve um desenho de frente, uma folha com frente, lado e costas ou um exemplo de estilo.'
+  if (uso === 'como') return `Usando o estilo de ${imagem.nome}. O personagem é o que você escreveu.`
+  if (!eFolha()) return `Usando ${imagem.nome}. O personagem será redesenhado a partir dela.`
+  return `Achei ${folha.length} desenhos em ${imagem.nome}. Confira a direção de cada um. As que faltarem, o programa cria.`
+}
+function mostrarImagem() {
+  $('#tirar').hidden = $('#usoDaImagem').hidden = !imagem
+  $('#folha').hidden = !eFolha()
+  $('#dicaImagem').textContent = dicaDaImagem()
+  $('#usoDaImagem')
+    .querySelectorAll('button')
+    .forEach(b => marcar(b, b.dataset.uso === uso))
+  $('#folha').replaceChildren(...(eFolha() ? folha.map(umDaFolha) : []))
+}
+function umDaFolha(desenho, n) {
+  const direcao = el(
+    'select',
+    { ariaLabel: `Direção do desenho ${n + 1}`, onchange: () => (desenho.vista = direcao.value || null) },
+    el('option', { value: '', textContent: 'Não usar' }),
+    ...cfg.direcoes.map(d => el('option', { value: d.id, textContent: d.nome })),
+  )
+  direcao.value = desenho.vista || ''
+  return el('div', {}, el('img', { src: desenho.imagem, alt: `Desenho ${n + 1} da folha` }), direcao)
+}
+$('#usoDaImagem').onclick = e => {
+  if (!e.target.dataset.uso) return
+  uso = e.target.dataset.uso
+  mostrarImagem()
 }
 $('#salvar').onclick = tentar(async () => {
   const nome = $('#dSalvar').value.trim()
@@ -346,6 +392,7 @@ $('#pasta').onclick = tentar(async () =>
     }),
   )
   $('#corpos').firstChild.click()
+  mostrarImagem()
   for (const lista of ['#quantas', '#lQuantas'])
     for (let n = 1; n <= geral.tentativas_max; n++) $(lista).append(el('option', { value: n, textContent: n }))
   $('#quantas').value = cfg.tentativas_padrao

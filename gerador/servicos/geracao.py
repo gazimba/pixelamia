@@ -7,7 +7,7 @@ from PIL import Image
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
-from ..imagem import armas, capa, empunhar, grade, vista
+from ..imagem import armas, capa, empunhar, folha, grade, vista
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
 from ..modelos import objetos, personagens, projetos, vestiario
@@ -155,21 +155,34 @@ def _em_png(im):
     return saida.getvalue()
 
 
-def _desenho_grande(ficha, direcao, base, estilo, guia=None, pose="", tambem=()):
+def _enviar(imagens):
+    return [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(imagens) if im is not None]
+
+
+def _desenho_grande(ficha, direcao, base, estilo, guia=None, pose="", tambem=(), como=None):
     """Uma direção sobre o boneco cinza que fixa a pose. `base` é a imagem que mostra quem é o personagem.
 
     `guia` e `pose`: outro boneco e o que ele faz, por escrito. `tambem`: mais conferências, como (nota, mínimo).
+    `como`: uma imagem que mostra só o estilo do desenho.
     """
     guia = guia or personagens.boneco(ficha, direcao, base)
-    referencias = [i for i in (personagens.quem_mostrar(ficha, direcao, base), guia) if i is not None]
-    enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(referencias)]
-    pedido = personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None, pose=pose)
+    enviadas = _enviar([personagens.quem_mostrar(ficha, direcao, base), guia, como])
+    pedido = personagens.pedido_de_desenho(ficha, direcao, estilo, primeiro=base is None, pose=pose, no_estilo=como is not None)
 
     def gerar():
         return motor.gerar(pedido, semente_nova(), enviadas)
 
     conferir = _conferencia(ficha, direcao, base, tambem)
     return _repetir(gerar, *conferir) if conferir else gerar()
+
+
+def _seguindo_a_folha(proj, ficha, direcao, base, estilo):
+    """Redesenha a vista que a pessoa enviou. Não há boneco nem arma posta depois: a pose e tudo o que ele leva já estão nela."""
+    de_frente = direcao == personagens.FRENTE
+    enviada = base if de_frente else personagens.apoio(proj, ficha["id"], f"folha-{direcao}")
+    referencias = _enviar([enviada] if de_frente else [enviada, base])
+    pedido = personagens.pedido_de_seguir(ficha, direcao, estilo)
+    return _repetir(lambda: motor.gerar(pedido, semente_nova(), referencias), partial(folha.seguiu, vista=enviada), folha.CFG)
 
 
 def _de_maos_vazias(proj, ficha, base):
@@ -186,7 +199,7 @@ def _armado_depois(proj, ficha, direcao, base, estilo):
     """Desenha a direção de mãos vazias e só então põe as armas e o escudo da frente. Assim o corpo vira de verdade."""
     livre = _de_maos_vazias(proj, ficha, base)
     virado = _abrir(_desenho_grande(personagens.de_maos_vazias(ficha), direcao, livre, estilo))
-    enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate((virado, base))]
+    enviadas = _enviar([virado, base])
     pedido = personagens.pedido_de_armar(ficha, direcao)
     return _repetir(lambda: motor.gerar(pedido, semente_nova(), enviadas), *_conferencia_do_lado(ficha, direcao, base))
 
@@ -233,14 +246,16 @@ def _costas_armadas(proj, ficha, base, estilo):
     return _em_png(empunhar.em_camadas(costas, atras, na_frente))
 
 
-def _desenhar(proj, ficha, direcao, base):
-    """Desenho grande e sprite de uma direção."""
+def _desenhar(proj, ficha, direcao, base, como=None):
+    """Desenho grande e sprite de uma direção. `como`: imagem que mostra só o estilo."""
     projeto = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
-    if base is not None and direcao != personagens.FRENTE and personagens.arma_depois(ficha, direcao):
+    if personagens.segue_a_folha(ficha, direcao):
+        dado = _seguindo_a_folha(proj, ficha, direcao, base, projeto["estilo"])
+    elif base is not None and direcao != personagens.FRENTE and personagens.arma_depois(ficha, direcao):
         armar = _costas_armadas if direcao == "cima" else partial(_armado_depois, direcao=direcao)
         dado = armar(proj, ficha, base=base, estilo=projeto["estilo"])
     else:
-        dado = _desenho_grande(ficha, direcao, base, projeto["estilo"])
+        dado = _desenho_grande(ficha, direcao, base, projeto["estilo"], como=como)
     pequeno = personagens.pequeno(proj, ficha, direcao, dado)
     if direcao == personagens.FRENTE and personagens.CORPOS[ficha["corpo"]].get("mais_detalhe"):
         dado = _detalhar(ficha, pequeno)
@@ -255,9 +270,12 @@ def _retocar_personagem(ficha, direcao, pequeno, projeto):
     return _retocar(pequeno, "de_costas" if direcao == "cima" else "personagem", projeto["cores"])
 
 
-def _desenhar_frente(ident, proj, ficha, imagem):
+def _desenhar_frente(ident, proj, ficha, imagem, vistas=None, como=None):
+    """`vistas`: as outras direções da folha enviada, que ficam guardadas para quando forem pedidas."""
     ficha = dict(ficha)  # cada tentativa tem a sua escala
-    personagens.novo(proj, ident, ficha, *_desenhar(proj, ficha, personagens.FRENTE, imagem))
+    personagens.novo(proj, ident, ficha, *_desenhar(proj, ficha, personagens.FRENTE, imagem, como))
+    for direcao, im in (vistas or {}).items():
+        personagens.guardar_apoio(proj, ident, f"folha-{direcao}", _em_png(im))
 
 
 def _desenhar_direcao(_, proj, ident, direcao):
@@ -273,7 +291,7 @@ def _vestir(proj, ficha, frente, roupa, pecas):
         return _em_png(frente)
     nomes = [vestiario.nome_no_personagem(p) for p in pecas]
     imagens = [frente, *(vestiario.desenho_grande(proj, p) for p in pecas)]
-    enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(imagens)]
+    enviadas = _enviar(imagens)
     return motor.gerar(personagens.pedido_de_roupa(ficha, ", ".join(filter(None, [roupa, *nomes])), nomes), semente_nova(), enviadas)
 
 
@@ -309,7 +327,7 @@ def _desenhar_poses(proj, ficha, direcao, movimento):
     feitas = []
     for pose in poses:
         mostrar = personagens.quem_mostrar_na_pose(ficha, direcao, brutos, pose)
-        enviadas = [motor.enviar(im, f"pixelamia-{k}.png") for k, im in enumerate(mostrar)]
+        enviadas = _enviar(mostrar)
         feitas.append(motor.gerar(personagens.pedido_de_pose(ficha, direcao, pose), semente_nova(), enviadas))
     return feitas
 
@@ -330,20 +348,44 @@ def _filmar_direcao(_, proj, ident, direcao, movimento):
     personagens.por_movimento(proj, ident, direcao, movimento, quadros, poses)
 
 
-def pedir_personagem(proj, texto, corpo, px, quantas, temas_pedidos=(), estilos=(), imagem=None, tom=None):
+def ler_folha(imagem):
+    """Os desenhos que há na imagem enviada e a direção mais provável de cada um."""
+    desenhos = folha.separar(abrir_enviada(imagem))
+    return list(zip(desenhos, folha.palpites(desenhos)))
+
+
+def _vistas_da_folha(enviadas):
+    vistas = {d: abrir_enviada(im) for d, im in enviadas.items()}
+    if any(d not in personagens.DIRECOES for d in vistas):
+        raise ErroDePedido("Essa direção não existe.")
+    if personagens.FRENTE not in vistas:
+        raise ErroDePedido("Marque qual dos desenhos é o de frente.")
+    if set(vistas) >= {"esquerda", "direita"}:
+        vistas.pop("direita")  # é o espelho da esquerda
+    return folha.para_desenhar(vistas, personagens.ESPELHOS)
+
+
+def pedir_personagem(proj, texto, corpo, px, quantas, temas_pedidos=(), estilos=(), imagem=None, tom=None, vistas=None, como=None):
+    """`imagem`: quem é o personagem, de frente. `vistas`: a folha dele, {direção: imagem}. `como`: imagem que mostra só o estilo."""
     projeto = projetos.ler(proj)
     tom = intensidade(tom)["id"]
     if corpo not in personagens.CORPOS:
         raise ErroDePedido("Esse tipo de corpo não existe.")
-    base = centralizar(abrir_enviada(imagem)) if imagem else None
+    if como and (imagem or vistas):
+        raise ErroDePedido("Escolha uma só: a imagem do personagem ou a imagem de estilo.")
+    vistas = _vistas_da_folha(vistas) if vistas else {}
+    da_folha = {"folha": list(vistas)} if vistas else {}
+    base = vistas.pop(personagens.FRENTE, None) or (centralizar(abrir_enviada(imagem)) if imagem else None)
+    como = centralizar(abrir_enviada(como)) if como else None
     for estilo, _ in _nos_estilos(projeto, estilos, temas_pedidos):
         ficha = {"texto": texto, "corpo": corpo, "px": px, "estilo": estilo, "temas": list(temas_pedidos),
-                 "intensidade": tom}
-        _por_personagem(proj, ficha, base, quantas)
+                 "intensidade": tom} | da_folha
+        _por_personagem(proj, ficha, base, quantas, vistas, como)
 
 
-def _por_personagem(proj, ficha, imagem, quantas):
-    fila.por(Trabalho(proj, ficha["texto"], [partial(_desenhar_frente, proj=proj, ficha=ficha, imagem=imagem)] * quantas))
+def _por_personagem(proj, ficha, imagem, quantas, vistas=None, como=None):
+    passo = partial(_desenhar_frente, proj=proj, ficha=ficha, imagem=imagem, vistas=vistas, como=como)
+    fila.por(Trabalho(proj, ficha["texto"], [passo] * quantas))
 
 
 def pedir_linha(proj, ident, textos, comum, quantas):

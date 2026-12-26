@@ -1,11 +1,14 @@
 """Personagens: criar, desenhar as direções, animar e salvar."""
+import base64
+
 from fastapi import APIRouter
 from fastapi.responses import FileResponse
 
 from ..configuracao import IDEIAS
+from ..imagem.basico import em_png
 from ..modelos import personagens
 from ..servicos import geracao
-from .formatos import Cores, Direcoes, Linha, Movimento, Nome, NovoPersonagem, Rastro
+from .formatos import Cores, Direcoes, Enviada, Linha, Movimento, Nome, NovoPersonagem, Rastro
 
 rotas = APIRouter()
 RAIZ = "/api/p/{proj}/personagens"
@@ -27,8 +30,15 @@ def listar(proj: str):
 
 @rotas.post(RAIZ)
 def criar(proj: str, p: NovoPersonagem):
-    geracao.pedir_personagem(proj, p.texto, p.corpo, p.px, p.quantas, p.temas, p.estilos, p.imagem, p.intensidade)
+    geracao.pedir_personagem(proj, p.texto, p.corpo, p.px, p.quantas, p.temas, p.estilos, p.imagem, p.intensidade,
+                             p.vistas, p.como)
     return {"ok": True}
+
+
+@rotas.post("/api/folha")
+def ler_folha(p: Enviada):
+    return [{"vista": vista, "imagem": "data:image/png;base64," + base64.b64encode(em_png(im)).decode()}
+            for im, vista in geracao.ler_folha(p.imagem)]
 
 
 @rotas.get(RAIZ + "/{ident}/{arquivo}.png")
