@@ -22,6 +22,7 @@
   },
   "retoque": {
     "ligado": true,
+    "objetos": false,
     "cores_minimas": 17,
     "lado": 1024,
     "folga": 6,
@@ -214,7 +215,8 @@
     "tentativas": 2,
     "largura_da_arma": 0.12,
     "raio_da_ponta": 0.07,
-    "avanco_minimo": 0.2
+    "avanco_minimo": 0.2,
+    "balanco": 0.05
   },
   "rastro": {
     "cores": [[250, 253, 255], [186, 226, 244], [118, 178, 224]],
@@ -381,7 +383,7 @@
             "cima": "curled up into a tight round ball on the ground, seen from behind, kneeling with the head tucked down on the far side and hidden, the round back on top, the soles of both boots at the bottom toward the viewer, no face visible"}},
           {"tamanho": 0.66, "texto": {
             "baixo": "lying curled up on the back in the middle of a forward roll, both boots up in the air at the top showing their soles, knees bent over the chest, the head almost hidden",
-            "esquerda": "rolling over the back in the middle of a forward roll to the left, seen strictly from the side, the round back on the ground, the head on the right side of the picture, knees bent, both boots up in the air on the left side of the picture",
+            "esquerda": "rolling over the back in the middle of a forward roll to the left, seen strictly from the side, still curled up: the round upper back touches the ground, the chin on the chest, the head on the right side of the picture, both knees together close to the face, both boots together up in the air on the left side of the picture, the arms around the knees",
             "cima": "lying on the back in the middle of a forward roll away from the viewer, seen along the body from the head end and never from the side: the top of the hair is at the bottom of the picture, nearest to the viewer, and hides the face, the chest and the bent knees are above it, both boots point straight up at the top of the picture"}}
         ]}
     ],

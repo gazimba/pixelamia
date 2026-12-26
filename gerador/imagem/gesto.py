@@ -55,7 +55,8 @@ def _ate_o_auge(sprites, certos):
     frente = [ponta_da_frente(s)[0] if certo else np.inf for s, certo in zip(sprites, certos)]
     if frente[0] - min(frente) < CFG["avanco_minimo"] * _altura(sprites[0]):
         return []
-    auge = max(k for k, x in enumerate(frente) if x == min(frente))
+    # parada na frente, a arma balança: vale a primeira vez que ela chega lá
+    auge = next(k for k, x in enumerate(frente) if x <= min(frente) + CFG["balanco"] * _altura(sprites[0]))
     return list(zip(sprites, certos))[:auge + 1]
 
 

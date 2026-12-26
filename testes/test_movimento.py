@@ -171,3 +171,10 @@ def test_brilho_que_tinge_o_quadro_volta_as_cores_do_desenho():
     volta = ciclo.igualar_tons(rosado, tons)
     assert np.abs(volta - cores).mean() < np.abs(rosado - cores).mean() / 3
     assert np.allclose(ciclo.igualar_tons(cores + 5, tons), cores + 5)
+
+
+def test_lamina_que_brilha_nao_tinge_o_quadro():
+    cores = np.repeat(np.linspace(20, 200, 100), 3).reshape(-1, 3).astype(np.float32)
+    brilho = cores.copy()
+    brilho[70:] = 255
+    assert np.allclose(ciclo.igualar_tons(brilho, ciclo.tons_de(cores)), brilho)

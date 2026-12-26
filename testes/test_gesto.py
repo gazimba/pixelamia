@@ -33,6 +33,12 @@ def test_a_volta_repete_a_ida_e_esconde_os_quadros_virados():
     assert VIRADO not in s
 
 
+def test_a_arma_nao_balanca_parada_na_frente():
+    um_pouco_mais = _boneco((13, 100), (110, 70))
+    s, certo = ida_e_volta([PARADO, *CERTOS, um_pouco_mais, CERTOS[-1], CERTOS[0], PARADO])
+    assert certo and s[4] == CERTOS[-1] and um_pouco_mais not in s
+
+
 def test_usa_a_segunda_metade_quando_so_ela_esta_certa():
     s, certo = ida_e_volta([PARADO, VIRADO, VIRADO, VIRADO, *CERTOS[::-1], PARADO])
     assert certo and s[4] == CERTOS[-1] and VIRADO not in s

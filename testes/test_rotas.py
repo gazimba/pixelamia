@@ -120,3 +120,12 @@ def test_humanos_detalhados_nao_passam_pelo_retoque(api, monkeypatch, corpo, ret
     api.post(b, json={"texto": "ferreiro", "corpo": corpo, "px": 64, "quantas": 1})
     esperar(api)
     assert (geracao.RETOQUE["personagem"] in pedidos) is retocado
+
+
+def test_objeto_nao_passa_pelo_retoque(api, monkeypatch):
+    proj = api.post("/api/projetos", json={"nome": "Mercado", "estilo": "rpg-16-bits"}).json()["id"]
+    pedidos, gerar = [], geracao.motor.gerar
+    monkeypatch.setattr(geracao.motor, "gerar", lambda pedido, *resto: pedidos.append(pedido) or gerar(pedido, *resto))
+    api.post(f"/api/p/{proj}/gerar", json={"texto": "pão redondo", "px": 24, "quantas": 1})
+    esperar(api)
+    assert len(pedidos) == 1 and "loaf of bread round" in pedidos[0]

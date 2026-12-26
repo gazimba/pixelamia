@@ -72,9 +72,12 @@ def tons_de(cores):
 
 
 def igualar_tons(cores, tons, limite=16):
-    """Devolve as cores ao tom do desenho original se o quadro inteiro mudou mais que `limite`; andar e atacar ficam abaixo."""
+    """Devolve as cores ao tom do desenho original se o quadro inteiro mudou mais que `limite`; andar e atacar ficam abaixo.
+
+    Vale a mudança do meio, não a média: uma lâmina que brilha muda só os claros, e o resto não deve ser tingido por ela.
+    """
     agora = tons_de(cores)
-    if np.abs((agora - tons).mean(0)).max() <= limite:
+    if np.abs(np.median(agora - tons, axis=0)).max() <= limite:
         return cores
     return np.stack([np.interp(cores[:, c], np.maximum.accumulate(agora[:, c]) + np.arange(len(FAIXAS)) * 1e-3, tons[:, c])
                      for c in range(3)], axis=1)

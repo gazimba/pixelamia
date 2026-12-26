@@ -49,7 +49,9 @@ def _desenhar_objeto(ident, proj, referencia, ficha):
     enviadas = [motor.enviar(referencia)] if referencia is not None else []
     dado = motor.gerar(ficha["pedido"], semente, enviadas)
     projeto = projetos.com_estilo(projetos.ler(proj), ficha["estilo"])
-    pequeno = _retocar(encolher(Image.open(io.BytesIO(dado)), ficha["px"], projeto), "objeto", projeto["cores"])
+    pequeno = encolher(Image.open(io.BytesIO(dado)), ficha["px"], projeto)
+    if RETOQUE["objetos"]:
+        pequeno = _retocar(pequeno, "objeto", projeto["cores"])
     objetos.novo(proj, ident, dado, pequeno, semente=semente, **ficha)
 
 
