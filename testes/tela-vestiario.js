@@ -54,6 +54,10 @@ const pasta = process.argv[2] || '.'
   await p.click('#roupas button')
   await espera(() => !atual.veste.length)
   ok('tira a peça', (await frente()) !== null)
+  await p.fill('#roupa', 'armadura de aço')
+  await p.click('#trocar')
+  await espera(() => itens.filter(i => i.texto.includes('armadura de aço')).length === marcados.size)
+  ok('cria a cópia com a roupa nova', true)
   ok('sem erros na página: ' + erros.join(' | '), !erros.length)
   await b.close()
 })().catch(e => {

@@ -193,6 +193,11 @@ class Vestir(BaseModel):
     ligada: bool
 
 
+class Roupa(BaseModel):
+    personagens: list[str] = Field(min_length=1, max_length=50)
+    texto: DescricaoCurta
+
+
 class Ponto(BaseModel):
     vista: str
     ponto: str

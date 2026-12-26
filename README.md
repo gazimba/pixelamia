@@ -26,9 +26,10 @@ Crie objetos e personagens animados em pixel art para o seu jogo descrevendo o q
 
 - **Transforma um objeto em arma, escudo ou chapéu** e veste vários personagens de uma vez, sem gerar nada de novo.
 - **A peça acompanha a mão e a cabeça** em cada quadro dos movimentos. Se o programa errar o lugar, é só clicar no certo.
+- **Troca a roupa** de vários personagens de uma vez: escreva "armadura de aço" e cada um ganha uma cópia com ela, com o mesmo rosto e a mesma pose, em todas as direções. Os movimentos da cópia são gerados de novo.
 - **Salva em camadas**: o personagem sem nada e cada peça em folhas que se encaixam, para o jogo trocar o equipamento.
 
-Funciona melhor com personagens de roupa simples e mãos vazias. O desenho da peça é o mesmo em todas as vistas. Roupas ainda estão em estudo.
+Funciona melhor com personagens de roupa simples e mãos vazias. O desenho da peça é o mesmo em todas as vistas.
 
 ### Montar cena
 

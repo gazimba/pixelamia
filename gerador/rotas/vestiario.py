@@ -4,7 +4,8 @@ from fastapi.responses import FileResponse
 
 from ..configuracao import VESTIARIO
 from ..modelos import vestiario
-from .formatos import AjusteDePeca, Nome, NovaPeca, Ponto, Vestir
+from ..servicos import geracao
+from .formatos import AjusteDePeca, Nome, NovaPeca, Ponto, Roupa, Vestir
 
 rotas = APIRouter()
 RAIZ = "/api/p/{proj}/vestiario"
@@ -46,6 +47,12 @@ def descartar_peca(proj: str, ident: str, voltar: bool = False):
 @rotas.post(RAIZ + "/vestir")
 def vestir(proj: str, p: Vestir):
     vestiario.por(proj, p.personagens, p.peca, p.ligada)
+    return {"ok": True}
+
+
+@rotas.post(RAIZ + "/roupa")
+def trocar_roupa(proj: str, p: Roupa):
+    geracao.pedir_roupa(proj, p.personagens, p.texto)
     return {"ok": True}
 
 

@@ -322,6 +322,14 @@ $('#descartar').onclick = tentar(async () => {
     }),
   )
 })
+$('#formRoupa').onsubmit = tentar(async e => {
+  e.preventDefault()
+  const texto = $('#roupa').value.trim()
+  if (!marcados.size) throw Error('Marque pelo menos um personagem.')
+  if (!texto) throw Error('Escreva como é a roupa.')
+  await api(P('/roupa'), { personagens: [...marcados], texto })
+  recado('Pedido na fila.')
+})
 $('#busca').oninput = mostrarObjetos
 $('#projeto').onchange = tentar(() => abrirProjeto($('#projeto').value))
 $('#salvar').onclick = tentar(async () => {

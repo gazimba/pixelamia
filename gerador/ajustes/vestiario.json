@@ -6,6 +6,9 @@
   ],
   "arma_atras_com_escudo": ["esquerda"],
   "pontos": { "cabeca": "Cabeça", "mao": "Mão da arma", "outra_mao": "Outra mão" },
+  "roupa": "Dress this exact {tipo} in {roupa}. Keep the same face, hair, head size, pose, empty hands, body size, position, camera angle and plain background. Only the clothes change.",
+  "laminas": ["espada", "espadas", "adaga", "faca", "punhal", "sabre", "katana", "sword", "dagger"],
+  "so_o_chapeu": { "aba": 0.75, "resto_minimo": 0.2 },
   "virada_nas_costas": true,
   "raio_da_mao": 0.045,
   "giro_passo": 15,
@@ -14,11 +17,12 @@
   "ancoras": {
     "faixa_da_cabeca": 0.12,
     "ate_o_rosto": 0.2,
-    "pele": { "luz_minima": 0.45, "tom": [28, 82], "croma": [0.015, 0.13], "rosto_ate": 0.45, "quantos_tons": 4, "perto": 0.045 },
+    "pele": { "luz_minima": 0.32, "mais_escuro_ate": 0.22, "tom": [28, 82], "croma": [0.015, 0.13], "rosto_ate": 0.45, "quantos_tons": 4, "perto": 0.045 },
     "mao": {
       "faixa": [0.5, 0.84],
       "area_minima": 0.0008,
       "longe": 0.25,
+      "braco": { "vistas": ["baixo", "cima"], "salto": 0.04, "meio_da_mao": 0.03, "perto": 0.06 },
       "lugar": {
         "mao": { "baixo": [0.08, 0.69], "cima": [0.92, 0.69], "esquerda": [0.45, 0.69] },
         "outra_mao": { "baixo": [0.92, 0.69], "cima": [0.08, 0.69], "esquerda": [0.45, 0.69] }
@@ -26,7 +30,7 @@
     },
     "seguir": {
       "cabeca": { "raio": 0.11, "desce": 0.1, "alcance": 0.08, "salto": 3 },
-      "mao": { "raio": 0.045, "desce": 0, "alcance": 0.22, "salto": 4, "sem_pele": 60 }
+      "mao": { "raio": 0.045, "desce": 0, "alcance": 0.22, "salto": 4, "sem_pele": 60, "adiante": 0.06 }
     }
   }
 }

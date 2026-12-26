@@ -3,14 +3,18 @@
   "nenhum": "realistic materials in rich natural colors, a few large clear details",
   "sozinho": "still recognizable at a glance, only its look changes: {a}, a few large clear details",
   "misturado": "still recognizable at a glance, designed as one single harmonious piece: the main body is {a}; only its bands, trims and accents are {b}; symmetric, a few large clear details",
+  "leve": "{leve} look, every part in its own natural material and color",
+  "roupa_leve": "{leve} world",
+  "material_proprio": ["pedra", "mármore", "vidro", "cristal", "ouro", "prata", "papel", "palha", "couro", "tecido", "pano", "lã", "osso", "livro", "livros", "pergaminho", "mapa", "carta", "toalha", "tapete", "almofada", "bandeira", "roupa", "chapéu", "gorro", "pão", "bolo", "queijo", "carne", "peixe", "comida", "fruta", "frutas", "maçã", "legumes", "verdura", "sopa", "ovo", "ovos", "flor", "flores", "planta", "árvore", "folha", "cogumelo"],
+  "roupa_simples": ["simples", "lisa", "liso"],
   "temas": [
-    {"id": "medieval", "nome": "Medieval", "objeto": "medieval fantasy design made of hand-carved wood, rough stone and wrought iron", "personagem": "medieval fantasy clothing with leather, linen and iron pieces"},
-    {"id": "atual", "nome": "Atual", "objeto": "present-day everyday design with plain modern materials like painted metal, plastic, glass and concrete", "personagem": "present-day casual clothing"},
-    {"id": "futurista", "nome": "Futurista", "objeto": "sleek futuristic design in white armor plating and dark metal with bold glowing cyan lights", "personagem": "futuristic sci-fi clothing with smooth panels and thin glowing cyan light strips"},
-    {"id": "steampunk", "nome": "Steampunk", "objeto": "steampunk design with brass pipes, copper plates, visible gears and pressure gauges", "personagem": "steampunk clothing with brass buckles, leather straps and small gears"},
-    {"id": "pos-apocaliptico", "nome": "Pós-apocalíptico", "objeto": "post-apocalyptic design patched together from scrap metal, rust, tape and worn tires", "personagem": "post-apocalyptic patched clothing with scrap armor and worn cloth"},
-    {"id": "oriental", "nome": "Oriental antigo", "objeto": "ancient East Asian design with red lacquered wood, curved roof shapes, paper and golden details", "personagem": "ancient East Asian clothing with layered robes and a wide sash"},
-    {"id": "natureza", "nome": "Natureza", "objeto": "living design grown from warm brown wood and roots, with a few big green leaves", "acento": "a few big green leaves and vines", "personagem": "clothing made of leaves, bark and vines"},
-    {"id": "mistico", "nome": "Místico", "acento": "polished gold with one single large glowing cyan crystal in the center", "objeto": "enchanted design in deep violet with polished gold trim, one big glowing cyan rune in the center and large glowing crystals", "personagem": "mystical mage clothing with glowing runes, arcane symbols and crystal ornaments"}
+    {"id": "medieval", "nome": "Medieval", "leve": "medieval fantasy", "objeto": "medieval fantasy design made of hand-carved wood, rough stone and wrought iron", "personagem": "medieval fantasy clothing with leather, linen and iron pieces"},
+    {"id": "atual", "nome": "Atual", "leve": "present-day", "objeto": "present-day everyday design with plain modern materials like painted metal, plastic, glass and concrete", "personagem": "present-day casual clothing"},
+    {"id": "futurista", "nome": "Futurista", "leve": "sleek futuristic", "objeto": "sleek futuristic design in white armor plating and dark metal with bold glowing cyan lights", "personagem": "futuristic sci-fi clothing with smooth panels and thin glowing cyan light strips"},
+    {"id": "steampunk", "nome": "Steampunk", "leve": "steampunk", "objeto": "steampunk design with brass pipes, copper plates, visible gears and pressure gauges", "personagem": "steampunk clothing with brass buckles, leather straps and small gears"},
+    {"id": "pos-apocaliptico", "nome": "Pós-apocalíptico", "leve": "worn post-apocalyptic", "objeto": "post-apocalyptic design patched together from scrap metal, rust, tape and worn tires", "personagem": "post-apocalyptic patched clothing with scrap armor and worn cloth"},
+    {"id": "oriental", "nome": "Oriental antigo", "leve": "ancient East Asian", "objeto": "ancient East Asian design with red lacquered wood, curved roof shapes, paper and golden details", "personagem": "ancient East Asian clothing with layered robes and a wide sash"},
+    {"id": "natureza", "nome": "Natureza", "leve": "natural forest", "objeto": "living design grown from warm brown wood and roots, with a few big green leaves", "acento": "a few big green leaves and vines", "personagem": "clothing made of leaves, bark and vines"},
+    {"id": "mistico", "nome": "Místico", "leve": "enchanted magical", "acento": "polished gold with one single large glowing cyan crystal in the center", "objeto": "enchanted design in deep violet with polished gold trim, one big glowing cyan rune in the center and large glowing crystals", "personagem": "mystical mage clothing with glowing runes, arcane symbols and crystal ornaments"}
   ]
 }

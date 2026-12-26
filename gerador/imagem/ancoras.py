@@ -32,7 +32,9 @@ def tons_da_pele(frente):
     lab = para_lab(cores)
     tom, croma = np.degrees(np.arctan2(lab[:, 2], lab[:, 1])), np.hypot(lab[:, 1], lab[:, 2])
     serve = (lab[:, 0] > c["luz_minima"]) & (tom > c["tom"][0]) & (tom < c["tom"][1]) & (croma > c["croma"][0]) & (croma < c["croma"][1])
-    return lab[serve][np.argsort(-vezes[serve])[:c["quantos_tons"]]]
+    tons = lab[serve][np.argsort(-vezes[serve])[:c["quantos_tons"]]]
+    # perto de um rosto claro, os tons escuros são da barba ou do couro
+    return tons[tons[:, 0] > tons[:, 0].max() - c["mais_escuro_ate"]] if len(tons) else tons
 
 
 def _pele(rgb, dentro, tons):
@@ -78,14 +80,36 @@ def largura_da_cabeca(sprite):
     return int(x.max() - x.min() + 1)
 
 
+def _fim_do_braco(dentro, caixa, na_esquerda):
+    """Onde termina o braço caído ao lado do corpo: a borda de fora volta de repente para a perna. None se ela não voltar."""
+    (_, cima, _, baixo), c = caixa, CFG["mao"]
+    alto = baixo - cima
+    lado = dentro if na_esquerda else dentro[:, ::-1]
+    linhas = range(round(cima + alto * c["faixa"][0]), round(cima + alto * c["faixa"][1]))
+    borda = np.array([lado[y].argmax() if lado[y].any() else lado.shape[1] for y in linhas])
+    saltos = np.flatnonzero(np.diff(borda) >= alto * c["braco"]["salto"])
+    if not len(saltos):
+        return None
+    ponta = saltos[0]
+    recuo = round(alto * c["braco"]["meio_da_mao"])
+    y = linhas[max(0, ponta - recuo)]
+    x = borda[max(0, ponta - 2 * recuo):ponta + 1].min() + recuo
+    return np.array([x if na_esquerda else dentro.shape[1] - 1 - x, y])
+
+
 def mao(sprite, vista, tons, qual="mao"):
     """O meio de uma das mãos: "mao" segura a arma, "outra_mao" o escudo. Sem pele à vista, o lugar onde ela costuma ficar."""
     rgb, dentro = _pixels(sprite)
-    esq, cima, dir_, baixo = _caixa(dentro)
+    caixa = esq, cima, dir_, baixo = _caixa(dentro)
     alto, largo, c = baixo - cima, dir_ - esq, CFG["mao"]
     onde = c["lugar"][qual][vista]
     alvo = np.array([esq + largo * onde[0], cima + alto * onde[1]])
     pele = _pele(rgb, dentro, tons)
+    ponta = _fim_do_braco(dentro, caixa, onde[0] < 0.5) if vista in c["braco"]["vistas"] else None
+    if ponta is not None:
+        alvo = ponta
+        y, x = np.indices(dentro.shape)
+        pele &= np.hypot(x - alvo[0], y - alvo[1]) <= alto * c["braco"]["perto"]  # sem isto, um braço nu puxaria a mão para o cotovelo
     pele[:round(cima + alto * c["faixa"][0])] = False
     pele[round(cima + alto * c["faixa"][1]):] = False
     minimo, melhor, menor = c["area_minima"] * alto ** 2, alvo, c["longe"] * alto
@@ -130,11 +154,22 @@ def _melhor_caminho(custos, salto):
     return [pos[k] for k in caminho[::-1]]
 
 
-def _falta_de_pele(quadro, tons, ponto, busca):
-    """De 0 a 1 em cada lugar da grade: quanto falta para o miolo dele ser todo de pele."""
-    pele, (x, y), folga = _pele(*quadro, tons).astype(float), ponto, busca + 1
+def _so_de_mao(quadro, tons, ponto, busca, adiante):
+    """De 0 a 2 em cada lugar da grade: quanto falta para o miolo ser de pele, mais quanta pele continua dali para baixo.
+
+    A mão é a ponta do braço. Um lugar com pele em volta e mais pele adiante é o antebraço.
+    """
+    pele, (x, y), folga = _pele(*quadro, tons).astype(float), ponto, busca + 1 + adiante
     m = np.pad(pele, folga)[y:y + 2 * folga + 1, x:x + 2 * folga + 1]
-    return 1 - sum(m[1 + v:m.shape[0] - 1 + v, 1 + h:m.shape[1] - 1 + h] for v in (-1, 0, 1) for h in (-1, 0, 1)) / 9
+
+    def miolo(dv, dh):
+        ini, lado = adiante, 2 * busca + 1
+        return sum(m[1 + ini + v + dv:1 + ini + v + dv + lado, 1 + ini + h + dh:1 + ini + h + dh + lado]
+                   for v in (-1, 0, 1) for h in (-1, 0, 1)) / 9
+    # em diagonal a distância é a mesma, por isso 0,7
+    torto = round(adiante * 0.7)
+    continua = np.max([miolo(adiante, 0), miolo(torto, torto), miolo(torto, -torto)], axis=0)
+    return 1 - miolo(0, 0) + continua
 
 
 def seguir(parado, quadros, ponto, parte, tons=()):
@@ -148,7 +183,7 @@ def seguir(parado, quadros, ponto, parte, tons=()):
     quadros = [_pixels(q) for q in quadros]
     custos = [_diferencas(modelo, q, centro, raio, busca) for q in quadros]
     if len(tons):
-        custos = [k + c["sem_pele"] * _falta_de_pele(q, tons, centro, busca) for k, q in zip(custos, quadros)]
+        custos = [k + c["sem_pele"] * _so_de_mao(q, tons, centro, busca, round(alto * c["adiante"])) for k, q in zip(custos, quadros)]
     return [(int(ponto[0] + j - busca), int(ponto[1] + i - busca)) for i, j in _melhor_caminho(custos, c["salto"])]
 
 

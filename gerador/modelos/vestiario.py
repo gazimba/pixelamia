@@ -22,7 +22,9 @@ from ..imagem.animar import folha
 from ..imagem.basico import em_png, encolher
 from ..imagem.cena import recortar
 from ..imagem.cores import INTENSIDADES, pintar
+from ..imagem.pecas import ponta_para_cima, so_o_chapeu
 from ..imagem.vestir import espelhar, girar, vestir
+from ..textos.dicionario import cita
 from . import objetos, personagens, projetos
 
 PARTES = {p["id"]: p for p in CFG["partes"]}
@@ -62,6 +64,10 @@ def _desenhar(proj, peca):
     with Image.open(raiz(proj) / f"{peca['id']}-bruto.png") as bruta:
         im = encolher(bruta, peca["px"], projeto)
     im = recortar(pintar([im], projeto["cores"], INTENSIDADES.get(peca["intensidade"]))[0])
+    if peca["parte"] == "cabeca":
+        im = so_o_chapeu(im, **CFG["so_o_chapeu"])
+    elif cita(peca["nome"], CFG["laminas"]):
+        im = ponta_para_cima(im)
     im.save(raiz(proj) / f"{peca['id']}.png")
     peca.update(largura=im.width, altura=im.height, versao=peca["versao"] + 1)
 

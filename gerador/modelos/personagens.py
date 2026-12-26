@@ -15,7 +15,7 @@ import time
 import numpy as np
 from PIL import Image, ImageOps
 
-from ..configuracao import CONFIG, IDEIAS
+from ..configuracao import CONFIG, IDEIAS, VESTIARIO
 from ..erros import AgoraNao, ErroDePedido, NaoExiste
 from ..imagem import armas, bonecos, capa
 from ..imagem.animar import folha, gif
@@ -323,10 +323,20 @@ def pedido_de_desenho(ficha, direcao, estilo, primeiro=False):
     estilo = f"{estilo}, {CFG['acabamento']}"
     descricao = [traduzir(ficha["texto"])]
     if primeiro:
-        descricao += [_olhos(ficha), temas.frase(ficha.get("temas", ()), "personagem")]
+        descricao += [_olhos(ficha), temas.frase(ficha.get("temas", ()), "personagem", ficha["texto"])]
     # "copia": o estilo de um redesenho vem da imagem; descrever outro muda o personagem
     return _montar(CFG["pedidos"][qual], vista=_vista(ficha, direcao), corpo=c["texto"], modelo=c["modelo"], estilo=estilo,
                    copia=CFG["copia"], tipo=c["tipo"], texto=", ".join(filter(None, descricao)))
+
+
+def de_roupa_nova(ficha, roupa):
+    """A ficha da mesma pessoa com outra roupa. Do texto antigo fica só o começo, que diz quem ela é: o resto descreve a roupa velha."""
+    quem = ficha["texto"].split(",")[0].strip()
+    return {k: ficha.get(k) for k in (*IGUAIS_NA_LINHA, "passo")} | {"texto": f"{quem}, {roupa}", "linha": linha_de(ficha)}
+
+
+def pedido_de_roupa(ficha, roupa):
+    return _montar(VESTIARIO["roupa"], tipo=CORPOS[ficha["corpo"]]["tipo"], roupa=traduzir(roupa))
 
 
 def poses_de(ficha, movimento):

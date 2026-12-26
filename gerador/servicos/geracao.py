@@ -70,7 +70,7 @@ def pedir_objeto(proj, texto, px, quantas, molde="livre", toques=(), temas_pedid
     elif MOLDES[molde]["formas"] and angulo["moldes"]:
         referencia, tipo = desenhar_molde(MOLDES[molde]), "molde"
     # o objeto escrito vem sempre primeiro; tema e detalhes só mudam a aparência dele
-    partes = [traduzir(texto), temas.frase(temas_pedidos, "objeto"), *(projeto["toques"][t]["texto"] for t in toques)]
+    partes = [traduzir(texto), temas.frase(temas_pedidos, "objeto", texto), *(projeto["toques"][t]["texto"] for t in toques)]
     descricao = ", ".join(filter(None, partes))
     for estilo, visto in vistos:
         tracos = ", ".join([visto["estilo"], angulo["texto"], CONFIG["acabamento"]])
@@ -177,9 +177,13 @@ def _desenhar(proj, ficha, direcao, base):
         dado = _detalhar(ficha, pequeno)
         ficha.pop("passo")  # o desenho é outro: a escala sai dele
         pequeno = personagens.pequeno(proj, ficha, direcao, dado)
-    if personagens.CORPOS[ficha["corpo"]].get("retoque", True):
-        pequeno = _retocar(pequeno, "de_costas" if direcao == "cima" else "personagem", projeto["cores"])
-    return dado, pequeno
+    return dado, _retocar_personagem(ficha, direcao, pequeno, projeto)
+
+
+def _retocar_personagem(ficha, direcao, pequeno, projeto):
+    if not personagens.CORPOS[ficha["corpo"]].get("retoque", True):
+        return pequeno
+    return _retocar(pequeno, "de_costas" if direcao == "cima" else "personagem", projeto["cores"])
 
 
 def _desenhar_frente(ident, proj, ficha, imagem):
@@ -192,6 +196,21 @@ def _desenhar_direcao(_, proj, ident, direcao):
     with Image.open(personagens.pasta(proj, ident) / f"{personagens.FRENTE}-bruto.png") as frente:
         base = frente.convert("RGB")
     personagens.por_direcao(proj, ident, direcao, *_desenhar(proj, ficha, direcao, base))
+
+
+def _trocar_roupa(novo, proj, ident, roupa):
+    """Outro personagem, igual ao primeiro, com a roupa nova. Cada direção sai do desenho dela, por isso a pose e o rosto ficam."""
+    de = personagens.ler(proj, ident)
+    ficha, pedido = personagens.de_roupa_nova(de, roupa), personagens.pedido_de_roupa(de, roupa)
+    projeto = projetos.com_estilo(projetos.ler(proj), ficha["estilo"])
+    semente = semente_nova()  # a mesma em todas as direções, para a roupa sair parecida
+    for direcao, bruto in personagens.brutos(proj, ident).items():
+        dado = motor.gerar(pedido, semente, [motor.enviar(bruto)])
+        pequeno = _retocar_personagem(ficha, direcao, personagens.pequeno(proj, ficha, direcao, dado), projeto)
+        if direcao == personagens.FRENTE:
+            personagens.novo(proj, novo, ficha, dado, pequeno)
+        else:
+            personagens.por_direcao(proj, novo, direcao, dado, pequeno)
 
 
 def _desenhar_poses(proj, ficha, direcao, movimento):
@@ -246,6 +265,13 @@ def pedir_linha(proj, ident, textos, comum, quantas):
     iguais = {k: modelo.get(k) for k in personagens.IGUAIS_NA_LINHA} | {"linha": personagens.linha_de(modelo)}
     for texto in textos:
         _por_personagem(proj, iguais | {"texto": ", ".join(filter(None, [texto, comum]))}, None, quantas)
+
+
+def pedir_roupa(proj, idents, roupa):
+    """Uma cópia de cada personagem com a roupa nova, em todas as direções que ele já tem."""
+    if any(not personagens.e_gente(personagens.ler(proj, i)) for i in idents):
+        raise ErroDePedido("Só dá para trocar a roupa de gente. Desmarque os bichos.")
+    fila.por(Trabalho(proj, "Roupa: " + roupa, [partial(_trocar_roupa, proj=proj, ident=i, roupa=roupa) for i in idents]))
 
 
 def pedir_direcoes(proj, ident, direcoes):
