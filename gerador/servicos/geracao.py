@@ -110,7 +110,7 @@ def _repetir(gerar, nota, cfg):
 
 
 def _conferencia_das_costas(ficha, base, tambem=()):
-    """De costas valem a roupa, a capa inteira e as armas no lugar. A nota é a da pior parte, em relação ao mínimo dela."""
+    """De costas valem a roupa e a capa inteira. A nota é a da pior parte, em relação ao mínimo dela."""
     notas = [(partial(vista.vestido, frente=base), vista.CFG["vestido"])] if personagens.e_gente(ficha) else []
     notas += tambem
     if personagens.mostra_capa(ficha, "cima"):
@@ -118,17 +118,6 @@ def _conferencia_das_costas(ficha, base, tambem=()):
         notas.append((partial(capa.inteira, cor=cor), capa.CFG["minimo"]))
     elif notas and not personagens.tem_coisas_na_mao(ficha):  # a capa cobre os ombros, e a arma esconde o braço
         notas.append((partial(vista.mesma_roupa, frente=base), vista.CFG["mesma_roupa"]))
-    coisas = personagens.coisas_na_mao(ficha, "cima", base)
-    if coisas:
-        corpo = personagens.boneco_vestido(ficha, "cima", base)
-        notas.append((partial(armas.aparecem, boneco=corpo, coisas=coisas), armas.CFG["minimo"]))
-        guia, arma = personagens.boneco(ficha, "cima", base), personagens.arma_de_costas(ficha, base)
-        notas.append((partial(armas.sem_sobra, guia=guia), 1 - armas.CFG["sobra"]["ate"]))
-        notas.append((lambda desenho: max(armas.CFG["nota_da_repetida"], armas.uma_de_cada(desenho, corpo, coisas)), 1))
-        if arma:
-            recorte, lado = arma
-            notas.append((partial(armas.braco_solto, boneco=corpo, guia=guia, arma=recorte, lado=lado), 1 - armas.CFG["vao"]["cheio"]))
-            notas.append((partial(armas.so_o_escudo, guia=guia, lado=lado), 1 - armas.CFG["cabo_extra"]["tamanho"]))
     return _a_pior(notas, capa.CFG["tentativas"]) if notas else None
 
 
@@ -180,10 +169,7 @@ def _desenho_grande(ficha, direcao, base, estilo, guia=None, pose="", tambem=())
         return motor.gerar(pedido, semente_nova(), enviadas)
 
     conferir = _conferencia(ficha, direcao, base, tambem)
-    dado = _repetir(gerar, *conferir) if conferir else gerar()
-    if base is not None:
-        dado = _em_png(personagens.sem_repetidas(ficha, direcao, base, _abrir(dado)))
-    return dado
+    return _repetir(gerar, *conferir) if conferir else gerar()
 
 
 def _de_maos_vazias(proj, ficha, base):
@@ -221,14 +207,14 @@ def _pecas_sozinhas(proj, ficha, base):
 
 
 def _costas_armadas(proj, ficha, base, estilo):
-    """De costas, o corpo é desenhado de punho fechado no lugar certo, e a arma e o escudo entram por trás dele.
+    """De costas, o corpo é desenhado de punho fechado no lugar certo, e a arma e o escudo entram em camadas.
 
     Vendo a mão da frente, o modelo repete os dedos nas costas; por isso ele nunca vê o personagem de costas com a arma.
     """
     arma, pega, escudo = personagens.na_mao_de_costas(ficha, base)
     if not pega and not escudo:
         return _desenho_grande(ficha, "cima", base, estilo)
-    livre, partes = _de_maos_vazias(proj, ficha, base), []
+    livre, atras, na_frente = _de_maos_vazias(proj, ficha, base), [], []
     guia, pose, tambem, dobrado = None, "", (), bool(pega) and personagens.braco_dobrado(ficha)
     if pega:
         guia = personagens.boneco_vestido(ficha, "cima", base, pega)
@@ -238,11 +224,13 @@ def _costas_armadas(proj, ficha, base, estilo):
     costas = vista.sem_tinta(costas, base)
     sozinhas = _pecas_sozinhas(proj, ficha, base)
     if escudo:
-        partes.append(empunhar.escudo_no_braco(costas.size, sozinhas["escudo"], escudo))
+        atras.append(empunhar.escudo_no_braco(costas, sozinhas["escudo"], escudo, armas.altura_de(base)))
     if pega:
         punho = empunhar.achar_punho(costas, pega, dobrado)
-        partes.append(empunhar.arma_na_mao(costas.size, sozinhas["arma"], pega, punho, arma, pela_guarda=not dobrado))
-    return _em_png(empunhar.por_tras(costas, partes))
+        cabo, lamina = empunhar.arma_na_mao(costas.size, sozinhas["arma"], pega, punho, arma, pela_guarda=not dobrado)
+        atras.append(cabo)
+        na_frente += [lamina] if lamina else []
+    return _em_png(empunhar.em_camadas(costas, atras, na_frente))
 
 
 def _desenhar(proj, ficha, direcao, base):

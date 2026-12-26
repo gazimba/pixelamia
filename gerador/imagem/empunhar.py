@@ -1,7 +1,8 @@
 """Encaixa a arma e o escudo, desenhados sozinhos, no corpo visto de costas.
 
 De costas o braço e a mão ficam entre quem olha e a arma. Por isso ela entra por trás do desenho do corpo: o punho cobre o cabo,
-e nunca aparecem os dedos da frente. As medidas saem do desenho de frente, espelhado.
+e nunca aparecem os dedos da frente. A espada tem duas camadas: o cabo passa por trás da mão, a guarda e a lâmina pela frente dela.
+As medidas saem do desenho de frente, espelhado.
 """
 from typing import NamedTuple
 
@@ -24,6 +25,7 @@ class Pega(NamedTuple):
     total: float  # da arma inteira; na espada, só a lâmina
     altura: float  # do personagem
     lado: int  # 1 se está à direita de quem olha
+    grossura: float = 0  # da lâmina; 0 quando vale a do desenho sozinho
 
 
 def _pontos(tem):
@@ -98,7 +100,9 @@ def pega_da_espada(arma, mao):
     na_reta = (np.abs(de_lado) < c["alcance"] * mao.altura) & (ao_longo >= 0)
     lamina = _guarda(ao_longo[na_reta], de_lado[na_reta], mao.altura) or c["sem_guarda"] * mao.altura
     x, y = ponta + volta - eixo * (volta @ eixo) - eixo * (lamina + c["punho"] * mao.altura)
-    return Pega(float(x), float(y), tuple(eixo), lamina, lamina, mao.altura, mao.lado)
+    meio = np.abs(ao_longo - lamina / 2) < 0.1 * lamina
+    grossura = float(_largura_no_meio(de_lado[na_reta & meio]))
+    return Pega(float(x), float(y), tuple(eixo), lamina, lamina, mao.altura, mao.lado, grossura)
 
 
 def _do_lado_da_mao(arma, mao):
@@ -139,6 +143,22 @@ def _linha_da_guarda(m):
     return float(np.flatnonzero(larguras == larguras.max()).mean())
 
 
+def _fim_da_guarda(m):
+    """Na espada em pé, a primeira linha do cabo, logo abaixo da guarda."""
+    larguras, guarda = m.sum(1), int(_linha_da_guarda(m))
+    cabo = np.median(larguras[guarda:])
+    return guarda + int(np.argmax(larguras[guarda:] <= CFG["guarda"]["mais_larga"] * cabo))
+
+
+def _afinar(peca, pega):
+    """A espada com a lâmina na grossura da frente: sozinha, o modelo a desenha mais larga."""
+    m = np.asarray(peca)[..., 3] > 127
+    guarda = _linha_da_guarda(m)
+    lamina = np.median(m[int(guarda * 0.3):int(guarda * 0.7)].sum(1))
+    fina = pega.grossura * guarda / max(1, pega.total * lamina)
+    return peca.resize((max(1, round(peca.width * np.clip(fina, *CFG["afina"]))), peca.height), Image.LANCZOS)
+
+
 def _no_lugar(tela, peca, pega_na_peca, escala, ponta, destino):
     """A peça na tela, com `pega_na_peca` em `destino` e o alto dela apontando para `ponta`."""
     # cada ponto da tela vem de: gira de volta, desfaz a escala, soma a pega
@@ -154,36 +174,66 @@ def _parecido(a, b):
 
 
 def arma_na_mao(tela, sozinha, pega, punho, arma_na_frente, pela_guarda=False):
-    """A arma sozinha no tamanho e no ângulo da frente, com o cabo no `punho`. Fica virada para o lado que combina com a da frente."""
-    peca = em_pe(sozinha)
+    """A arma sozinha no tamanho e no ângulo da frente, com o cabo no `punho`, virada para o lado que combina com a da frente.
 
-    def por(im, destino):
+    Devolve o que passa por trás da mão e o que passa pela frente dela, que só a espada (`pela_guarda`) tem.
+    """
+    peca = em_pe(sozinha)
+    if pela_guarda and pega.grossura:
+        peca = _afinar(peca, pega)
+
+    def por(im, destino, so_ate=None):
         m = np.asarray(im)[..., 3] > 127
         if pela_guarda:
             guarda = _linha_da_guarda(m)
-            escala, linha = pega.total / max(1, guarda), guarda + (m.shape[0] - guarda) / 2
+            escala = pega.total / max(1, guarda)
+            linha = guarda + CFG["punho"]["ate_a_guarda"] * pega.altura / escala
         else:
             escala = pega.total / m.shape[0]
             linha = pega.adiante / escala
         coluna = np.flatnonzero(m[min(int(linha), m.shape[0] - 1)])
+        if so_ate:
+            im = im.copy()
+            im.paste((0, 0, 0, 0), (0, so_ate, *im.size))
         return _no_lugar(tela, im, (coluna.mean() if len(coluna) else m.shape[1] / 2, linha), escala, pega.ponta, destino)
 
     virada = max((peca, ImageOps.mirror(peca)), key=lambda im: _parecido(por(im, (pega.x, pega.y)), arma_na_frente))
-    return por(virada, punho)
+    na_frente = por(virada, punho, _fim_da_guarda(np.asarray(virada)[..., 3] > 127)) if pela_guarda else None
+    return por(virada, punho), na_frente
 
 
-def escudo_no_braco(tela, sozinho, na_frente):
-    """O lado de dentro do escudo onde ele está na frente, espelhado, mais estreito: de costas o braço o segura quase de perfil.
+def escudo_no_braco(costas, sozinho, na_frente, altura_do_corpo):
+    """O lado de dentro do escudo preso no antebraço que está caído, quase de perfil: o braço passa por cima dele.
 
-    `na_frente`: recorte só do escudo. O corpo cobre a parte de dentro; a beira de fora fica no lugar.
+    `na_frente`: recorte só do escudo, de onde saem a altura e o lado.
     """
-    esq, cima, dir_, baixo = na_frente.getbbox()
-    altura = baixo - cima
-    largura = round(min(sozinho.width / sozinho.height, 1) * altura * CFG["escudo"]["estreita"])
-    saida, da_esquerda = Image.new("RGBA", tela), (esq + dir_) / 2 < tela[0] / 2
-    entra = round(altura * CFG["escudo"]["entra"])
-    saida.paste(sozinho.resize((largura, altura), Image.LANCZOS), (esq + entra if da_esquerda else dir_ - largura - entra, cima))
+    c, (esq, cima, dir_, baixo) = CFG["escudo"], na_frente.getbbox()
+    lado = 1 if esq + dir_ > costas.width else -1
+    altura = round(min(baixo - cima, c["maior"] * altura_do_corpo))
+    largura = round(altura * c["estreito"])
+    x, y = _mao_caida(costas, altura_do_corpo, lado)
+    dentro = x - lado * c["alem_da_mao"] * altura_do_corpo  # a beira que fica atrás do corpo
+    saida = Image.new("RGBA", costas.size)
+    saida.paste(sozinho.resize((largura, altura), Image.LANCZOS),
+                (round(dentro if lado > 0 else dentro - largura), round(y - c["acima_da_mao"] * altura_do_corpo - altura / 2)))
     return saida
+
+
+def _mao_caida(costas, altura, lado):
+    """A mão do braço caído, sem saber antes onde ela está."""
+    m, c = recortar(costas)[1], CFG["punho"]
+    raio, meio = c["raio"] * altura, m.shape[1] // 2
+    topo = np.nonzero(m[:, meio - 30:meio + 30].any(1))[0][0]
+    linhas = np.arange(*(int(topo + p * altura) for p in c["caida"]))
+    fora = _beira(m if lado > 0 else m[:, ::-1], linhas)
+    y = _fim_do_braco(linhas, fora, raio, linhas.mean())
+    x = fora[np.abs(linhas - y) <= raio / 2 + 1].max() - raio
+    return (x if lado > 0 else m.shape[1] - 1 - x), y
+
+
+def _beira(m, linhas):
+    """A última coluna com desenho em cada linha."""
+    return np.array([np.flatnonzero(m[y])[-1] if m[y].any() else 0 for y in linhas])
 
 
 def achar_punho(costas, pega, dobrado):
@@ -193,7 +243,7 @@ def achar_punho(costas, pega, dobrado):
     lado = m if pega.lado > 0 else m[:, ::-1]
     x = pega.x if pega.lado > 0 else m.shape[1] - 1 - pega.x
     linhas = np.arange(max(0, int(pega.y - perto)), min(m.shape[0], int(pega.y + perto) + 1))
-    fora = np.array([np.flatnonzero(lado[y])[-1] if lado[y].any() else 0 for y in linhas])
+    fora = _beira(lado, linhas)
     y = linhas[fora >= fora.max() - raio].mean() if dobrado else _fim_do_braco(linhas, fora, raio, pega.y)
     x = fora[np.abs(linhas - y) <= raio / 2 + 1].max() - raio
     return (float(x if pega.lado > 0 else m.shape[1] - 1 - x), float(y))
@@ -212,13 +262,13 @@ def punho_no_lugar(costas, pega, dobrado):
     return max(0.0, 1 - float(np.hypot(x - pega.x, y - pega.y)) / (CFG["punho"]["longe"] * pega.altura))
 
 
-def por_tras(costas, pecas):
-    """O corpo de costas com as peças atrás dele."""
+def em_camadas(costas, atras, na_frente=()):
+    """O corpo de costas entre as peças de trás e as da frente dele."""
     rgb, m = recortar(costas)
+    corpo = Image.fromarray(np.dstack([rgb, m * 255]).astype(np.uint8), "RGBA")
     im = Image.new("RGB", costas.size, "white")
-    for p in pecas:
+    for p in (*atras, corpo, *na_frente):
         im.paste(p, mask=p.getchannel("A").point(lambda v: 255 * (v > 127)))
-    im.paste(Image.fromarray(rgb), mask=Image.fromarray(m.astype(np.uint8) * 255))
     return im
 
 

@@ -3,7 +3,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from test_desenho import _guerreiro
 
-from gerador.imagem import empunhar
+from gerador.imagem import armas, empunhar
 from gerador.modelos import personagens
 from gerador.servicos import geracao
 
@@ -38,8 +38,9 @@ def test_cajado_de_costas_fica_atras_do_punho():
     corpo = personagens.boneco_vestido(ficha, "cima", frente, pega)
     assert empunhar.punho_no_lugar(corpo, pega, True) >= empunhar.CFG["punho"]["minimo"]
     punho = empunhar.achar_punho(corpo, pega, True)
-    posta = empunhar.arma_na_mao(corpo.size, empunhar.recorte(_em_pe(40, AZUL, torta=20)), pega, punho, arma)
-    tem = _onde(empunhar.por_tras(corpo, [posta]), AZUL)
+    posta, na_frente = empunhar.arma_na_mao(corpo.size, empunhar.recorte(_em_pe(40, AZUL, torta=20)), pega, punho, arma)
+    assert na_frente is None  # só a espada tem camada da frente
+    tem = _onde(empunhar.em_camadas(corpo, [posta]), AZUL)
     x, y = (round(v) for v in punho)
     assert not tem[y - 5:y + 5, x - 5:x + 5].any() and tem[:y - 60].any() and tem[y + 60:].any()
     assert abs(np.ptp(np.nonzero(tem.any(1))[0]) - pega.total) < 40 and np.ptp(np.nonzero(tem.any(0))[0]) < 120  # inteiro e em pé
@@ -57,9 +58,32 @@ def test_espada_segue_a_lamina_e_o_escudo_aparece_so_do_outro_lado():
     arma, pega, escudo = personagens.na_mao_de_costas(FICHA, frente)
     assert pega.lado == 1 and pega.ponta[0] > 0.5 and pega.ponta[1] > 0.5  # para baixo e para fora
     corpo = personagens.boneco_vestido(FICHA, "cima", frente, pega)
-    peca = empunhar.escudo_no_braco(corpo.size, empunhar.recorte(_em_pe(800, OCRE)), escudo)
-    tem = _onde(empunhar.por_tras(corpo, [peca]), OCRE)
+    peca = empunhar.escudo_no_braco(corpo, empunhar.recorte(_em_pe(800, OCRE)), escudo, armas.altura_de(frente))
+    tem = _onde(empunhar.em_camadas(corpo, [peca]), OCRE)
     assert tem[:, :512].any() and not tem[:, 512:].any()
+
+
+def _espada():
+    """Em pé, com a ponta para cima: lâmina azul, guarda e cabo ocres."""
+    im = Image.new("RGB", (1024, 1024), "white")
+    d = ImageDraw.Draw(im)
+    d.rectangle((480, 80, 544, 700), fill=AZUL)
+    d.rectangle((400, 700, 624, 740), fill=OCRE)
+    d.rectangle((494, 740, 530, 940), fill=OCRE)
+    return im
+
+
+def test_cabo_da_espada_passa_atras_da_mao_e_a_guarda_na_frente():
+    frente = _guerreiro()
+    arma, pega, _ = personagens.na_mao_de_costas(FICHA, frente)
+    corpo = personagens.boneco_vestido(FICHA, "cima", frente, pega)
+    punho = empunhar.achar_punho(corpo, pega, False)
+    inteira, na_frente = empunhar.arma_na_mao(corpo.size, empunhar.recorte(_espada()), pega, punho, arma, pela_guarda=True)
+    pronto = empunhar.em_camadas(corpo, [inteira], [na_frente])
+    x, y = (round(v) for v in punho)
+    assert np.asarray(inteira)[y, x, 3] and not np.asarray(na_frente)[y, x, 3]  # a mão fecha no cabo
+    guarda = np.asarray(na_frente)[..., 3] > 200
+    assert guarda.any() and (np.asarray(pronto)[guarda] == np.asarray(na_frente)[guarda][:, :3]).all()
 
 
 def test_peca_sozinha_nao_pode_ser_uma_pessoa():
@@ -101,3 +125,28 @@ def test_ombreira_que_some_de_costas_e_refeita():
     sem = frente.copy()
     ImageDraw.Draw(sem).rectangle((380, 260, 644, 440), fill=(90, 40, 110))
     assert geracao.vista.mesma_roupa(sem, frente) < geracao.vista.CFG["mesma_roupa"] < geracao.vista.mesma_roupa(frente, frente)
+
+
+def test_cabo_do_machado_e_medido_ate_o_fim():
+    ficha, frente = {"texto": "bárbaro, machado de guerra", "corpo": "heroico"}, Image.new("RGB", (1024, 1024), "white")
+    d = ImageDraw.Draw(frente)
+    d.rectangle((412, 120, 612, 920), fill=(90, 40, 110))
+    d.rectangle((320, 440, 420, 490), fill=(90, 40, 110))
+    d.rectangle((306, 130, 330, 740), fill=(110, 70, 30))
+    d.rectangle((260, 130, 376, 230), fill=(90, 90, 110))
+    pega = personagens.na_mao_de_costas(ficha, frente)[1]
+    assert abs(pega.total - 610) < 40
+
+
+def test_aco_que_volta_roxo_perde_a_tinta():
+    def pessoa(roupa, braco):
+        im = Image.new("RGB", (1024, 1024), "white")
+        d = ImageDraw.Draw(im)
+        d.rectangle((370, 100, 654, 900), fill=roupa)
+        d.rectangle((370, 345, 654, 500), fill=braco)
+        return im
+    frente = pessoa((120, 122, 135), (100, 102, 115))
+    limpa = np.asarray(geracao.vista.sem_tinta(pessoa((130, 116, 142), (110, 96, 122)), frente)).astype(int)
+    assert np.ptp(limpa[260, 400]) < 18 and tuple(limpa[5, 5]) == (255, 255, 255)
+    outra = pessoa((120, 122, 135), (170, 60, 50))
+    assert geracao.vista.sem_tinta(outra, frente) is outra

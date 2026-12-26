@@ -23,6 +23,12 @@ def _altura(m):
     return (linhas[0], linhas[-1]) if len(linhas) else (0, m.shape[0])  # desenho sem figura no meio
 
 
+def altura_de(desenho):
+    """Altura do corpo no desenho, sem contar a arma mais alta que ele."""
+    topo, base = _altura(recortar(desenho)[1])
+    return float(base - topo)
+
+
 def _encaixe(boneco, frente):
     """(escala, primeira linha do boneco, primeira linha do personagem) para um ficar do tamanho do outro."""
     (a0, a1), (b0, b1) = _altura(corpo(boneco)), _altura(recortar(frente)[1])
@@ -93,13 +99,6 @@ def ao_lado(boneco, coisas):
         if caixa:  # `ponto`: a arma encosta na mão pela ponta de dentro; o escudo, pelo meio
             coisa = coisa.crop(caixa)
             im.paste(coisa, (round(lugar - coisa.width * ponto / 2), caixa[1]), coisa)
-    return im
-
-
-def por_atras(boneco, coisas):
-    """O boneco com as coisas na mão atrás dele: de costas, o braço e a capa ficam na frente do escudo."""
-    im = boneco.convert("RGB")
-    im.paste(coisas, mask=Image.fromarray(_a_mostra(boneco, coisas).astype(np.uint8) * 255))
     return im
 
 
@@ -221,40 +220,10 @@ def afastar(coisas, mao):
     return Image.fromarray(np.where(movida[..., 3:] > 0, movida, parada)), mao._replace(x=mao.x + anda)
 
 
-def sem_dedos(desenho, mao):
-    """O desenho com a mão da arma lisa, da cor dela: vendo os dedos de frente, o modelo os repete nas costas."""
-    rgb, m = recortar(desenho)
-    linhas, colunas = np.ogrid[:m.shape[0], :m.shape[1]]
-    onde = m & (np.hypot(colunas - mao.x, linhas - mao.y) < CFG["mao"]["raio"] * mao.altura)
-    if not onde.any():
-        return desenho
-    saida = np.asarray(desenho.convert("RGB")).copy()
-    saida[onde] = np.median(rgb[onde], 0)
-    return Image.fromarray(saida)
-
-
-def sem_a_arma(desenho, coisas, mao):
-    """O desenho sem a arma e a mão que a segura: vendo as duas por cima do braço, o modelo as repete assim nas costas."""
-    tem = (np.asarray(coisas)[..., 3] > 0) & _do_lado(coisas.size[::-1], mao.lado)
-    perto = ndimage.binary_dilation(tem, iterations=CFG["fino"] * 2) & _do_lado(tem.shape, mao.lado)
-    return Image.composite(Image.new("RGB", desenho.size, "white"), desenho.convert("RGB"), Image.fromarray(perto))
-
-
 def no_boneco(boneco, frente, x, y):
     """O ponto (x, y) da tela no boneco antes de `do_tamanho_de`."""
     escala, a0, b0 = _encaixe(boneco, frente)
     return (x - boneco.width / 2) / escala + boneco.width / 2, (y - b0) / escala + a0
-
-
-def _a_mostra(boneco, coisas):
-    return (np.asarray(coisas)[..., 3] > 0) & ~corpo(boneco)
-
-
-def aparecem(desenho, boneco, coisas):
-    """De 0 a 1, quanto do que o boneco não cobre foi mesmo desenhado no lugar. Entre a arma e o escudo, vale o pior."""
-    onde, m = _a_mostra(boneco, coisas), recortar(desenho)[1]
-    partes = [onde & _do_lado(onde.shape, lado) for lado in (-1, 1)]
-    return min([float(m[p].mean()) for p in partes if p.sum() > CFG["solto"]], default=1.0)
 
 
 def sem_sobra(desenho, guia, ate=None):
@@ -268,57 +237,3 @@ def sem_sobra(desenho, guia, ate=None):
     fora = ndimage.binary_opening(m & ~ndimage.binary_dilation(corpo(guia), iterations=c["folga"]), iterations=CFG["fino"])
     partes, n = ndimage.label(fora)
     return 1 - float(np.bincount(partes.ravel())[1:].max() / recortar(desenho)[1].sum()) if n else 1.0
-
-
-def braco_solto(desenho, boneco, guia, arma, lado):
-    """De 0 a 1, quanto do vão entre o braço e a arma ficou vazio. Cheio, é um segundo escudo atrás do braço.
-
-    `boneco`: sem nada na mão. `guia`: com as coisas no lugar. `arma`: recorte só dela.
-    """
-    metade = _do_lado(corpo(guia).shape, lado)
-    do_corpo = corpo(boneco) & metade
-    da_arma = (np.asarray(arma)[..., 3] > 0) & metade & ~do_corpo
-    dentro, fora = (do_corpo, da_arma) if lado > 0 else (do_corpo[:, ::-1], da_arma[:, ::-1])
-    vao = np.logical_or.accumulate(dentro, 1) & np.logical_or.accumulate(fora[:, ::-1], 1)[:, ::-1]
-    vao = (vao if lado > 0 else vao[:, ::-1]) & ~ndimage.binary_dilation(corpo(guia), iterations=CFG["vao"]["folga"])
-    return 1 - float(recortar(desenho)[1][vao].mean()) if vao.sum() > CFG["solto"] else 1.0
-
-
-def so_o_escudo(desenho, guia, lado):
-    """De 0 a 1: perde pontos o desenho com outro cabo saindo do lado do escudo, o contrário de `lado`. Só da cintura para cima."""
-    c, m = CFG["cabo_extra"], recortar(desenho)[1]
-    topo, base = _altura(m)
-    fora = m & _do_lado(m.shape, -lado) & ~ndimage.binary_dilation(corpo(guia), iterations=c["folga"])
-    fora[int(topo + c["ate"] * (base - topo)):] = False
-    partes, n = ndimage.label(ndimage.binary_opening(fora, iterations=c["fino"]))
-    return 1 - float(np.bincount(partes.ravel())[1:].max() / m.sum()) if n else 1.0
-
-
-def _repetidas(desenho, boneco, coisas):
-    """Onde uma arma aparece também do lado em que estava de frente, e só ali: fora do corpo e longe da arma certa."""
-    certas = np.asarray(coisas)[..., 3] > 0
-    fica = ndimage.binary_dilation(certas | corpo(boneco), iterations=CFG["folga_das_certas"])
-    m, apaga = recortar(desenho)[1], np.zeros(certas.shape, bool)
-    lugares, n = ndimage.label(certas[:, ::-1])
-    for i in range(1, n + 1):
-        lugar = lugares == i
-        vazio = lugar & ~fica
-        if vazio.any() and m[vazio].mean() > CFG["repetida"]:
-            apaga |= ndimage.binary_dilation(lugar, iterations=CFG["folga"]) & ~fica
-    return apaga
-
-
-def uma_de_cada(desenho, boneco, coisas):
-    """1 se nenhuma arma se repete, 0 se alguma se repete."""
-    return float(not _repetidas(desenho, boneco, coisas).any())
-
-
-def sem_repetidas(desenho, boneco, coisas):
-    """Apaga a arma repetida. Perto da certa pode ficar um resto: melhor é o desenho que já sai sem ela."""
-    apaga, m = _repetidas(desenho, boneco, coisas), recortar(desenho)[1]
-    if not apaga.any() or aparecem(desenho, boneco, coisas) < CFG["minimo"]:  # trocadas de lado, a "repetida" é a única
-        return desenho
-    partes, _ = ndimage.label(m & ~apaga)
-    rgb = np.asarray(desenho.convert("RGB")).copy()
-    rgb[apaga | (m & (np.bincount(partes.ravel()) < CFG["solto"])[partes])] = 255
-    return Image.fromarray(rgb)

@@ -245,40 +245,19 @@ def _guerreiro():
     return im.resize((1024, 1024), Image.NEAREST)
 
 
-def _repete_a_espada(desenho, coisas):
-    """Desenha a espada também do lado do escudo, como o modelo às vezes faz."""
-    espada = coisas.crop((512, 0, 1024, 1024)).transpose(Image.FLIP_LEFT_RIGHT)
-    desenho.paste(espada, (0, 0), espada)
-
-
 def test_escudo_e_espada_trocam_de_lado_de_costas():
     ficha = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}
     frente = _guerreiro()
-    coisas = personagens.coisas_na_mao(ficha, "cima", frente)
+    coisas = personagens._de_costas(ficha, frente)[0]
     tem = np.asarray(coisas)[..., 3] > 0
     assert tem[500:600, 160:360].any() and tem[760:820, 820:860].any() and not tem[:, 410:614].any()
-    corpo = personagens.boneco_vestido(ficha, "cima", frente)
-    assert armas.aparecem(armas.por_atras(corpo, coisas), corpo, coisas) > armas.CFG["minimo"] > armas.aparecem(corpo, corpo, coisas)
-    assert personagens.coisas_na_mao(ficha | {"texto": "guerreiro de capa azul"}, "cima", frente) is None
+    assert personagens.na_mao_de_costas(ficha | {"texto": "guerreiro de capa azul"}, frente) == (None, None, None)
 
 
 def test_referencia_de_costas_perde_a_capa_e_guarda_o_escudo():
     ficha = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}
     vista_de_costas = np.asarray(personagens.quem_mostrar(ficha, "cima", _guerreiro()))
     assert tuple(vista_de_costas[830, 1024 - 708]) == (255, 255, 255) and tuple(vista_de_costas[550, 1024 - 800]) == (120, 70, 40)
-
-
-def test_espada_repetida_de_costas_some():
-    ficha = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}
-    frente = _guerreiro()
-    coisas = personagens.coisas_na_mao(ficha, "cima", frente)
-    certo = armas.por_atras(personagens.boneco_vestido(ficha, "cima", frente), coisas)
-    repetida = certo.copy()
-    _repete_a_espada(repetida, coisas)
-    limpo = np.asarray(personagens.sem_repetidas(ficha, "cima", frente, repetida))
-    ponta = int(np.nonzero(np.asarray(coisas)[790, 512:, 3])[0].mean()) + 512
-    assert tuple(limpo[790, 1023 - ponta]) == (255, 255, 255) and tuple(limpo[790, ponta]) == (90, 100, 140)
-    assert personagens.sem_repetidas(ficha, "cima", frente, certo) is certo
 
 
 def test_rosto_quase_branco_ganha_tom_de_pele():
@@ -298,7 +277,7 @@ def test_perna_aberta_nao_vai_junto_com_o_escudo():
     ficha = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}
     frente = _guerreiro()
     ImageDraw.Draw(frente).polygon([(560, 660), (612, 660), (740, 920), (640, 920)], fill=(150, 150, 150))
-    tem = np.asarray(personagens.coisas_na_mao(ficha, "cima", frente))[..., 3] > 0
+    tem = np.asarray(personagens._de_costas(ficha, frente)[0])[..., 3] > 0
     assert tem[500:600, 160:360].any() and tem[760:820, 820:860].any() and not tem[860:, :500].any()
 
 
@@ -358,38 +337,17 @@ def test_pedaco_grande_longe_do_guia_perde_pontos():
     guia = personagens.boneco(ficha, "cima", _guerreiro())
     voando = guia.copy()
     ImageDraw.Draw(voando).polygon([(420, 560), (40, 700), (40, 860), (420, 860)], fill=(40, 90, 200))
-    minimo = 1 - armas.CFG["sobra"]["ate"]
+    minimo = 1 - armas.CFG["sobra"]["ate_de_lado"]
     assert armas.sem_sobra(voando, guia) < minimo < armas.sem_sobra(guia, guia)
 
 
-def test_arma_repetida_de_costas_ou_na_frente_do_corpo_e_recusada():
+def test_arma_repetida_na_frente_do_corpo_e_recusada():
     ficha, frente = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}, _guerreiro()
-    coisas, corpo = personagens.coisas_na_mao(ficha, "cima", frente), personagens.boneco_vestido(ficha, "cima", frente)
-    costas = armas.por_atras(corpo, coisas)
-    com_duas = costas.copy()
-    _repete_a_espada(com_duas, coisas)
-    assert armas.uma_de_cada(costas, corpo, coisas) == 1 and armas.uma_de_cada(com_duas, corpo, coisas) == 0
-
     lado, ate = personagens.boneco(ficha, "esquerda", frente), personagens.onde_comeca_o_corpo(ficha, "esquerda", frente)
     outra = lado.copy()
     ImageDraw.Draw(outra).polygon([(ate, 500), (ate, 540), (ate - 260, 260), (ate - 240, 230)], fill=(90, 100, 140))
     minimo = 1 - armas.CFG["sobra"]["ate_de_lado"]
     assert armas.sem_sobra(outra, lado, ate) < minimo <= armas.sem_sobra(lado, lado, ate)
-
-
-def test_segundo_escudo_atras_do_braco_e_cabo_sobrando_sao_recusados():
-    ficha, frente = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}, _guerreiro()
-    corpo, guia = personagens.boneco_vestido(ficha, "cima", frente), personagens.boneco(ficha, "cima", frente)
-    arma, lado = personagens.arma_de_costas(ficha, frente)
-    com_outro = guia.copy()
-    ImageDraw.Draw(com_outro).rectangle((512, 560, 860, 830), fill=(120, 70, 40))  # o vão entre a capa e a espada
-    cheio = 1 - armas.CFG["vao"]["cheio"]
-    assert armas.braco_solto(com_outro, corpo, guia, arma, lado) < cheio <= armas.braco_solto(guia, corpo, guia, arma, lado)
-
-    com_cabo, beira = guia.copy(), int(np.nonzero(armas.corpo(guia).any(0))[0][0 if lado > 0 else -1])
-    ImageDraw.Draw(com_cabo).rectangle((beira - 60, 400, beira + 60, 450), fill=(90, 60, 40))
-    tamanho = 1 - armas.CFG["cabo_extra"]["tamanho"]
-    assert armas.so_o_escudo(com_cabo, guia, lado) < tamanho <= armas.so_o_escudo(guia, guia, lado)
 
 
 def test_de_costas_o_braco_abre_ate_a_arma_que_fica_atras_dele():
@@ -399,14 +357,10 @@ def test_de_costas_o_braco_abre_ate_a_arma_que_fica_atras_dele():
     d.rectangle((330, 200, 350, 600), fill=(90, 60, 40))
     d.rectangle((300, 180, 380, 240), fill=(90, 100, 140))
     d.ellipse((308, 460, 372, 524), fill=(210, 140, 110))
-    guia, coisas = np.asarray(personagens.boneco(ficha, "cima", frente)).astype(int), personagens.coisas_na_mao(ficha, "cima", frente)
+    guia, coisas = np.asarray(personagens.boneco_vestido(ficha, "cima", frente)).astype(int), personagens.na_mao_de_costas(ficha, frente)[0]
     cabo = np.nonzero(np.asarray(coisas)[420, :, 3])[0].mean()
     assert abs(cabo - (512 + armas.CFG["mao"]["longe"] * 800)) < 15  # antes estava a 172 do meio
-    braco = guia[492, 640:int(cabo)]
-    assert (np.ptp(braco, -1) == 0).all() and (braco < armas.CFG["fundo"]).mean() > 0.6  # só o braço cinza, que cobre o cabo
-    assert np.ptp(guia[420, int(cabo)]) > 0
-    quem = np.asarray(personagens.quem_mostrar(ficha, "cima", frente))
-    assert (quem[:, 690:] == 255).all() and (quem[500, 512] != 255).any()  # sem a arma de frente
+    assert (guia[492, 640:int(cabo)] < armas.CFG["fundo"]).all(-1).mean() > 0.6  # o braço chega até ele
 
 
 def test_costas_nuas_de_quem_esta_vestido_sao_recusadas():
@@ -421,14 +375,6 @@ def test_pulseira_nao_sobra_depois_da_mao():
     im, mao = Image.new("RGBA", (1024, 1024), (90, 60, 40, 255)), armas.Mao(700.0, 500.0, 100.0, 800.0, (0.0, 1.0), 1)
     limpa = np.asarray(armas.so_a_arma(im, mao, cabo_liso=True))[..., 3]
     assert limpa[500, 700] and not limpa[500, 760] and not limpa[500, 640] and limpa[250, 760] and limpa[500, 300]
-
-
-def test_escudo_que_some_de_costas_e_recusado_mesmo_com_a_arma_certa():
-    ficha, frente = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}, _guerreiro()
-    corpo, coisas = personagens.boneco_vestido(ficha, "cima", frente), personagens.coisas_na_mao(ficha, "cima", frente)
-    sem_escudo = np.asarray(coisas).copy()
-    sem_escudo[:, :512, 3] = 0
-    assert armas.aparecem(armas.por_atras(corpo, Image.fromarray(sem_escudo)), corpo, coisas) < armas.CFG["minimo"]
 
 
 def test_anel_claro_perto_do_chao_nao_parte_a_lanca():
@@ -449,13 +395,5 @@ def test_cabo_do_machado_continua_abaixo_da_mao():
     d.rectangle((330, 200, 350, 510), fill=(90, 60, 40))  # o cabo acaba na mão
     d.rectangle((300, 180, 380, 240), fill=(90, 100, 140))
     d.ellipse((308, 460, 372, 524), fill=(210, 140, 110))
-    coisas = np.asarray(personagens.coisas_na_mao(ficha, "cima", frente))
+    coisas = np.asarray(personagens._de_costas(ficha, frente)[0])
     assert (coisas[560, 640:, 3] > 0).sum() > 10 and not (coisas[720, 640:, 3] > 0).any()
-
-
-def test_espada_e_escudo_trocados_de_lado_nao_sao_cortados():
-    ficha, frente = {"texto": "guerreiro de capa azul, com uma espada e um escudo", "corpo": "detalhado"}, _guerreiro()
-    corpo, coisas = personagens.boneco_vestido(ficha, "cima", frente), personagens.coisas_na_mao(ficha, "cima", frente)
-    trocado = armas.por_atras(corpo, coisas.transpose(Image.FLIP_LEFT_RIGHT))
-    assert armas.aparecem(trocado, corpo, coisas) < armas.CFG["minimo"]
-    assert armas.sem_repetidas(trocado, corpo, coisas) is trocado

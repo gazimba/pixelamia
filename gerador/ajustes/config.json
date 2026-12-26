@@ -209,10 +209,11 @@
   "empunhar": {
     "tentativas": 3,
     "torta": 1.5,
+    "afina": [0.55, 1],
     "cabo": {"alcance": 0.05, "depois_da_mao": 0.06, "mais_largo": 2.2},
     "guarda": {"lamina": [0.04, 0.14], "mais_larga": 1.35, "falha": 4, "alcance": 0.12, "sem_guarda": 0.36, "punho": 0.055},
-    "punho": {"raio": 0.035, "perto": 0.09, "longe": 0.12, "minimo": 0.4},
-    "escudo": {"estreita": 0.7, "entra": 0.03}
+    "punho": {"raio": 0.035, "perto": 0.09, "longe": 0.12, "minimo": 0.4, "ate_a_guarda": 0.036, "caida": [0.45, 0.7]},
+    "escudo": {"estreito": 0.4, "maior": 0.4, "alem_da_mao": 0.075, "acima_da_mao": 0.075}
   },
   "vista": {
     "tentativas": 4,
