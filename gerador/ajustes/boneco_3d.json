@@ -238,7 +238,7 @@
             "braided",
             "braids"
           ],
-          "texto": "the hair parted in the middle of the back of the head and gathered into the same braids, no loose hair"
+          "texto": "the hair parted by one line down the middle of the back of the head, each half pulled sideways into its own braid, no third braid, no ponytail, no loose hair"
         },
         {
           "texto": "hair covering the back of the head, exactly as long as in image 1"
@@ -275,7 +275,11 @@
           "texto": "the back of the top, the plain back of the belt, the back of the skirt with soft folds, the heels of the boots"
         },
         {
+          "palavras": ["jaqueta", "jacket", "camiseta", "moletom", "hoodie", "jeans", "tenis", "sneakers"],
           "texto": "the back of the top, the plain back of the belt, the seat of the trousers with a center seam and two back pockets, soft creases behind the knees, the boots seen from the heel, their shafts as high as in image 1"
+        },
+        {
+          "texto": "the back of the top, the plain back of the belt, the seat of the trousers with a center seam, plain, without pockets, soft creases behind the knees, the boots seen from the heel, their shafts as high as in image 1"
         }
       ]
     },
