@@ -3,12 +3,12 @@
   "pedidos": {
     "com": {
       "baixo": "Finish image 1 as a detailed drawing of the {tipo} of image 2: {texto}. Image 1 is the body seen from the front with the colors of the clothes: keep its pose, position, height, both arms, both hands, legs and feet, but with loose, thick clothes and a slim build. Front view, facing the viewer. {faz}. The {tipo} has exactly two arms and two hands. Image 2 is the same person and only shows the face, the clothes, the colors and the way of drawing. {estilo}",
-      "cima": "Finish image 1 as a detailed drawing of the {tipo} of image 2 seen from behind: {texto}. Image 1 is the body from behind with the colors of the clothes: keep its pose, position, height, both arms, both hands, legs and feet, but with loose, thick clothes and a slim build. We see only the back: {atras}. {faz}. The {tipo} has exactly two arms and two hands. No face, no zipper, no buttons, no belt buckle, no laces, no straps, no backpack. Image 2 is the same person seen from the front and only shows the clothes, the colors and the way of drawing. {estilo}",
+      "cima": "Finish image 1 as a detailed drawing of the {tipo} of image 2 seen from behind: {texto}. Image 1 is the body from behind with the colors of the clothes: keep its pose, position, height, both arms, both hands, legs and feet, but with loose, thick clothes and a slim build. We see only the back: {atras}. {faz}. The {tipo} has exactly two arms and two hands. Each boot shows one heel. No face, no zipper, no buttons, no belt buckle, no laces, no straps, no backpack. Image 2 is the same person seen from the front and only shows the clothes, the colors and the way of drawing. {estilo}",
       "esquerda": "Finish image 1 as a detailed drawing of the {tipo} of image 2 seen from the side: {texto}. Image 1 is the body in strict profile with the colors of the clothes: keep its pose, position, height, both arms, both hands, legs and feet, but with loose, thick clothes and a slim build. The whole body and the head point to the left edge of the picture, only one eye visible. {faz}. The {tipo} has exactly two arms and two hands. No straps, no backpack. Image 2 is the same person seen from the front and only shows the face, the clothes, the colors and the way of drawing. {estilo}"
     },
     "em_pe": {
       "baixo": "Finish image 1 as a detailed drawing of {texto}. Image 1 is the body seen from the front: keep its pose, position, height, both hands, legs and feet, but with loose, thick clothes and a slim natural build, small readable face with small eyes. Front view, facing the viewer. Both arms hang down. Each hand is an empty closed fist with its back and knuckles toward the viewer and the thumb next to the thigh. {relogio}. No weapon, no straps, no backpack. {imagem_2}{estilo}",
-      "cima": "Finish image 1 as a detailed drawing of the {tipo} of image 2 seen from behind: {texto}. Image 1 is the body from behind with the colors of the clothes: keep its pose, position, height, hands, legs and feet, but with loose, thick clothes and a slim build. We see only the back: {atras}. Each hand is a closed fist and we see only the back of the hand, one smooth surface with the four knuckles along the bottom edge: no palm, no thumb, no fingertips. {relogio}. No face, no zipper, no buttons, no belt buckle, no laces, no straps, no backpack. Image 2 is the same person seen from the front and only shows the clothes, the colors and the way of drawing. {estilo}",
+      "cima": "Finish image 1 as a detailed drawing of the {tipo} of image 2 seen from behind: {texto}. Image 1 is the body from behind with the colors of the clothes: keep its pose, position, height, hands, legs and feet, but with loose, thick clothes and a slim build. We see only the back: {atras}. Each hand is a closed fist and we see only the back of the hand, one smooth surface with the four knuckles along the bottom edge: no palm, no thumb, no fingertips. {relogio}. Each boot shows one heel. No face, no zipper, no buttons, no belt buckle, no laces, no straps, no backpack. Image 2 is the same person seen from the front and only shows the clothes, the colors and the way of drawing. {estilo}",
       "esquerda": "Finish image 1 as a detailed drawing of the {tipo} of image 2 seen from the side: {texto}. Image 1 is the body in strict profile with the colors of the clothes: keep its pose, position, height, arm, closed hand, legs and feet, but with loose, thick clothes and a slim build. The whole body and the head point to the left edge of the picture, only one eye visible. The near arm hangs down over the hip. {relogio}. No straps, no backpack. Image 2 is the same person seen from the front and only shows the face, the clothes, the colors and the way of drawing. {estilo}"
     }
   },
@@ -240,7 +240,7 @@
           "texto": "the hair parted in the middle of the back of the head and gathered into the same braids, no loose hair"
         },
         {
-          "texto": "hair covering the whole back of the head"
+          "texto": "hair covering the whole back of the head, as long as in image 2"
         }
       ]
     },
@@ -257,14 +257,14 @@
             "dress",
             "kimono"
           ],
-          "texto": "the back of the same long garment falling in long soft folds from the shoulders to the ankles, the plain back of the sash or belt, the heels of the shoes under the hem"
+          "texto": "the back of the same long garment with a high plain neckline and no overlap, falling in long straight folds from the shoulders to the ankles, the plain back of the sash or belt, the heels of the shoes under the hem"
         },
         {
           "palavras": [
             "armadura",
             "armor"
           ],
-          "texto": "one smooth back plate, the backs of the shoulder plates, the plain back of the belt, plates on the back of the thighs, bare leather behind the knees, steel heels"
+          "texto": "the high collar of the armor closed around the neck, one smooth back plate, the backs of the shoulder plates, the plain back of the belt, plates on the back of the thighs, bare leather behind the knees, steel heels"
         },
         {
           "palavras": [

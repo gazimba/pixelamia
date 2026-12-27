@@ -189,16 +189,31 @@ def _por_relogio(imagem, mao):
     return imagem
 
 
-def fechar(desenho, direcao, relogio=False):
-    """O desenho com os dois punhos trocados e, se ele usa, o relógio no pulso. De lado a mão já sai certa."""
+def _maos(rgb, figura, direcao):
+    achadas = {lado: _achar(rgb, figura, direcao, lado) for lado in (0, 1)}
+    return {lado: mao for lado, mao in achadas.items() if mao is not None}
+
+
+def cor(frente):
+    """A cor da mão ou da luva no desenho de frente, para as outras vistas saírem iguais. None se não houver mão à vista."""
+    rgb, figura = recortar(frente)
+    maos = _maos(rgb, figura, manequim.FRENTE)
+    return _tom(rgb.astype(float), list(maos.values())) if maos else None
+
+
+def fechar(desenho, direcao, relogio=False, tom=None):
+    """O desenho com os dois punhos trocados e, se ele usa, o relógio no pulso. De lado a mão já sai certa.
+
+    `tom`: a cor da mão, se já existe uma vista pronta; senão, vale a que o modelo pintou.
+    """
     if direcao not in CFG["direcoes"]:
         return desenho
     rgb, figura = recortar(desenho)
-    maos = {lado: mao for lado in (0, 1) if (mao := _achar(rgb, figura, direcao, lado)) is not None}
+    maos = _maos(rgb, figura, direcao)
     if not maos:
         return desenho
     novo = rgb.astype(float)
-    tom = _tom(novo, list(maos.values()))
+    tom = _tom(novo, list(maos.values())) if tom is None else tom
     for lado, mao in maos.items():
         novo = _encaixar(novo, figura, mao, lado, tom)
     pronto = Image.fromarray(novo.round().astype(np.uint8))

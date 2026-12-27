@@ -168,9 +168,11 @@ def so_a_roupa(frente, direcao):
     pes = np.nonzero((partes == PARTES["pe"]).any(1))[0][0]
     if direcao == "cima":  # gola, zíper e fivela ficam nesta faixa; o cabelo em volta do rosto continua
         cabeca = np.nonzero((partes == PARTES["cabeca"]).any(1))[0]
-        testa, faixa = CFG["rosto_e_peito"]
-        largura = round(faixa * partes.shape[1])
-        a[round(cabeca[0] + testa * np.ptp(cabeca)):, meio - largura:meio + largura] = 255
+        cintura = np.nonzero((partes == PARTES["coxa"]).any(1))[0][0]
+        testa, no_peito, embaixo = CFG["rosto_e_peito"]
+        for linhas, faixa in ((np.s_[round(cabeca[0] + testa * np.ptp(cabeca)):cintura], no_peito), (np.s_[cintura:], embaixo)):
+            largura = round(faixa * partes.shape[1])
+            a[linhas, meio - largura:meio + largura] = 255
     roupa = Image.fromarray(a[:pes - CFG["folga_do_pe"]])
     # menor que o boneco, ela mostra os tecidos sem servir de molde para a pose, e o desenho sai mais rápido
     return roupa.resize([round(lado * CFG["escala_da_roupa"]) for lado in roupa.size], Image.LANCZOS)

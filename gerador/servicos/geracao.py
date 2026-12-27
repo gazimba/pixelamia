@@ -185,18 +185,18 @@ def _no_boneco_3d(ficha, direcao, base, estilo, como=None):
     """
     frente = direcao == personagens.FRENTE
     if frente:
-        imagens = [manequim.cinza(direcao), base or como]
+        imagens, tom = [manequim.cinza(direcao), base or como], None
     else:
         inteira = manequim.em_pe(base, no_lugar=ficha.get("em_pe", False))
         cores = manequim.cores_da_roupa(inteira)
         boneco = manequim.vestido(direcao, cores, boneco3d.modelo_faz_o_relogio(ficha, direcao), manequim.alto_da_bota(inteira, cores))
-        imagens = [boneco, manequim.so_a_roupa(inteira, direcao)]
+        imagens, tom = [boneco, manequim.so_a_roupa(inteira, direcao)], maos.cor(inteira)
     pedido = boneco3d.pedido_em_pe(ficha, direcao, "quem" if frente and base else "como" if frente and como else None)
     enviadas = _enviar(imagens)
 
     def gerar():
         dado = motor.gerar(pedido, semente_nova(), enviadas, manequim.TAMANHO)
-        return _em_png(manequim.no_quadrado(maos.fechar(_abrir(dado), direcao, boneco3d.com_relogio(ficha))))
+        return _em_png(manequim.no_quadrado(maos.fechar(_abrir(dado), direcao, boneco3d.com_relogio(ficha), tom)))
 
     if frente:
         return gerar()
