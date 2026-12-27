@@ -7,7 +7,7 @@ from PIL import Image
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
-from ..imagem import armas, capa, empunhar, folha, grade, manequim, punho, vista
+from ..imagem import armas, capa, empunhar, folha, grade, manequim, maos, punho, vista
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
 from ..modelos import boneco3d, objetos, personagens, projetos, vestiario
@@ -194,7 +194,7 @@ def _no_boneco_3d(ficha, direcao, base, estilo, como=None):
 
     def gerar():
         dado = motor.gerar(pedido, semente_nova(), enviadas, manequim.TAMANHO)
-        return _em_png(manequim.no_quadrado(_abrir(dado)))
+        return _em_png(manequim.no_quadrado(maos.fechar(_abrir(dado), direcao)))
 
     if frente:
         return gerar()

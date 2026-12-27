@@ -428,8 +428,10 @@ def pedido_de_armar(ficha, direcao):
 def de_roupa_nova(ficha, roupa, pecas=()):
     """A ficha da mesma pessoa com outra roupa e as peças. Da roupa velha não fica nada: só o começo do texto, que diz quem ela é."""
     antes = ficha["texto"].split(",")[0].strip() if roupa else ficha["texto"].replace(f", {IDEIAS['para_vestir']}", "")
-    return {k: ficha.get(k) for k in (*IGUAIS_NA_LINHA, "passo")} | {"texto": ", ".join(filter(None, [antes, roupa, *pecas])),
+    nova = {k: ficha.get(k) for k in (*IGUAIS_NA_LINHA, "passo")} | {"texto": ", ".join(filter(None, [antes, roupa, *pecas])),
                                                                       "linha": linha_de(ficha)}
+    # com uma arma escolhida no guarda-roupa, ela aparece sempre; sem arma, a pessoa continua de mãos livres
+    return nova if tem_coisas_na_mao(nova) else nova | {k: ficha[k] for k in ("maos_livres", "em_pe") if k in ficha}
 
 
 def pedido_de_roupa(nova, roupa, pecas=()):

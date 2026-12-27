@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw
 
 from gerador.configuracao import BONECO_3D
 from gerador.erros import ErroDePedido
-from gerador.imagem import liso, manequim
+from gerador.imagem import liso, manequim, maos
 from gerador.imagem.cores import para_lab
 from gerador.modelos import boneco3d, personagens, projetos
 from gerador.servicos import geracao
@@ -159,3 +159,29 @@ def test_a_pose_fica_no_lugar_do_parado(api):
     bruto = (personagens.pasta(proj, p["id"]) / "baixo-bruto.png").read_bytes()
     parado = Image.open(personagens.arquivo(proj, p["id"], "baixo"))
     assert personagens.no_lugar_do_parado(proj, p["id"], "baixo", bruto).getbbox() == parado.getbbox()
+
+
+def test_roupa_nova_continua_no_boneco_3d_se_nao_houver_arma():
+    ficha = {"texto": "aventureira, camisa azul", "corpo": "heroico", "maos_livres": True, "em_pe": True, "id": "a"}
+    assert boneco3d.usa(personagens.de_roupa_nova(ficha, "casaco vermelho"))
+    assert not boneco3d.usa(personagens.de_roupa_nova(ficha, "", ["espada de aço"]))
+
+
+@pytest.mark.parametrize("direcao", ["baixo", "cima"])
+def test_a_mao_vira_um_punho_e_o_resto_do_corpo_nao_muda(direcao):
+    cores = {nome: para_lab(np.array(cor)) for nome, cor in CORES.items()}
+    antes = manequim.vestido(direcao, cores)
+    depois = maos.fechar(antes, direcao)
+    a, b = np.asarray(antes).astype(int), np.asarray(depois).astype(int)
+    mudou = np.abs(a - b).max(-1) > 12
+    assert mudou.any() and np.nonzero(mudou.any(1))[0][0] > 700 and not mudou[950:].any()
+    for lado in (0, 1):
+        onde = manequim.onde_fica_a_mao(direcao, lado)
+        assert np.abs(np.median(b[onde], 0) - CORES["mao"]).max() < 60
+
+
+def test_sem_mao_a_vista_o_desenho_fica_como_esta():
+    vazio = Image.new("RGB", manequim.TAMANHO, "white")
+    ImageDraw.Draw(vazio).rectangle((250, 100, 520, 1400), fill=(60, 90, 140))
+    assert maos.fechar(vazio, "cima") is vazio
+    assert maos.fechar(vazio, "esquerda") is vazio

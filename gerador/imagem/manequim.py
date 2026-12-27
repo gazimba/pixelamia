@@ -48,7 +48,7 @@ def _em_pe(boneco, direcao, relogio):
     return _no_branco(boneco, *([_ler(f"corpo-{direcao}-relogio", "RGBA")] if relogio else []))
 
 
-def _cor_que_mais_aparece(rgb):
+def cor_que_mais_aparece(rgb):
     """O tom que mais aparece, na claridade média dele. A média de tudo misturaria a roupa com o traço e com a pele."""
     if len(rgb) < CFG["menor_amostra"]:
         return None
@@ -70,14 +70,14 @@ def _cor_do_cabelo(rgb, figura, cabeca):
     linhas, colunas = np.mgrid[:cabeca.shape[0], :cabeca.shape[1]]
     topo, alto = np.nonzero(cabeca.any(1))[0][0], np.ptp(np.nonzero(cabeca.any(1))[0])
     longe, descida = np.abs(colunas - meio) / alto, (linhas - topo) / alto
-    pele = _cor_que_mais_aparece(rgb[figura & (longe < c["rosto"][0]) & (descida > c["rosto"][1]) & (descida < c["rosto"][2])])
+    pele = cor_que_mais_aparece(rgb[figura & (longe < c["rosto"][0]) & (descida > c["rosto"][1]) & (descida < c["rosto"][2])])
     em_volta = rgb[figura & (longe < c["ate_o_lado"]) & (descida < c["ate_em_baixo"])]
     if pele is None:
-        return _cor_que_mais_aparece(em_volta)
+        return cor_que_mais_aparece(em_volta)
     lab = para_lab(em_volta)
     diferente = (np.hypot(*(lab - pele)[:, 1:].T) > CFG["mesmo_tom"]) | (np.abs(lab[:, 0] - pele[0]) > c["claridade"])
     outra = em_volta[diferente & (lab[:, 0] > c["traco"])]
-    return _cor_que_mais_aparece(outra) if len(outra) > len(em_volta) * c["pouco"] else pele
+    return cor_que_mais_aparece(outra) if len(outra) > len(em_volta) * c["pouco"] else pele
 
 
 def cores_da_roupa(frente):
@@ -88,7 +88,7 @@ def cores_da_roupa(frente):
     # o meio do peito pode ser a camisa por baixo do casaco; dos lados está a roupa que dá a volta nas costas
     largura = partes.shape[1]
     onde["tronco"] &= np.abs(np.arange(largura) - largura / 2) > CFG["meio_do_peito"] * largura
-    achadas = {nome: _cor_que_mais_aparece(rgb[m & figura]) for nome, m in onde.items()}
+    achadas = {nome: cor_que_mais_aparece(rgb[m & figura]) for nome, m in onde.items()}
     achadas["cabeca"] = _cor_do_cabelo(rgb, figura, onde["cabeca"])
     cores = {nome: cor for nome, cor in achadas.items() if cor is not None}
     for nome, vizinha in VIZINHAS.items():
@@ -112,6 +112,19 @@ def vestido(direcao, cores, relogio=False):
     return _em_pe(pintar(cores, _ler(f"corpo-{direcao}", "RGBA"), _ler(f"corpo-{direcao}-partes", "L")), direcao, relogio)
 
 
+def onde_fica_a_mao(direcao, lado):
+    """A mão do boneco em pé: a da esquerda (0) ou a da direita (1) da imagem."""
+    mao = _ler(f"corpo-{direcao}-partes", "L") == PARTES["mao"]
+    colunas = np.arange(mao.shape[1]) >= mao.shape[1] // 2
+    return mao & (colunas == bool(lado))
+
+
+def janela_da_mao(direcao, lado, folga):
+    """Linhas e colunas em volta dela: quanto a mais dos lados, em cima e embaixo."""
+    ys, xs = np.nonzero(onde_fica_a_mao(direcao, lado))
+    return ys.min() - folga[1], ys.max() + folga[2], max(0, xs.min() - folga[0]), xs.max() + folga[0]
+
+
 def na_pose(nome, direcao, cores):
     """O boneco colorido fazendo algo com os braços, já com o que ele segura."""
     return _no_branco(pintar(cores, _ler(f"{nome}-{direcao}", "RGBA"), _ler(f"{nome}-{direcao}-partes", "L")))
@@ -120,12 +133,10 @@ def na_pose(nome, direcao, cores):
 def so_a_roupa(frente, direcao):
     """A frente sem o que o modelo copiaria virado para o lado errado: as mãos, os pés e, para as costas, o rosto e o meio do peito."""
     partes = _ler(f"corpo-{FRENTE}-partes", "L")
-    mao = partes == PARTES["mao"]
-    a, folga, meio = np.array(frente), CFG["folga_da_mao"], partes.shape[1] // 2
-    for lado in (slice(0, meio), slice(meio, None)):
-        ys, xs = np.nonzero(mao[:, lado])
-        xs = xs + (lado.start or 0)
-        a[ys.min() - folga[1]:ys.max() + folga[2], max(0, xs.min() - folga[0]):xs.max() + folga[0]] = 255
+    a, meio = np.array(frente), partes.shape[1] // 2
+    for lado in (0, 1):
+        y0, y1, x0, x1 = janela_da_mao(FRENTE, lado, CFG["folga_da_mao"])
+        a[y0:y1, x0:x1] = 255
     pes = np.nonzero((partes == PARTES["pe"]).any(1))[0][0]
     if direcao == "cima":  # gola, zíper e fivela ficam nesta faixa; o cabelo em volta do rosto continua
         cabeca = np.nonzero((partes == PARTES["cabeca"]).any(1))[0]

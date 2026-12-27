@@ -37,8 +37,9 @@ def test_roupa_nova_mantem_a_pessoa_e_as_direcoes(api, proj, monkeypatch):
     assert novo["texto"] == "ferreiro de barba, armadura de aço" and novo["linha"] == velho["linha"]
     assert novo["direcoes"] == velho["direcoes"] == ["baixo", "cima"] and novo["px"] == velho["px"]
     assert velho["texto"] == um["texto"]
-    assert len(pedidos) == 2 and "steel" in pedidos[0][0]
-    assert "back view" in pedidos[1][0] and "back plate" in pedidos[1][0]  # as costas saem da frente nova, não do desenho antigo
+    assert "steel" in pedidos[0][0]
+    costas = pedidos[-1][0]  # pode haver mais de uma tentativa
+    assert "back view" in costas and "back plate" in costas  # as costas saem da frente nova, não do desenho antigo
 
 
 def test_desenha_a_pessoa_segurando_as_pecas_escolhidas(api, proj, monkeypatch):

@@ -121,7 +121,7 @@
     "iris_para_dentro": 0.65,
     "iris": {"altura": [0.35, 1.1], "claridade": [0.4, 0.72], "tom": 0.8, "croma": 0.05, "longe_da_pele": 0.035, "sombra": [-1.6, 0.6], "roxo_ate": -0.2, "roxo_vivo": 0.09, "pontos": 12, "sem_cor": [110, 66, 44]},
     "pele_ate": 3,
-    "boca": {"de": 3, "ate": 9, "risco": 45, "largura": 0.45, "tom": [0.78, 0.6, 0.6]}
+    "boca": {"de": 3, "ate": 9, "risco": 65, "largura": 0.45, "tom": [0.78, 0.6, 0.6]}
   },
   "capa": {
     "tentativas": 4,
@@ -170,7 +170,7 @@
     "pontas_soltas": 60,
     "abertura": 1.06,
     "gola": 0.09,
-    "contorno": 4,
+    "contorno": 3,
     "lateral": [[0, 0.4], [0.04, 0.56], [0.1, 0.68], [0.25, 0.73], [0.5, 0.77], [0.75, 0.87], [0.92, 0.97], [1.2, 1]],
     "onda": {"altura": 0.022, "voltas": 3.4, "comeco": 0.6, "pontas": 1.6},
     "traco_do_caimento": 0.016,
@@ -264,6 +264,24 @@
     "folga_da_mao": [30, 90, 33],
     "folga_do_pe": 105,
     "rosto_e_peito": [0.2, 0.1]
+  },
+  "maos": {
+    "direcoes": ["baixo", "cima"],
+    "folga": [30, 20, 45],
+    "mesmo_tom": 0.035,
+    "traco": 0.25,
+    "risco": 6,
+    "tamanho": [0.35, 2.2],
+    "contorno": 3,
+    "emenda": 0.45,
+    "nasce": 14,
+    "barra": 25,
+    "apagar": 8,
+    "liso": 5,
+    "linha_inteira": 0.75,
+    "contraste": 1.7,
+    "claridade": 40,
+    "claro_do_punho": 200
   },
   "liso": {
     "cisco": 0.002,
