@@ -1,8 +1,8 @@
 """Mãos de quem está de mãos livres.
 
-Num braço solto a palma olha para a coxa: de frente se vê o polegar e de costas o lado do dedo mínimo. De frente e de lado o modelo
-acerta. De costas ele repete a mão de frente, mesmo com o punho certo no boneco. Por isso essa mão sai e entra um punho pronto, na cor
-e no tamanho da que estava ali, encaixado por trás da manga.
+Num braço solto a palma olha para a coxa: de frente se vê o polegar e de costas o lado do dedo mínimo. De frente e de lado o modelo acerta,
+com o boneco de mão relaxada. De costas ele repete a mão de frente. Por isso ela sai e entra uma pronta, na cor e no tamanho da que
+estava ali, encaixada por trás da manga.
 
 O relógio também é uma peça pronta: pedido ao modelo, ele aparece nos dois pulsos ou troca de braço de uma vista para a outra.
 """
@@ -131,35 +131,46 @@ def _reduzir(camada, vezes):
     return camada.reshape(alto, vezes, largo, vezes, -1).mean((1, 3))
 
 
-def _punho_pronto(punho, mao_na_caixa, largura, tom, traco, lado):
-    """As camadas de `_pintar` do tamanho da caixa. São feitas maiores e reduzidas, para a beira sair lisa."""
-    vezes, borda = CFG["ampliar"], CFG["contorno"]
-    altura = len(mao_na_caixa) - borda
-    dentro = punho.resize((largura * vezes, altura * vezes), Image.LANCZOS)
+def _punho_pronto(punho, mao_na_caixa, comeco, tom, traco, lado):
+    """As camadas de `_pintar` do tamanho da caixa, com a peça na coluna `comeco`.
+
+    São feitas maiores, um pouco amaciadas e reduzidas, para o traço sair como o do resto do desenho.
+    """
+    vezes, macio = CFG["ampliar"], (CFG["ampliar"] * CFG["macio"],) * 2 + (0,)
+    peca = np.zeros([n * vezes for n in mao_na_caixa.shape] + [2])
+    altura, largura = (n * vezes for n in _medida(punho, len(mao_na_caixa) - CFG["contorno"]))
+    dentro = punho.resize((largura, altura), Image.LANCZOS)
     if lado == 0:
         dentro = dentro.transpose(Image.FLIP_LEFT_RIGHT)
-    folga = borda * vezes
-    peca = np.pad(np.asarray(dentro).astype(float), ((0, folga), (folga, folga), (0, 0)))
-    return [_reduzir(c, vezes) for c in _pintar(_emendar(peca, _ampliar(mao_na_caixa, vezes)), tom, traco)]
+    peca[:altura, comeco * vezes:comeco * vezes + largura] = np.asarray(dentro)
+    return [_reduzir(ndimage.gaussian_filter(c, macio), vezes) for c in _pintar(_emendar(peca, _ampliar(mao_na_caixa, vezes)), tom, traco)]
+
+
+def _medida(punho, altura):
+    return altura, round(altura * punho.width / punho.height)
 
 
 def _encaixar(rgb, figura, mao, punho, lado, tom):
-    """Apaga a mão e põe o punho no lugar, com a mesma largura e o mesmo ponto mais baixo."""
-    borda = CFG["contorno"]
+    """Apaga a mão e põe a pronta no lugar, com o pulso e o ponto mais baixo onde estavam."""
+    borda, folga = CFG["contorno"], CFG["contorno"] + CFG["apagar"]
     ys, xs = np.nonzero(mao)
-    largura = np.ptp(xs) + 1
-    altura = round(punho.height * largura / punho.width) + borda
-    topo, esquerda = ys.max() + borda + 1 - altura, xs.min() - borda
-    onde = np.s_[topo:topo + altura, esquerda:esquerda + largura + 2 * borda]
+    altura, largura = _medida(punho, round(np.ptp(ys) * CFG["altura"]))
+    topo = ys.max() + 1 - altura
+    pulso = round(np.mean([b[0] for b in _beiras(mao[ys.min():ys.max() + 1])]))
+    meio = np.nonzero(np.asarray(punho)[0, :, 1] > 128)[0].mean() / punho.width
+    comeco = pulso - round(largura * (meio if lado else 1 - meio))
+    esquerda = min(xs.min(), comeco) - folga
+    onde = np.s_[topo:topo + altura + borda, esquerda:max(xs.max() + 1, comeco + largura) + folga]
     beira = ndimage.binary_dilation(mao, iterations=borda) & ~mao & figura
-    cores, cheio, contorno = _punho_pronto(punho, mao[onde], largura, tom, np.percentile(rgb[beira], 20, axis=0), lado)
+    traco = np.percentile(rgb[beira], 20, axis=0)
+    cores, cheio, contorno = _punho_pronto(punho, mao[onde], comeco - esquerda, tom, traco, lado)
     manga = _manga(mao) & ~mao
     velha = ndimage.binary_dilation(mao, iterations=CFG["apagar"]) & ~manga
     velha[:topo] = False
     livre = ((velha | mao | ~figura) & ~manga)[onde]
     livre[round(altura * CFG["emenda"]):] = True
-    # por cima da mão antiga a cor do punho nasce aos poucos da cor do braço; o contorno já começa inteiro
-    nasce = np.where(mao[onde], np.clip(np.arange(altura) / CFG["nasce"], 0, 1)[:, None], 1)[..., None]
+    # por cima da mão antiga a cor da nova nasce aos poucos da cor do braço; o contorno já começa inteiro
+    nasce = np.where(mao[onde], np.clip(np.arange(len(livre)) / CFG["nasce"], 0, 1)[:, None], 1)[..., None]
     cheio = cheio * livre[..., None]
     novo = rgb.copy()
     novo[velha] = 255
@@ -203,17 +214,6 @@ def _maos(rgb, figura, direcao):
     return {lado: mao for lado, mao in achadas.items() if mao is not None}
 
 
-def _sem_vao(rgb, mao, tom):
-    """O fundo branco que ficou preso entre o polegar e os dedos vira sombra, senão ele aparece por cima de qualquer cenário."""
-    branco, sombra = CFG["vao"]["branco"], tom * CFG["vao"]["sombra"]
-    pedacos, _ = ndimage.label(rgb.min(-1) > branco)
-    presos = np.setdiff1d(pedacos[mao], pedacos[~mao])
-    vao = np.isin(pedacos, presos[presos > 0])
-    beira = ndimage.binary_dilation(vao, iterations=CFG["contorno"]) & mao if vao.any() else vao
-    quanto = np.clip((rgb.min(-1) - tom.min()) / max(branco - tom.min(), 1), 0, 1) ** 0.5 * beira  # a beira do vão já é meio branca
-    return rgb + quanto[..., None] * (sombra - rgb)
-
-
 def cor(frente):
     """A cor da mão ou da luva no desenho de frente, para as outras vistas saírem iguais. None se não houver mão à vista."""
     rgb, figura = recortar(frente)
@@ -232,9 +232,9 @@ def fechar(desenho, direcao, relogio=False, tom=None):
         return desenho
     do_relogio = CFG["relogio"]["lado"][direcao]
     novo = rgb.astype(float)
-    tom = _tom(novo, list(maos.values())) if tom is None else tom
-    for lado, mao in maos.items():
-        trocar = direcao in CFG["direcoes"]
-        novo = _encaixar(novo, figura, mao, _punho(direcao), lado, tom) if trocar else _sem_vao(novo, mao, tom)
+    if direcao in CFG["direcoes"]:
+        tom = _tom(novo, list(maos.values())) if tom is None else tom
+        for lado, mao in maos.items():
+            novo = _encaixar(novo, figura, mao, _punho(direcao), lado, tom)
     pronto = Image.fromarray(novo.round().astype(np.uint8))
     return _por_relogio(pronto, maos[do_relogio]) if relogio and do_relogio in maos else pronto

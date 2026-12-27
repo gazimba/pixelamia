@@ -183,14 +183,9 @@ def test_de_costas_a_mao_vira_um_punho_e_o_resto_do_corpo_nao_muda():
         assert np.abs(np.median(b[onde], 0) - CORES["mao"]).max() < 60
 
 
-def test_de_frente_a_mao_fica_e_so_o_branco_entre_os_dedos_sai():
+def test_de_frente_a_mao_do_desenho_fica():
     antes = manequim.vestido("baixo", {nome: para_lab(np.array(cor)) for nome, cor in CORES.items()})
-    linhas, colunas = np.nonzero(manequim.onde_fica_a_mao("baixo", 0))
-    x, y = int(colunas.mean()), int(linhas.mean())
-    ImageDraw.Draw(antes).ellipse((x - 5, y - 5, x + 5, y + 5), fill="white")
-    a, b = np.asarray(antes).astype(int), np.asarray(maos.fechar(antes, "baixo")).astype(int)
-    mudou = np.abs(a - b).max(-1) > 12
-    assert b[y, x].max() < 130 and 60 < mudou.sum() < 130
+    assert np.array_equal(np.asarray(antes), np.asarray(maos.fechar(antes, "baixo")))
 
 
 def test_sem_mao_a_vista_o_desenho_fica_como_esta():

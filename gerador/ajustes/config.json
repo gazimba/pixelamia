@@ -288,10 +288,11 @@
     "apagar": 8,
     "liso": 5,
     "linha_inteira": 0.75,
-    "contraste": [1.15, 1.6, 1.7],
-    "claridade": 40,
+    "contraste": [0.7, 1.25, 1.4],
+    "claridade": 25,
     "claro_do_punho": 200,
-    "vao": { "branco": 248, "sombra": 0.35 },
+    "altura": 1.08,
+    "macio": 0.45,
     "relogio": { "lado": { "baixo": 1, "cima": 0, "esquerda": 1 }, "largura": 1.12, "abaixo": 0.04 }
   },
   "liso": {
