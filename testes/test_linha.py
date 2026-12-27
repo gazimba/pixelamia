@@ -29,7 +29,7 @@ def test_a_linha_tem_tudo_igual_menos_a_pessoa(api, monkeypatch):
     assert {t["texto"] for t in todos} == {"guerreira ruiva", "mago idoso, detalhes dourados", "arqueira, detalhes dourados"}
     for campo in ("linha", *personagens.IGUAIS_NA_LINHA):
         assert all(t[campo] == um[campo] for t in todos), campo
-    assert len(pedidos) >= 2 and any("detalhes dourados" in p and "wizard" in p for p in pedidos)
+    assert len(pedidos) >= 2 and any("golden trim" in p and "wizard" in p for p in pedidos)
     # quem nasce de um deles continua na mesma linha
     neto = next(t for t in todos if t["id"] != um["id"])
     api.post(f"/api/p/{proj}/personagens/{neto['id']}/linha", json={"textos": ["monge"]})

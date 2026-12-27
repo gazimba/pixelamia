@@ -6,7 +6,8 @@ from PIL import Image, ImageDraw
 
 from gerador.configuracao import BONECO_3D
 from gerador.erros import ErroDePedido
-from gerador.imagem import guias, liso
+from gerador.imagem import liso, manequim
+from gerador.imagem.cores import para_lab
 from gerador.modelos import boneco3d, personagens, projetos
 from gerador.servicos import geracao
 
@@ -29,11 +30,51 @@ def pedidos(api, monkeypatch):
     return feitos
 
 
-def test_ha_um_guia_para_cada_pose_e_direcao():
-    nomes = {boneco3d.LIVRE, *(a["guia"] for a in BONECO_3D["armas"]), *(g["guia"] for g in BONECO_3D["gestos"])}
-    for nome in nomes:
-        for direcao in personagens.DESENHADAS:
-            assert guias.abrir(nome, direcao).size == (1024, 1024)
+CORES = {"cabeca": (90, 50, 34), "tronco": (40, 130, 140), "braco": (40, 130, 140), "pulso": (232, 176, 144), "mao": (120, 70, 40),
+         "coxa": (80, 84, 90), "canela": (80, 84, 90), "cano": (125, 69, 38), "pe": (125, 69, 38)}
+
+
+def test_ha_um_boneco_para_cada_pose_e_direcao():
+    cores = {nome: para_lab(np.array(cor)) for nome, cor in CORES.items()}
+    for direcao in personagens.DESENHADAS:
+        assert manequim.cinza(direcao, relogio=True).size == manequim.TAMANHO
+        for nome in {*(a["guia"] for a in BONECO_3D["armas"]), *(g["guia"] for g in BONECO_3D["gestos"])}:
+            assert manequim.na_pose(nome, direcao, cores).size == manequim.TAMANHO_DA_POSE
+
+
+def test_o_boneco_de_costas_veste_as_cores_da_frente():
+    cores = {nome: para_lab(np.array(cor)) for nome, cor in CORES.items()}
+    achadas = manequim.cores_da_roupa(manequim.vestido("baixo", cores))
+    for nome in ("tronco", "mao", "coxa", "pe"):
+        assert np.abs(achadas[nome] - cores[nome]).max() < 0.08
+    costas = np.asarray(manequim.vestido("cima", cores))
+    assert (costas[..., 2].astype(int) - costas[..., 0] > 60).sum() > 40_000  # a jaqueta azul
+
+
+def test_a_frente_que_serve_de_modelo_nao_tem_maos_nem_pes():
+    frente = manequim.cinza("baixo")
+    roupa = np.asarray(manequim.so_a_roupa(frente, "esquerda"))
+    maos = manequim._ler("corpo-baixo-partes", "L")[:len(roupa)] == manequim.PARTES["mao"]
+    assert (roupa[maos] == 255).all() and len(roupa) < frente.height - 100
+    meio = np.s_[400:700, 370:400]
+    assert roupa[meio].mean() < 230 and (np.asarray(manequim.so_a_roupa(frente, "cima"))[meio] == 255).all()
+
+
+def test_personagem_antigo_fica_do_tamanho_do_boneco():
+    antigo = Image.new("RGB", (1024, 1024), "white")
+    ImageDraw.Draw(antigo).rectangle((450, 300, 570, 800), fill=(60, 90, 140))
+    figura = (np.asarray(manequim.em_pe(antigo, no_lugar=False)).min(-1) < 200).any(1)
+    assert abs(np.ptp(np.nonzero(figura)[0]) - 1380) < 15
+
+
+@pytest.mark.parametrize("texto, tem, nao_tem", [
+    ("maga de túnica longa azul", "long garment", "trousers"), ("cavaleiro de armadura de aço", "back plate", "trousers"),
+    ("menino de jaqueta com capuz", "hood hanging down", "robe")])
+def test_o_pedido_das_costas_diz_o_que_se_ve_atras(texto, tem, nao_tem):
+    ficha = {"texto": texto, "corpo": "heroico", "maos_livres": True}
+    pedido = boneco3d.pedido_em_pe(ficha, "cima")
+    assert tem in pedido and nao_tem not in pedido and "No watch" in pedido and "{" not in pedido
+    assert "only on the wrist at the left" in boneco3d.pedido_em_pe(ficha | {"texto": texto + ", relógio de pulso"}, "cima")
 
 
 @pytest.mark.parametrize("texto, guia", [
@@ -65,14 +106,14 @@ def test_direcoes_e_golpe_no_programa(api, pedidos):
     api.post(f"/api/p/{proj}/personagens/{p['id']}/direcoes", json={"direcoes": ["esquerda", "cima"]})
     esperar(api)
     assert all("sword" not in x and "espada" not in x and "{" not in x for x in pedidos)
-    assert any(x.startswith("Dress the gray mannequin") for x in pedidos)
+    assert any("seen from behind" in x for x in pedidos)
     pedidos.clear()
     for movimento in ("atacar", "apontar-relogio", "andar"):
         r = api.post(f"/api/p/{proj}/personagens/{p['id']}/movimento", json={"movimento": movimento, "direcoes": ["esquerda"]})
         assert r.status_code == 200
     esperar(api)
-    golpe, gesto = [x for x in pedidos if x.startswith("Dress")]
-    assert "holds the weapon" in golpe and "smartwatch" in gesto
+    golpe, gesto = [x for x in pedidos if x.startswith("Finish image 1")]
+    assert "weapon is held" in golpe and "smartwatch" in gesto
     feitos = personagens.ler(proj, p["id"])["movimentos"]
     assert set(feitos) == {"atacar", "apontar-relogio", "andar"} and feitos["apontar-relogio"]["direcoes"] == ["esquerda", "direita"]
 

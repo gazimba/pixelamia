@@ -29,13 +29,13 @@ def _no(tipo, **entradas):
     return {"class_type": tipo, "inputs": entradas}
 
 
-def montar_grafo(cfg, pedido, semente, referencias=()):
+def montar_grafo(cfg, pedido, semente, referencias=(), tamanho=None):
     """Pedido no formato da API do ComfyUI para o FLUX.2 Klein.
 
     A versão rápida usa cfg 1 e poucos passos. Para a completa, cfg traz "cfg" e "passos_referencia" maiores.
-    "complemento" é opcional: [arquivo, força].
+    "complemento" é opcional: [arquivo, força]. `tamanho`: largura e altura; sem ele, sai um quadrado.
     """
-    lado = cfg["lado"]
+    largura, altura = tamanho or (cfg["lado"], cfg["lado"])
     passos = cfg["passos_referencia"] if referencias else cfg["passos_texto"]
     g = {
         "modelo": _no("UNETLoader", unet_name=cfg["modelo"], weight_dtype="default"),
@@ -61,8 +61,8 @@ def montar_grafo(cfg, pedido, semente, referencias=()):
     g |= {
         "ruido": _no("RandomNoise", noise_seed=semente),
         "metodo": _no("KSamplerSelect", sampler_name="euler"),
-        "passos": _no("Flux2Scheduler", steps=passos, width=lado, height=lado),
-        "tela": _no("EmptyFlux2LatentImage", width=lado, height=lado, batch_size=1),
+        "passos": _no("Flux2Scheduler", steps=passos, width=largura, height=altura),
+        "tela": _no("EmptyFlux2LatentImage", width=largura, height=altura, batch_size=1),
         "guia": _no("CFGGuider", model=modelo, positive=sim, negative=nao, cfg=forca),
         "desenho": _no("SamplerCustomAdvanced", noise=["ruido", 0], guider=["guia", 0], sampler=["metodo", 0],
                       sigmas=["passos", 0], latent_image=["tela", 0]),
@@ -205,10 +205,10 @@ class Motor:
             time.sleep(2)
         self.usando = qual
 
-    def gerar(self, pedido, semente, referencias=()):
+    def gerar(self, pedido, semente, referencias=(), tamanho=None):
         """Devolve o PNG grande, em bytes. `referencias` são nomes devolvidos por enviar()."""
         self._usar("desenho")
-        return self.executar(montar_grafo(self.cfg, pedido, semente, referencias), self.cfg["espera_imagem_s"])[0]
+        return self.executar(montar_grafo(self.cfg, pedido, semente, referencias, tamanho), self.cfg["espera_imagem_s"])[0]
 
     def filmar(self, cfg, pedido, semente, inicio, fim=None):
         """Devolve os quadros do vídeo, em PNG."""

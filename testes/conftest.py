@@ -11,8 +11,8 @@ from gerador.modelos import personagens, projetos
 from gerador.servicos import geracao
 
 
-def _gerar(pedido, semente, refs=()):
-    return png((motor_falso.magia if motor_falso.e_magia(pedido) else motor_falso.desenho)(semente))
+def _gerar(pedido, semente, refs=(), tamanho=None):
+    return png(motor_falso.magia(semente) if motor_falso.e_magia(pedido) else motor_falso.desenho(semente, tamanho))
 
 
 def _filmar(cfg, pedido, *_, **__):

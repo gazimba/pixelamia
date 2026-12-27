@@ -17,7 +17,8 @@ app = FastAPI()
 pedidos, pausa = {}, 0.3
 
 
-def desenho(semente):
+def desenho(semente, tamanho=None):
+    """`tamanho`: largura e altura de um quadro alto, com o mesmo desenho no meio."""
     s = random.Random(semente)
     im = Image.new("RGB", (1024, 1024), "white")
     d = ImageDraw.Draw(im)
@@ -26,7 +27,10 @@ def desenho(semente):
     d.rectangle((x - 50, 840, 1074 - x, 930), fill=(130, 126, 140), outline=(46, 34, 47), width=14)
     d.ellipse((x - 20, 120, 1044 - x, 330), fill=(60, 230, 220), outline=(46, 34, 47), width=14)
     d.ellipse((470, 170, 550, 250), fill=(240, 255, 252))
-    return im
+    if not tamanho:
+        return im
+    sobra = (tamanho[1] - tamanho[0]) // 2
+    return im.resize((tamanho[1],) * 2).crop((sobra, 0, sobra + tamanho[0], tamanho[1]))
 
 
 def andando(fase, lado=640):
@@ -93,7 +97,8 @@ def ver(filename: str):
     if e_magia(json.dumps(g)):
         im = magia(0, 640, int(n)) if "cena" in g else magia(g["ruido"]["inputs"]["noise_seed"])
     else:
-        im = andando(int(n)) if "cena" in g else desenho(g["ruido"]["inputs"]["noise_seed"])
+        tela = g.get("tela", {}).get("inputs")
+        im = andando(int(n)) if "cena" in g else desenho(g["ruido"]["inputs"]["noise_seed"], (tela["width"], tela["height"]))
     im.save(b, "PNG")
     return Response(b.getvalue(), media_type="image/png")
 

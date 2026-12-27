@@ -241,6 +241,30 @@
     "ombros_e_bracos": {"faixas": [[0.2, 0.3], [0.3, 0.42]], "longe": [0.09, 0.17], "perto": 30},
     "tinta": {"de": 0.015, "ate": 0.05, "diferenca": 0.016}
   },
+  "manequim": {
+    "tamanho": [768, 1536],
+    "tamanho_da_pose": [1280, 1280],
+    "topo": 66,
+    "amostra": 900,
+    "menor_amostra": 90,
+    "traco": 0.22,
+    "claridade": 65,
+    "roupa_preta": 0.3,
+    "mesmo_tom": 0.03,
+    "sombra": 0.15,
+    "meio_do_peito": 0.055,
+    "cabelo": {
+      "rosto": [0.12, 0.25, 0.48],
+      "ate_o_lado": 0.45,
+      "ate_em_baixo": 0.45,
+      "claridade": 0.25,
+      "traco": 0.2,
+      "pouco": 0.15
+    },
+    "folga_da_mao": [30, 90, 33],
+    "folga_do_pe": 105,
+    "rosto_e_peito": [0.2, 0.1]
+  },
   "liso": {
     "cisco": 0.002,
     "fundo": [30, 90],

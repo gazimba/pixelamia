@@ -4,12 +4,10 @@ O modelo de imagem segura mal uma arma de frente e de costas, mas acerta o corpo
 guardado sem nada nas mãos, e as poses com alguma coisa (golpes, apontar o relógio) são desenhadas na hora do movimento.
 """
 from ..configuracao import BONECO_3D
-from ..imagem import guias
 from ..textos.dicionario import cita, traduzir
 from . import personagens
 
 CFG = BONECO_3D
-LIVRE = "livre"
 PALAVRAS = [p for a in CFG["armas"] for p in a["palavras"]]
 
 
@@ -25,10 +23,6 @@ def para_desenhar(ficha):
 def usa(ficha):
     """Se as direções saem do boneco 3D. Ele não tem capa: quem usa uma segue pelo boneco que a veste."""
     return ficha.get("maos_livres", False) and not personagens.mostra_capa(ficha, "cima")
-
-
-def guia(direcao, nome=LIVRE):
-    return guias.abrir(nome, direcao)
 
 
 def _arma(ficha, movimento):
@@ -55,18 +49,35 @@ def pose(ficha, movimento):
     if "guia" in movimento:
         return {"guia": movimento["guia"], "faz": movimento["faz"], "no_fim": True}
     arma = _arma(ficha, movimento["id"])
-    return {"guia": arma["guia"], "faz": dict.fromkeys(personagens.DESENHADAS, CFG["faz_arma"]), "no_fim": False} if arma else None
+    if not arma:
+        return None
+    return {"guia": arma["guia"], "faz": dict.fromkeys(personagens.DESENHADAS, CFG["faz_arma"]), "no_fim": False}
 
 
-def _pedido(qual, ficha, **partes):
-    return personagens.montar(CFG["pedidos"][qual], **partes, tipo=personagens.CORPOS[ficha["corpo"]]["tipo"],
-                              copia=personagens.copia(ficha), texto=traduzir(ficha["texto"]))
+def _pedido(qual, ficha, direcao, **partes):
+    return personagens.montar(CFG["pedidos"][qual][direcao], **partes, tipo=personagens.CORPOS[ficha["corpo"]]["tipo"],
+                              estilo=personagens.copia(ficha), texto=traduzir(ficha["texto"]))
 
 
-def pedido_de_vestir(ficha, direcao):
-    return _pedido("vestir", ficha, vista=f"{personagens.vista_de(ficha, direcao)}; {CFG['maos_livres']}")
+def com_relogio(ficha):
+    return cita(ficha["texto"], CFG["relogio"]["palavras"])
+
+
+def _atras(texto):
+    """O que se vê deste personagem por trás: de cada assunto, o primeiro caso que serve para o texto dele."""
+    casos = (next((c for c in assunto["casos"] if "palavras" not in c or cita(texto, c["palavras"])), None) for assunto in CFG["atras"])
+    return ", ".join(c["texto"] for c in casos if c)
+
+
+def pedido_em_pe(ficha, direcao, imagem_2=None):
+    """O que dizer com o boneco em pé. `imagem_2`: o que ela mostra na primeira vista, "quem" ele é ou "como" desenhar.
+
+    Sem dizer o que há atrás, o modelo desenha zíper e fivela nas costas.
+    """
+    texto, relogio = traduzir(ficha["texto"]), CFG["relogio"]
+    return _pedido("em_pe", ficha, direcao, imagem_2=CFG["imagem_2"].get(imagem_2, ""), atras=_atras(texto),
+                   relogio=relogio["com"][direcao] if com_relogio(ficha) else relogio["sem"])
 
 
 def pedido_da_pose(ficha, direcao, pose_):
-    vista = personagens.DIRECOES[direcao]["desenho"]
-    return _pedido("com", ficha, vista=vista, faz=pose_["faz"][direcao])
+    return _pedido("com", ficha, direcao, faz=pose_["faz"][direcao], atras=_atras(traduzir(ficha["texto"])))

@@ -7,7 +7,7 @@ from PIL import Image
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
-from ..imagem import armas, capa, empunhar, folha, grade, punho, vista
+from ..imagem import armas, capa, empunhar, folha, grade, manequim, punho, vista
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
 from ..modelos import boneco3d, objetos, personagens, projetos, vestiario
@@ -178,16 +178,25 @@ def _desenho_grande(ficha, direcao, base, estilo, guia=None, pose="", tambem=(),
 
 
 def _no_boneco_3d(ficha, direcao, base, estilo, como=None):
-    """Uma direção de mãos livres. O boneco 3D é o desenho principal, e a frente só diz quem é o personagem."""
-    guia = boneco3d.guia(direcao)
-    if base is None:
-        return _desenho_grande(ficha, direcao, None, estilo, guia, boneco3d.CFG["maos_livres"], como=como)
-    enviadas, pedido = _enviar([guia, base]), boneco3d.pedido_de_vestir(ficha, direcao)
+    """Uma direção de mãos livres, desenhada sobre o boneco 3D em pé.
+
+    A frente nasce do boneco cinza. As outras nascem do boneco pintado com as cores dela, que entra sem mãos e sem botas: se o modelo
+    as visse, desenharia as mesmas viradas para a frente.
+    """
+    relogio, frente = boneco3d.com_relogio(ficha), direcao == personagens.FRENTE
+    if frente:
+        imagens = [manequim.cinza(direcao, relogio), base or como]
+    else:
+        inteira = manequim.em_pe(base, no_lugar=ficha.get("em_pe", False))
+        imagens = [manequim.vestido(direcao, manequim.cores_da_roupa(inteira), relogio), manequim.so_a_roupa(inteira, direcao)]
+    pedido = boneco3d.pedido_em_pe(ficha, direcao, "quem" if frente and base else "como" if frente and como else None)
+    enviadas = _enviar(imagens)
 
     def gerar():
-        return motor.gerar(pedido, semente_nova(), enviadas)
+        dado = motor.gerar(pedido, semente_nova(), enviadas, manequim.TAMANHO)
+        return _em_png(manequim.no_quadrado(_abrir(dado)))
 
-    if direcao == personagens.FRENTE:
+    if frente:
         return gerar()
     if direcao == "cima":
         return _repetir(gerar, *_a_pior([(partial(vista.vestido, frente=base), vista.CFG["vestido"])], vista.CFG["tentativas"]))
@@ -363,8 +372,11 @@ def _desenhar_poses(proj, ficha, direcao, movimento):
 
 def _na_pose_3d(proj, ficha, direcao, pose):
     """O sprite dele na pose do boneco 3D, com o corpo no mesmo lugar do parado."""
-    enviadas = _enviar([boneco3d.guia(direcao, pose["guia"]), personagens.brutos(proj, ficha["id"])[direcao]])
-    dado = motor.gerar(boneco3d.pedido_da_pose(ficha, direcao, pose), semente_nova(), enviadas)
+    frente = manequim.em_pe(personagens.brutos(proj, ficha["id"])[personagens.FRENTE], no_lugar=ficha.get("em_pe", False))
+    boneco = manequim.na_pose(pose["guia"], direcao, manequim.cores_da_roupa(frente))
+    enviadas = _enviar([boneco, manequim.so_a_roupa(frente, direcao)])
+    dado = motor.gerar(boneco3d.pedido_da_pose(ficha, direcao, pose), semente_nova(), enviadas, manequim.TAMANHO_DA_POSE)
+    dado = _em_png(manequim.no_quadrado(_abrir(dado)))
     return personagens.no_lugar_do_parado(proj, ficha["id"], direcao, dado)
 
 
@@ -428,7 +440,7 @@ def pedir_personagem(proj, texto, corpo, px, quantas, temas_pedidos=(), estilos=
 
 def _por_personagem(proj, ficha, imagem, quantas, vistas=None, como=None):
     if boneco3d.serve_para(ficha["corpo"]) and "folha" not in ficha:
-        ficha = ficha | {"maos_livres": True}
+        ficha = ficha | {"maos_livres": True, "em_pe": True}
     passo = partial(_desenhar_frente, proj=proj, ficha=ficha, imagem=imagem, vistas=vistas, como=como)
     fila.por(Trabalho(proj, ficha["texto"], [passo] * quantas))
 

@@ -1,8 +1,16 @@
 {
   "maos_livres": "both hands empty, nothing in the hands",
   "pedidos": {
-    "vestir": "Dress the gray mannequin of image 1 as the {tipo} of image 2. Keep the exact pose, position, size and facing direction of the mannequin: {vista}. Image 2 only shows who the {tipo} is: same hair, same clothes, same colors, same proportions, same way of drawing. {texto}. {copia}",
-    "com": "Dress the gray mannequin of image 1 as the {tipo} of image 2, who is seen from the same side. Keep the mannequin exactly: same arms, same hands, same objects at the same place, angle and length. {vista}. {faz}. Same hair, same clothes, same colors and same way of drawing as image 2. {texto}. {copia}"
+    "com": {
+      "baixo": "Finish image 1 as a detailed drawing of the {tipo} of image 2: {texto}. Image 1 is the body seen from the front with the colors of the clothes: keep its pose, position, height, both arms, both hands, legs and feet, but with loose, thick clothes and a slim build. Front view, facing the viewer. {faz}. The {tipo} has exactly two arms and two hands. Image 2 is the same person and only shows the face, the clothes, the colors and the way of drawing. {estilo}",
+      "cima": "Finish image 1 as a detailed drawing of the {tipo} of image 2 seen from behind: {texto}. Image 1 is the body from behind with the colors of the clothes: keep its pose, position, height, both arms, both hands, legs and feet, but with loose, thick clothes and a slim build. We see only the back: {atras}. {faz}. The {tipo} has exactly two arms and two hands. No face, no zipper, no buttons, no belt buckle, no laces, no straps, no backpack. Image 2 is the same person seen from the front and only shows the clothes, the colors and the way of drawing. {estilo}",
+      "esquerda": "Finish image 1 as a detailed drawing of the {tipo} of image 2 seen from the side: {texto}. Image 1 is the body in strict profile with the colors of the clothes: keep its pose, position, height, both arms, both hands, legs and feet, but with loose, thick clothes and a slim build. The whole body and the head point to the left edge of the picture, only one eye visible. {faz}. The {tipo} has exactly two arms and two hands. No straps, no backpack. Image 2 is the same person seen from the front and only shows the face, the clothes, the colors and the way of drawing. {estilo}"
+    },
+    "em_pe": {
+      "baixo": "Finish image 1 as a detailed drawing of {texto}. Image 1 is the body seen from the front: keep its pose, position, height, both hands, legs and feet, but with loose, thick clothes and a slim natural build, small readable face with small eyes. Front view, facing the viewer. Both arms hang down. Each hand is an empty closed fist with its back and knuckles toward the viewer and the thumb next to the thigh. {relogio}. No weapon, no straps, no backpack. {imagem_2}{estilo}",
+      "cima": "Finish image 1 as a detailed drawing of the {tipo} of image 2 seen from behind: {texto}. Image 1 is the body from behind with the colors of the clothes: keep its pose, position, height, hands, legs and feet, but with loose, thick clothes and a slim build. We see only the back: {atras}. Each hand is a closed fist and we see only the back of the hand, one smooth surface with the four knuckles along the bottom edge: no palm, no thumb, no fingertips. {relogio}. No face, no zipper, no buttons, no belt buckle, no laces, no straps, no backpack. Image 2 is the same person seen from the front and only shows the clothes, the colors and the way of drawing. {estilo}",
+      "esquerda": "Finish image 1 as a detailed drawing of the {tipo} of image 2 seen from the side: {texto}. Image 1 is the body in strict profile with the colors of the clothes: keep its pose, position, height, arm, closed hand, legs and feet, but with loose, thick clothes and a slim build. The whole body and the head point to the left edge of the picture, only one eye visible. The near arm hangs down over the hip. {relogio}. No straps, no backpack. Image 2 is the same person seen from the front and only shows the face, the clothes, the colors and the way of drawing. {estilo}"
+    }
   },
   "armas": [
     {
@@ -182,5 +190,103 @@
       }
     }
   ],
-  "faz_arma": "the {tipo} holds the weapon exactly like the mannequin, each item appears only once and nothing else is in the hands"
+  "faz_arma": "The weapon is held exactly like in image 1: same object, same place, same angle, same length, gripped by a closed fist, and it appears only once",
+  "relogio": {
+    "palavras": [
+      "relogio",
+      "smartwatch",
+      "wristwatch"
+    ],
+    "com": {
+      "baixo": "The smartwatch is only on the wrist at the right side of the picture, the other wrist is bare",
+      "cima": "The smartwatch is only on the wrist at the left side of the picture, the other wrist is bare",
+      "esquerda": "The wrist of the near arm wears the smartwatch with the screen lit"
+    },
+    "sem": "No watch"
+  },
+  "atras": [
+    {
+      "de": "a cabeça",
+      "casos": [
+        {
+          "palavras": [
+            "elmo",
+            "capacete",
+            "helmet"
+          ],
+          "texto": "the closed back of the helmet"
+        },
+        {
+          "palavras": [
+            "chapeu",
+            "hat",
+            "cartola",
+            "bone"
+          ],
+          "texto": "the back of the hat with hair below it"
+        },
+        {
+          "palavras": [
+            "careca",
+            "bald"
+          ],
+          "texto": "the bare back of the head"
+        },
+        {
+          "texto": "hair covering the whole back of the head"
+        }
+      ]
+    },
+    {
+      "de": "a roupa",
+      "casos": [
+        {
+          "palavras": [
+            "robe",
+            "manto",
+            "vestido",
+            "quimono",
+            "batina",
+            "dress",
+            "kimono"
+          ],
+          "texto": "the back of the same long garment falling in long soft folds from the shoulders to the ankles, the plain back of the sash or belt, the heels of the shoes under the hem"
+        },
+        {
+          "palavras": [
+            "armadura",
+            "armor"
+          ],
+          "texto": "one smooth back plate, the backs of the shoulder plates, the plain back of the belt, plates on the back of the thighs, bare leather behind the knees, steel heels"
+        },
+        {
+          "palavras": [
+            "saia",
+            "skirt"
+          ],
+          "texto": "the back of the top, the plain back of the belt, the back of the skirt with soft folds, the heels of the boots"
+        },
+        {
+          "texto": "the back of the top, the plain back of the belt, the seat of the trousers with a center seam and two back pockets, soft creases behind the knees, the boots seen from the heel"
+        }
+      ]
+    },
+    {
+      "de": "o capuz",
+      "casos": [
+        {
+          "palavras": [
+            "capuz",
+            "hood",
+            "hooded"
+          ],
+          "texto": "the hood hanging down on the back"
+        }
+      ]
+    }
+  ],
+  "imagem_2": {
+    "quem": "Image 2 shows who the {tipo} is: same face, same hair, same clothes, same colors, but nothing in the hands. ",
+    "como": "Image 2 only shows the way of drawing, not the person nor the clothes. "
+  }
 }
