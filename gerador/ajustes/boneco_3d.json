@@ -198,11 +198,9 @@
       "wristwatch"
     ],
     "com": {
-      "baixo": "The smartwatch is only on the wrist at the right side of the picture, the other wrist is bare",
-      "cima": "The smartwatch is only on the wrist at the left side of the picture, the other wrist is bare",
       "esquerda": "The wrist of the near arm wears the smartwatch with the screen lit"
     },
-    "sem": "No watch"
+    "sem": "Both wrists are bare, no watch"
   },
   "atras": [
     {

@@ -32,9 +32,9 @@ def _ler(nome, modo):
     return a
 
 
-def cinza(direcao, relogio=False):
+def cinza(direcao):
     """O boneco sem cor, em fundo branco: serve para a primeira vista, quando ainda não há personagem."""
-    return _em_pe(_ler(f"corpo-{direcao}", "RGBA"), direcao, relogio)
+    return _no_branco(_ler(f"corpo-{direcao}", "RGBA"))
 
 
 def _no_branco(*camadas):
@@ -42,10 +42,6 @@ def _no_branco(*camadas):
     for camada in camadas:
         inteiro.alpha_composite(Image.fromarray(camada))
     return inteiro.convert("RGB")
-
-
-def _em_pe(boneco, direcao, relogio):
-    return _no_branco(boneco, *([_ler(f"corpo-{direcao}-relogio", "RGBA")] if relogio else []))
 
 
 def cor_que_mais_aparece(rgb):
@@ -109,7 +105,8 @@ def pintar(cores, boneco, partes):
 
 def vestido(direcao, cores, relogio=False):
     """O boneco colorido nesta direção, em fundo branco."""
-    return _em_pe(pintar(cores, _ler(f"corpo-{direcao}", "RGBA"), _ler(f"corpo-{direcao}-partes", "L")), direcao, relogio)
+    corpo = pintar(cores, _ler(f"corpo-{direcao}", "RGBA"), _ler(f"corpo-{direcao}-partes", "L"))
+    return _no_branco(corpo, *([_ler(f"corpo-{direcao}-relogio", "RGBA")] if relogio else []))
 
 
 def onde_fica_a_mao(direcao, lado):
@@ -143,7 +140,9 @@ def so_a_roupa(frente, direcao):
         testa, faixa = CFG["rosto_e_peito"]
         largura = round(faixa * partes.shape[1])
         a[round(cabeca[0] + testa * np.ptp(cabeca)):, meio - largura:meio + largura] = 255
-    return Image.fromarray(a[:pes - CFG["folga_do_pe"]])
+    roupa = Image.fromarray(a[:pes - CFG["folga_do_pe"]])
+    # menor que o boneco, ela mostra os tecidos sem servir de molde para a pose, e o desenho sai mais rápido
+    return roupa.resize([round(lado * CFG["escala_da_roupa"]) for lado in roupa.size], Image.LANCZOS)
 
 
 def no_quadrado(desenho):

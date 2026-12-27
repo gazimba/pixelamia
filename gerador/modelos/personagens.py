@@ -251,7 +251,8 @@ def de_maos_vazias(ficha, mais=()):
     """A mesma ficha, com o texto sem as armas e o escudo. `mais`: outras palavras que saem."""
     armas_e_escudo = [*mais, *(p for x in CFG["na_mao"] for p in x["palavras"])]
     quem, *resto = ficha["texto"].split(",")
-    quem = " e ".join(p.strip() for p in re.split(r"\b(?:com|segurando|empunhando|e)\b", quem) if not cita(p, armas_e_escudo))
+    pedacos = re.split(r"\b(?=(?:com|segurando|empunhando|e)\b)", quem)  # cada um leva junto a palavra que o liga ao anterior
+    quem = " ".join(p.strip() for p in pedacos if not cita(p, armas_e_escudo))
     return ficha | {"texto": ", ".join([quem, *(r.strip() for r in resto if not cita(r, armas_e_escudo))])}
 
 

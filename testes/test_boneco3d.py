@@ -37,7 +37,7 @@ CORES = {"cabeca": (90, 50, 34), "tronco": (40, 130, 140), "braco": (40, 130, 14
 def test_ha_um_boneco_para_cada_pose_e_direcao():
     cores = {nome: para_lab(np.array(cor)) for nome, cor in CORES.items()}
     for direcao in personagens.DESENHADAS:
-        assert manequim.cinza(direcao, relogio=True).size == manequim.TAMANHO
+        assert manequim.cinza(direcao).size == manequim.TAMANHO
         for nome in {*(a["guia"] for a in BONECO_3D["armas"]), *(g["guia"] for g in BONECO_3D["gestos"])}:
             assert manequim.na_pose(nome, direcao, cores).size == manequim.TAMANHO_DA_POSE
 
@@ -52,11 +52,13 @@ def test_o_boneco_de_costas_veste_as_cores_da_frente():
 
 
 def test_a_frente_que_serve_de_modelo_nao_tem_maos_nem_pes():
-    frente = manequim.cinza("baixo")
+    frente, escala = manequim.cinza("baixo"), manequim.CFG["escala_da_roupa"]
     roupa = np.asarray(manequim.so_a_roupa(frente, "esquerda"))
-    maos = manequim._ler("corpo-baixo-partes", "L")[:len(roupa)] == manequim.PARTES["mao"]
-    assert (roupa[maos] == 255).all() and len(roupa) < frente.height - 100
-    meio = np.s_[400:700, 370:400]
+    for lado in (0, 1):
+        ys, xs = np.nonzero(manequim.onde_fica_a_mao("baixo", lado))
+        assert (roupa[int(ys.mean() * escala), int(xs.mean() * escala)] == 255).all()
+    assert len(roupa) < (frente.height - 100) * escala
+    meio = np.s_[int(400 * escala):int(700 * escala), int(370 * escala):int(400 * escala)]
     assert roupa[meio].mean() < 230 and (np.asarray(manequim.so_a_roupa(frente, "cima"))[meio] == 255).all()
 
 
@@ -73,8 +75,10 @@ def test_personagem_antigo_fica_do_tamanho_do_boneco():
 def test_o_pedido_das_costas_diz_o_que_se_ve_atras(texto, tem, nao_tem):
     ficha = {"texto": texto, "corpo": "heroico", "maos_livres": True}
     pedido = boneco3d.pedido_em_pe(ficha, "cima")
-    assert tem in pedido and nao_tem not in pedido and "No watch" in pedido and "{" not in pedido
-    assert "only on the wrist at the left" in boneco3d.pedido_em_pe(ficha | {"texto": texto + ", relógio de pulso"}, "cima")
+    assert tem in pedido and nao_tem not in pedido and "no watch" in pedido and "{" not in pedido
+    com_relogio = ficha | {"texto": texto + ", relógio de pulso"}
+    assert "wristwatch" not in boneco3d.pedido_em_pe(com_relogio, "cima")
+    assert "wears the smartwatch" in boneco3d.pedido_em_pe(com_relogio, "esquerda")
 
 
 @pytest.mark.parametrize("texto, guia", [
@@ -185,3 +189,14 @@ def test_sem_mao_a_vista_o_desenho_fica_como_esta():
     ImageDraw.Draw(vazio).rectangle((250, 100, 520, 1400), fill=(60, 90, 140))
     assert maos.fechar(vazio, "cima") is vazio
     assert maos.fechar(vazio, "esquerda") is vazio
+
+
+@pytest.mark.parametrize(("direcao", "com", "sem"), [("baixo", 1, 0), ("cima", 0, 1)])
+def test_o_relogio_fica_so_no_braco_esquerdo_dele(direcao, com, sem):
+    desenho = manequim.vestido(direcao, {nome: para_lab(np.array(cor)) for nome, cor in CORES.items()})
+    sem_relogio, pronto = (np.asarray(maos.fechar(desenho, direcao, r)).astype(int) for r in (False, True))
+    mudou = np.abs(pronto - sem_relogio).max(-1) > 20
+    y0, y1, x0, x1 = manequim.janela_da_mao(direcao, com, [30, 60, 0])
+    assert mudou[y0:y1, x0:x1].sum() > 500
+    y0, y1, x0, x1 = manequim.janela_da_mao(direcao, sem, [30, 60, 0])
+    assert not mudou[y0:y1, x0:x1].any()

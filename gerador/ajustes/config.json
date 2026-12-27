@@ -263,6 +263,7 @@
     },
     "folga_da_mao": [30, 90, 33],
     "folga_do_pe": 105,
+    "escala_da_roupa": 0.6,
     "rosto_e_peito": [0.2, 0.1]
   },
   "maos": {
@@ -271,8 +272,11 @@
     "mesmo_tom": 0.035,
     "traco": 0.25,
     "risco": 6,
+    "friso": 0.25,
+    "dentro_do_traco": 1.8,
+    "ampliar": 3,
     "tamanho": [0.35, 2.2],
-    "contorno": 3,
+    "contorno": 2,
     "emenda": 0.45,
     "nasce": 14,
     "barra": 25,
@@ -281,7 +285,8 @@
     "linha_inteira": 0.75,
     "contraste": 1.7,
     "claridade": 40,
-    "claro_do_punho": 200
+    "claro_do_punho": 200,
+    "relogio": { "lado": { "baixo": 1, "cima": 0 }, "largura": 1.12, "abaixo": 0.04 }
   },
   "liso": {
     "cisco": 0.002,

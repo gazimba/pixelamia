@@ -63,6 +63,11 @@ def com_relogio(ficha):
     return cita(ficha["texto"], CFG["relogio"]["palavras"])
 
 
+def modelo_faz_o_relogio(ficha, direcao):
+    """Se o relógio dele, visto desta direção, sai do modelo. Nas outras ele é uma peça pronta, posta depois no pulso certo."""
+    return com_relogio(ficha) and direcao in CFG["relogio"]["com"]
+
+
 def _atras(texto):
     """O que se vê deste personagem por trás: de cada assunto, o primeiro caso que serve para o texto dele."""
     casos = (next((c for c in assunto["casos"] if "palavras" not in c or cita(texto, c["palavras"])), None) for assunto in CFG["atras"])
@@ -74,9 +79,10 @@ def pedido_em_pe(ficha, direcao, imagem_2=None):
 
     Sem dizer o que há atrás, o modelo desenha zíper e fivela nas costas.
     """
-    texto, relogio = traduzir(ficha["texto"]), CFG["relogio"]
-    return _pedido("em_pe", ficha, direcao, imagem_2=CFG["imagem_2"].get(imagem_2, ""), atras=_atras(texto),
-                   relogio=relogio["com"][direcao] if com_relogio(ficha) else relogio["sem"])
+    relogio, aceso = CFG["relogio"], modelo_faz_o_relogio(ficha, direcao)
+    ficha = ficha if aceso else personagens.de_maos_vazias(ficha, relogio["palavras"])
+    return _pedido("em_pe", ficha, direcao, imagem_2=CFG["imagem_2"].get(imagem_2, ""), atras=_atras(traduzir(ficha["texto"])),
+                   relogio=relogio["com"][direcao] if aceso else relogio["sem"])
 
 
 def pedido_da_pose(ficha, direcao, pose_):

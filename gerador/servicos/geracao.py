@@ -183,18 +183,19 @@ def _no_boneco_3d(ficha, direcao, base, estilo, como=None):
     A frente nasce do boneco cinza. As outras nascem do boneco pintado com as cores dela, que entra sem mãos e sem botas: se o modelo
     as visse, desenharia as mesmas viradas para a frente.
     """
-    relogio, frente = boneco3d.com_relogio(ficha), direcao == personagens.FRENTE
+    frente = direcao == personagens.FRENTE
     if frente:
-        imagens = [manequim.cinza(direcao, relogio), base or como]
+        imagens = [manequim.cinza(direcao), base or como]
     else:
         inteira = manequim.em_pe(base, no_lugar=ficha.get("em_pe", False))
-        imagens = [manequim.vestido(direcao, manequim.cores_da_roupa(inteira), relogio), manequim.so_a_roupa(inteira, direcao)]
+        boneco = manequim.vestido(direcao, manequim.cores_da_roupa(inteira), boneco3d.modelo_faz_o_relogio(ficha, direcao))
+        imagens = [boneco, manequim.so_a_roupa(inteira, direcao)]
     pedido = boneco3d.pedido_em_pe(ficha, direcao, "quem" if frente and base else "como" if frente and como else None)
     enviadas = _enviar(imagens)
 
     def gerar():
         dado = motor.gerar(pedido, semente_nova(), enviadas, manequim.TAMANHO)
-        return _em_png(manequim.no_quadrado(maos.fechar(_abrir(dado), direcao)))
+        return _em_png(manequim.no_quadrado(maos.fechar(_abrir(dado), direcao, boneco3d.com_relogio(ficha))))
 
     if frente:
         return gerar()
