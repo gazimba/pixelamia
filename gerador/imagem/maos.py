@@ -149,12 +149,12 @@ def _encaixar(rgb, figura, mao, lado, tom):
     velha[:topo] = False
     livre = ((velha | mao | ~figura) & ~manga)[onde]
     livre[round(altura * CFG["emenda"]):] = True
-    # no alto a cor do punho nasce aos poucos da cor do braço; o contorno já começa inteiro
-    nasce = np.clip(np.arange(altura) / CFG["nasce"], 0, 1)[:, None, None]
+    # por cima da mão antiga a cor do punho nasce aos poucos da cor do braço; o contorno já começa inteiro
+    nasce = np.where(mao[onde], np.clip(np.arange(altura) / CFG["nasce"], 0, 1)[:, None], 1)[..., None]
     cheio = cheio * livre[..., None]
     novo = rgb.copy()
     novo[velha] = 255
-    braco = mao[onde][..., None] & (nasce < 1) & (cheio > 0)
+    braco = (nasce < 1) & (cheio > 0)
     quanto = cheio * np.maximum(nasce, contorno)
     novo[onde] = np.where(braco, rgb[onde], novo[onde]) * (1 - quanto) + cores * quanto
     return novo
