@@ -272,7 +272,7 @@
     "rosto_e_peito": [0.2, 0.15, 0.1]
   },
   "maos": {
-    "direcoes": ["baixo", "cima"],
+    "direcoes": ["cima"],
     "folga": [30, 20, 45],
     "mesmo_tom": 0.035,
     "traco": 0.25,
@@ -281,16 +281,17 @@
     "dentro_do_traco": 1.8,
     "ampliar": 3,
     "tamanho": [0.35, 2.2],
-    "contorno": 2,
+    "contorno": 3,
     "emenda": 0.45,
     "nasce": 14,
     "barra": 25,
     "apagar": 8,
     "liso": 5,
     "linha_inteira": 0.75,
-    "contraste": 1.7,
+    "contraste": [1.15, 1.6, 1.7],
     "claridade": 40,
     "claro_do_punho": 200,
+    "vao": { "branco": 248, "sombra": 0.35 },
     "relogio": { "lado": { "baixo": 1, "cima": 0, "esquerda": 1 }, "largura": 1.12, "abaixo": 0.04 }
   },
   "liso": {

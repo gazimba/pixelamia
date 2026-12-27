@@ -17,11 +17,15 @@ Amplie sem borrar e olhe um pedaço de cada vez, em imagens separadas: cabeça, 
 | Cabeça | nuca e cabelo | olho, nariz, boca ou queixo |
 | Tronco | costas da roupa | zíper, botões, gola aberta, camisa de baixo, fivela |
 | Braços | cotovelo para quem olha | dobra de dentro do cotovelo |
-| Mãos | dorso ou lado do dedo mínimo; polegar escondido ou do lado do corpo, para a frente dele | palma aberta, unhas, ou a mesma mão desenhada na frente |
+| Mãos | braço solto: lado do dedo mínimo e dorso para fora, dedos dobrados embaixo, polegar escondido | polegar ou unha à vista, palma aberta, ou a mesma mão desenhada na frente |
 | Quadril | costura do meio, bolsos de trás | braguilha, botão, bolsos da frente |
 | Joelhos | dobra atrás do joelho, panturrilha | joelheira, joelho saliente, rasgo do joelho |
 | Pés | calcanhar perto de quem olha, bico escondido ou só aparecendo por trás | bico, cadarço ou língua da bota para quem olha |
 | Lados | o que está num braço na frente aparece no lado contrário da imagem | relógio ou bolsa no mesmo lado da imagem, ou nos dois braços |
+
+## De frente
+
+Num braço solto a palma olha para a coxa. Vê-se o polegar, na frente, e o indicador dobrado, com o dorso para fora. Recuse o dorso inteiro virado para quem olha, o polegar como um caroço ou sumido, dedos embolados e a palma aberta.
 
 ## De lado
 
@@ -29,6 +33,7 @@ Cabeça, peito, joelhos e pés apontam para o mesmo lado. Só um olho. O braço 
 
 ## Em todas as vistas
 
+- Mão: imagine a sua própria mão nessa posição e compare. Conte os dedos que dá para ver e siga cada um até o pulso.
 - Duas mãos, dois braços, dois pés. Conte, também quando um braço está esticado.
 - Escudo: preso ao antebraço ou com a mão na alça. Recuse se flutua, se está na frente do corpo sem braço que o segure ou se há dois. De costas ele mostra o lado de dentro, ou some atrás do braço.
 - Arma: o cabo atravessa a mão fechada e a ponta vai para a frente do personagem. Uma só.
