@@ -173,7 +173,7 @@ def _engrossar(corpo, partes, larguras):
     return corpo, partes
 
 
-def vestido(direcao, cores, relogio=False, bota=None, pernas=None):
+def vestido(direcao, cores, bota=None, pernas=None):
     """O boneco colorido nesta direção, em fundo branco.
 
     `bota`: a linha onde o cano começa, de `alto_da_bota`. `pernas`: a largura delas, de `largura_das_pernas`.
@@ -191,7 +191,7 @@ def vestido(direcao, cores, relogio=False, bota=None, pernas=None):
     corpo = pintar(cores, boneco, partes)
     if bota:
         corpo[perna & (np.abs(linhas - bota) <= CFG["cano"]["traco"])] = (*CFG["cano"]["cor"], 255)
-    return _no_branco(corpo, *([_ler(f"corpo-{direcao}-relogio", "RGBA")] if relogio else []))
+    return _no_branco(corpo)
 
 
 def onde_fica_a_mao(direcao, lado):

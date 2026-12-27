@@ -7,9 +7,9 @@
       "esquerda": "Finish image 1 as a detailed drawing of the {tipo} of image 2 seen from the side: {texto}. Image 1 is the body in strict profile with the colors of the clothes: keep its pose, position, height, both arms, both hands, legs and feet, but with loose, thick clothes and a slim build. The whole body and the head point to the left edge of the picture, only one eye visible. {faz}. The {tipo} has exactly two arms and two hands. No straps, no backpack. Image 2 is the same person seen from the front and only shows the face, the clothes, the colors and the way of drawing. {estilo}"
     },
     "em_pe": {
-      "baixo": "Finish image 1 as a detailed drawing of {texto}. Image 1 is the body seen from the front: keep its pose, position, height, both hands, legs and feet, but with loose, thick clothes and a slim natural build, small readable face with small eyes. Front view, facing the viewer. Both arms hang down. Each hand is an empty closed fist with its back and knuckles toward the viewer and the thumb next to the thigh. {relogio}. No weapon, no straps, no backpack. {imagem_2}{estilo}",
-      "cima": "Finish image 1 as a detailed drawing of the {tipo} of image 2 seen from behind: {texto}. Image 1 is the body from behind with the colors of the clothes: keep its pose, position, height, hands, legs and feet, but with loose, thick clothes and a slim build. We see only the back: {atras}. Each hand is a closed fist and we see only the back of the hand, one smooth surface with the four knuckles along the bottom edge: no palm, no thumb, no fingertips. {relogio}. Each boot shows one heel. No face, no zipper, no buttons, no belt buckle, no laces, no straps, no backpack. Image 2 is the same person seen from the front and only shows the clothes, the colors and the way of drawing. {estilo}",
-      "esquerda": "Finish image 1 as a detailed drawing of the {tipo} of image 2 seen from the side: {texto}. Image 1 is the body in strict profile with the colors of the clothes: keep its pose, position, height, arm, closed hand, legs and feet, but with loose, thick clothes and a slim build. The whole body and the head point to the left edge of the picture, only one eye visible. The near arm hangs down over the hip. {relogio}. No straps, no backpack. Image 2 is the same person seen from the front and only shows the face, the clothes, the colors and the way of drawing. {estilo}"
+      "baixo": "Finish image 1 as a detailed drawing of {texto}. Image 1 is the body seen from the front: keep its pose, position, height, both hands, legs and feet, but with loose, thick clothes and a slim natural build, small readable face with small eyes. Front view, facing the viewer. Both arms hang down. Each hand is an empty closed fist with its back and knuckles toward the viewer and the thumb next to the thigh. Both wrists are bare, no watch. No weapon, no straps, no backpack. {imagem_2}{estilo}",
+      "cima": "Finish image 1 as a detailed drawing of the {tipo} of image 2 seen from behind: {texto}. Image 1 is the body from behind with the colors of the clothes: keep its pose, position, height, hands, legs and feet, but with loose, thick clothes and a slim build. We see only the back: {atras}. Each hand is a closed fist and we see only the back of the hand, one smooth surface with the four knuckles along the bottom edge: no palm, no thumb, no fingertips. Both wrists are bare, no watch. Each boot shows one heel. No face, no zipper, no buttons, no belt buckle, no laces, no straps, no backpack. Image 2 is the same person seen from the front and only shows the clothes, the colors and the way of drawing. {estilo}",
+      "esquerda": "Finish image 1 as a detailed drawing of the {tipo} of image 2 seen from the side: {texto}. Image 1 is the body in strict profile with the colors of the clothes: keep its pose, position, height, arm, closed hand, legs and feet, but with loose, thick clothes and a slim build. The whole body and the head point to the left edge of the picture, only one eye visible. The near arm hangs down over the hip. Both wrists are bare, no watch. No straps, no backpack. Image 2 is the same person seen from the front and only shows the face, the clothes, the colors and the way of drawing. {estilo}"
     }
   },
   "armas": [
@@ -191,17 +191,7 @@
     }
   ],
   "faz_arma": "The weapon is held exactly like in image 1: same object, same place, same angle, same length, gripped by a closed fist, and it appears only once",
-  "relogio": {
-    "palavras": [
-      "relogio",
-      "smartwatch",
-      "wristwatch"
-    ],
-    "com": {
-      "esquerda": "The wrist of the near arm wears the smartwatch with the screen lit"
-    },
-    "sem": "Both wrists are bare, no watch"
-  },
+  "relogio": ["relogio", "smartwatch", "wristwatch"],
   "atras": [
     {
       "de": "a cabeça",

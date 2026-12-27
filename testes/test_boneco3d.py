@@ -78,7 +78,6 @@ def test_o_pedido_das_costas_diz_o_que_se_ve_atras(texto, tem, nao_tem):
     assert tem in pedido and nao_tem not in pedido and "no watch" in pedido and "{" not in pedido
     com_relogio = ficha | {"texto": texto + ", relógio de pulso"}
     assert "wristwatch" not in boneco3d.pedido_em_pe(com_relogio, "cima")
-    assert "wears the smartwatch" in boneco3d.pedido_em_pe(com_relogio, "esquerda")
 
 
 @pytest.mark.parametrize("texto, guia", [
@@ -191,15 +190,16 @@ def test_sem_mao_a_vista_o_desenho_fica_como_esta():
     assert maos.fechar(vazio, "esquerda") is vazio
 
 
-@pytest.mark.parametrize(("direcao", "com", "sem"), [("baixo", 1, 0), ("cima", 0, 1)])
+@pytest.mark.parametrize(("direcao", "com", "sem"), [("baixo", 1, 0), ("cima", 0, 1), ("esquerda", 1, None)])
 def test_o_relogio_fica_so_no_braco_esquerdo_dele(direcao, com, sem):
     desenho = manequim.vestido(direcao, {nome: para_lab(np.array(cor)) for nome, cor in CORES.items()})
     sem_relogio, pronto = (np.asarray(maos.fechar(desenho, direcao, r)).astype(int) for r in (False, True))
     mudou = np.abs(pronto - sem_relogio).max(-1) > 20
     y0, y1, x0, x1 = manequim.janela_da_mao(direcao, com, [30, 60, 0])
     assert mudou[y0:y1, x0:x1].sum() > 500
-    y0, y1, x0, x1 = manequim.janela_da_mao(direcao, sem, [30, 60, 0])
-    assert not mudou[y0:y1, x0:x1].any()
+    if sem is not None:
+        y0, y1, x0, x1 = manequim.janela_da_mao(direcao, sem, [30, 60, 0])
+        assert not mudou[y0:y1, x0:x1].any()
 
 
 def test_a_bota_comeca_na_mesma_altura_mesmo_com_a_calca_da_mesma_cor():

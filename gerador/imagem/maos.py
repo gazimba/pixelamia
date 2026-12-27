@@ -206,16 +206,18 @@ def fechar(desenho, direcao, relogio=False, tom=None):
 
     `tom`: a cor da mão, se já existe uma vista pronta; senão, vale a que o modelo pintou.
     """
-    if direcao not in CFG["direcoes"]:
+    if direcao not in CFG["direcoes"] and not relogio:
         return desenho
     rgb, figura = recortar(desenho)
     maos = _maos(rgb, figura, direcao)
     if not maos:
         return desenho
+    do_relogio = CFG["relogio"]["lado"][direcao]
+    if direcao not in CFG["direcoes"]:
+        return _por_relogio(desenho.convert("RGB"), maos[do_relogio]) if do_relogio in maos else desenho
     novo = rgb.astype(float)
     tom = _tom(novo, list(maos.values())) if tom is None else tom
     for lado, mao in maos.items():
         novo = _encaixar(novo, figura, mao, lado, tom)
     pronto = Image.fromarray(novo.round().astype(np.uint8))
-    lado = CFG["relogio"]["lado"][direcao]
-    return _por_relogio(pronto, maos[lado]) if relogio and lado in maos else pronto
+    return _por_relogio(pronto, maos[do_relogio]) if relogio and do_relogio in maos else pronto

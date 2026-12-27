@@ -60,12 +60,7 @@ def _pedido(qual, ficha, direcao, **partes):
 
 
 def com_relogio(ficha):
-    return cita(ficha["texto"], CFG["relogio"]["palavras"])
-
-
-def modelo_faz_o_relogio(ficha, direcao):
-    """Se o relógio dele, visto desta direção, sai do modelo. Nas outras ele é uma peça pronta, posta depois no pulso certo."""
-    return com_relogio(ficha) and direcao in CFG["relogio"]["com"]
+    return cita(ficha["texto"], CFG["relogio"])
 
 
 def _atras(texto):
@@ -77,12 +72,11 @@ def _atras(texto):
 def pedido_em_pe(ficha, direcao, imagem_2=None):
     """O que dizer com o boneco em pé. `imagem_2`: o que ela mostra na primeira vista, "quem" ele é ou "como" desenhar.
 
-    Sem dizer o que há atrás, o modelo desenha zíper e fivela nas costas.
+    Sem dizer o que há atrás, o modelo desenha zíper e fivela nas costas. O relógio fica fora do texto: ele é uma peça pronta, posta
+    depois no pulso certo.
     """
-    relogio, aceso = CFG["relogio"], modelo_faz_o_relogio(ficha, direcao)
-    ficha = ficha if aceso else personagens.de_maos_vazias(ficha, relogio["palavras"])
-    return _pedido("em_pe", ficha, direcao, imagem_2=CFG["imagem_2"].get(imagem_2, ""), atras=_atras(traduzir(ficha["texto"])),
-                   relogio=relogio["com"][direcao] if aceso else relogio["sem"])
+    ficha = personagens.de_maos_vazias(ficha, CFG["relogio"])
+    return _pedido("em_pe", ficha, direcao, imagem_2=CFG["imagem_2"].get(imagem_2, ""), atras=_atras(traduzir(ficha["texto"])))
 
 
 def pedido_da_pose(ficha, direcao, pose_):
