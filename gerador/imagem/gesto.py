@@ -60,7 +60,7 @@ def _ate_o_auge(sprites, certos):
     return list(zip(sprites, certos))[:auge + 1]
 
 
-def _ir_e_voltar(ida, quantos):
+def ir_e_voltar(ida, quantos):
     """A volta passa pelos mesmos quadros da ida e é mais curta."""
     indo = quantos // 2 + 1
     posicoes = [*np.linspace(0, len(ida) - 1, indo), *np.linspace(len(ida) - 1, 0, quantos - indo + 1)[1:]]
@@ -77,4 +77,4 @@ def ida_e_volta(sprites):
         return list(sprites), False
     inteira = next((m for m in metades if all(certo for _, certo in m)), None)
     ida = [s for s, certo in inteira or metades[0] if certo]
-    return _ir_e_voltar(ida, len(sprites)), inteira is not None
+    return ir_e_voltar(ida, len(sprites)), inteira is not None

@@ -552,6 +552,10 @@ details img {
 .vistas canvas {
   image-rendering: pixelated;
 }
+.item.liso img,
+.vistas.liso canvas {
+  image-rendering: auto;
+}
 .vistas figcaption {
   position: absolute;
   left: 6px;

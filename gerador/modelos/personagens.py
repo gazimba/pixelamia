@@ -16,16 +16,16 @@ import time
 import numpy as np
 from PIL import Image, ImageOps
 
-from ..configuracao import CONFIG, IDEIAS, VESTIARIO
+from ..configuracao import BONECO_3D, CONFIG, IDEIAS, VESTIARIO
 from ..erros import AgoraNao, ErroDePedido, NaoExiste
-from ..imagem import armas, bonecos, capa, empunhar
+from ..imagem import armas, bonecos, capa, empunhar, liso
 from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno, ponta_da_frente
 from ..imagem.ciclo import cambalhota, com_as_cores_de, cores_de, rolamento, sprites_do_filme
-from ..imagem.cores import INTENSIDADES, intensidade, pintar
-from ..imagem.gesto import ida_e_volta
+from ..imagem.cores import INTENSIDADES, intensidade, pintar, pintar_liso
+from ..imagem.gesto import ida_e_volta, ir_e_voltar
 from ..imagem.rastro import com_rastro
-from ..imagem.reduzir import passo_para, passo_pela_area, reduzir, reduzir_serie
+from ..imagem.reduzir import passo_para, passo_pela_area, recortar, reduzir, reduzir_serie
 from ..textos import temas
 from ..textos.dicionario import cita, traduzir, trecho
 from . import projetos
@@ -39,7 +39,7 @@ DIRECOES = {d["id"]: d for d in CFG["direcoes"]}
 ESPELHOS = {d: v["espelho"] for d, v in DIRECOES.items() if "espelho" in v}
 DESENHADAS = [d for d, v in DIRECOES.items() if "espelho" not in v]
 COSTAS_VISTAS = {"baixo": "de_frente", "esquerda": "de_lado", "cima": "texto"}  # o que dizer da capa e da mochila
-MOVIMENTOS = {m["id"]: m for m in CFG["movimentos"]}
+MOVIMENTOS = {m["id"]: m for m in (*CFG["movimentos"], *BONECO_3D["gestos"])}
 
 
 def desenhadas(pedidas):
@@ -53,6 +53,8 @@ def escolher_movimento(ficha, nome, texto=None):
     """Um movimento da lista, um já feito neste personagem ou um inventado, descrito em `texto`."""
     if nome in MOVIMENTOS:
         m = dict(MOVIMENTOS[nome])
+        if "guia" in m and not ficha.get("maos_livres"):
+            raise ErroDePedido("Esse gesto só funciona em personagens novos do corpo Realista.")
         if ficha["corpo"] in m.get("por_corpo", {}):
             m |= {"texto": m["por_corpo"][ficha["corpo"]], "por_vista": {}}
         arma = _arma(ficha) if e_gente(ficha) else None
@@ -97,7 +99,8 @@ def modelos_do_filme():
 def tela_de(px):
     """Lado da tela do sprite: sobra espaço para o movimento e divide certo o quadro do vídeo."""
     c = CFG["filme"]
-    telas = [next(n for n in range(int(px * 1.25), lado + 1) if lado % n == 0) for lado in (c["lado"], *c["outros_lados"])]
+    lados = [lado for lado in (c["lado"], *c["outros_lados"]) if lado >= int(px * 1.25)]
+    telas = [next(n for n in range(int(px * 1.25), lado + 1) if lado % n == 0) for lado in lados]
     # o quadro de sempre, a não ser que o personagem ficasse pequeno demais nele
     return telas[0] if telas[0] <= px * c["sobra_de_tela"] else min(telas)
 
@@ -109,11 +112,21 @@ def filme_de(sprite):
 
 
 # ---------- pedidos ----------
-def _montar(pedido, /, **partes):
+def montar(pedido, /, **partes):
     """Preenche o pedido. O texto da pessoa entra por último, para não ser confundido com uma lacuna."""
     for k, v in partes.items():
         pedido = pedido.replace("{" + k + "}", v)
     return pedido
+
+
+def e_liso(ficha):
+    """Se o estilo dele não é pixel art."""
+    return projetos.do_estilo(ficha.get("estilo")).get("liso", False)
+
+
+def copia(ficha):
+    """Como o desenho deve ser feito, para a cópia não sair em outro traço."""
+    return projetos.do_estilo(ficha.get("estilo")).get("copia", CFG["copia"])
 
 
 def _nas_costas(ficha, direcao):
@@ -234,9 +247,9 @@ def arma_depois(ficha, direcao):
     return tem_coisas_na_mao(ficha) and direcao in CFG["armar_depois"]
 
 
-def de_maos_vazias(ficha):
-    """A mesma ficha, com o texto sem as armas e o escudo."""
-    armas_e_escudo = [p for x in CFG["na_mao"] for p in x["palavras"]]
+def de_maos_vazias(ficha, mais=()):
+    """A mesma ficha, com o texto sem as armas e o escudo. `mais`: outras palavras que saem."""
+    armas_e_escudo = [*mais, *(p for x in CFG["na_mao"] for p in x["palavras"])]
     quem, *resto = ficha["texto"].split(",")
     quem = " e ".join(p.strip() for p in re.split(r"\b(?:com|segurando|empunhando|e)\b", quem) if not cita(p, armas_e_escudo))
     return ficha | {"texto": ", ".join([quem, *(r.strip() for r in resto if not cita(r, armas_e_escudo))])}
@@ -346,7 +359,7 @@ def do_lado_certo(ficha, direcao, frente):
     return ImageOps.mirror(frente) if coisas and _espelha_de_lado(ficha, coisas) else frente
 
 
-def _vista(ficha, direcao):
+def vista_de(ficha, direcao):
     """Como a pessoa vê o personagem: arma comprida inteira e, de costas, onde ficam a capa e a mochila, se ele tiver."""
     vista = DIRECOES[direcao]["desenho"]
     return "; ".join([vista, *_carrega(ficha, direcao), *_costas(ficha, direcao), *_na_cabeca(ficha), *_na_mao(ficha, direcao)])
@@ -366,7 +379,7 @@ def segue_a_folha(ficha, direcao):
 def pedido_de_seguir(ficha, direcao, estilo):
     """Redesenhar a vista enviada como ela é."""
     qual = CFG["pedidos"]["seguir"][FRENTE if direcao == FRENTE else "outra"]
-    return _montar(qual, vista=DIRECOES[direcao]["desenho"], estilo=_estilo_de_personagem(estilo), copia=CFG["copia"],
+    return montar(qual, vista=DIRECOES[direcao]["desenho"], estilo=_estilo_de_personagem(estilo), copia=copia(ficha),
                    tipo=CORPOS[ficha["corpo"]]["tipo"], texto=traduzir(ficha["texto"]))
 
 
@@ -379,13 +392,13 @@ def pedido_de_desenho(ficha, direcao, estilo, primeiro=False, pose="", no_estilo
     if primeiro:
         descricao += [_olhos(ficha), temas.frase(ficha.get("temas", ()), "personagem", ficha["texto"])]
     # "copia": o estilo de um redesenho vem da imagem; descrever outro muda o personagem
-    vista = "; ".join(filter(None, [_vista(ficha, direcao), pose]))
-    return _montar(CFG["pedidos"][qual], vista=vista, corpo=c["texto"], modelo=c["modelo"], estilo=estilo,
-                   copia=CFG["copia"], tipo=c["tipo"], texto=", ".join(filter(None, descricao)))
+    vista = "; ".join(filter(None, [vista_de(ficha, direcao), pose]))
+    return montar(CFG["pedidos"][qual], vista=vista, corpo=c["texto"], modelo=c["modelo"], estilo=estilo,
+                   copia=copia(ficha), tipo=c["tipo"], texto=", ".join(filter(None, descricao)))
 
 
 def pedido_sem_armas(ficha):
-    return _montar(CFG["pedidos"]["desarmar"], tipo=CORPOS[ficha["corpo"]]["tipo"], copia=CFG["copia"])
+    return montar(CFG["pedidos"]["desarmar"], tipo=CORPOS[ficha["corpo"]]["tipo"], copia=copia(ficha))
 
 
 def _nome_no_texto(ficha, coisa):
@@ -401,14 +414,14 @@ def _nome_no_texto(ficha, coisa):
 
 def pecas_sozinhas(ficha):
     """O que desenhar à parte para as costas: {nome do arquivo: (pedido, largura e altura aceitas)}."""
-    return {("escudo" if x.get("no_braco") else "arma"): (_montar(CFG["pedidos"]["sozinha"], tipo=CORPOS[ficha["corpo"]]["tipo"],
+    return {("escudo" if x.get("no_braco") else "arma"): (montar(CFG["pedidos"]["sozinha"], tipo=CORPOS[ficha["corpo"]]["tipo"],
                                                                   como=x["sozinha"]["texto"], nome=_nome_no_texto(ficha, x)),
                                                           x["sozinha"]["proporcao"])
             for x in (_arma(ficha), next((x for x in _segura(ficha) if x.get("no_braco")), None)) if x}
 
 
 def pedido_de_armar(ficha, direcao):
-    return _montar(CFG["pedidos"]["armar"], tipo=CORPOS[ficha["corpo"]]["tipo"], vista=DIRECOES[direcao]["desenho"], copia=CFG["copia"],
+    return montar(CFG["pedidos"]["armar"], tipo=CORPOS[ficha["corpo"]]["tipo"], vista=DIRECOES[direcao]["desenho"], copia=copia(ficha),
                    equipamento="; ".join(x["posto"][direcao] for x in _segura(ficha)))
 
 
@@ -422,9 +435,9 @@ def de_roupa_nova(ficha, roupa, pecas=()):
 def pedido_de_roupa(nova, roupa, pecas=()):
     """`nova`: a ficha já com a roupa no texto. `pecas`: nomes das peças do guarda-roupa, cujos desenhos vão da imagem 2 em diante."""
     c = VESTIARIO["roupa"]
-    mostradas = [_montar(c["peca"], numero=str(n), nome=traduzir(p)) for n, p in enumerate(pecas, 2)]
+    mostradas = [montar(c["peca"], numero=str(n), nome=traduzir(p)) for n, p in enumerate(pecas, 2)]
     detalhes = [*mostradas, *_na_cabeca(nova), *(_na_mao(nova, FRENTE) or [c["maos_vazias"]])]
-    return _montar(c["pedido"], tipo=CORPOS[nova["corpo"]]["tipo"], detalhes=". ".join(detalhes), roupa=traduzir(roupa))
+    return montar(c["pedido"], tipo=CORPOS[nova["corpo"]]["tipo"], detalhes=". ".join(detalhes), roupa=traduzir(roupa))
 
 
 def poses_de(ficha, movimento):
@@ -453,12 +466,12 @@ def _na_mao_na_pose(ficha, direcao):
 
 def pedido_de_pose(ficha, direcao, pose):
     c, partes = CORPOS[ficha["corpo"]], CFG["pedidos"]["pose_uma" if _so_as_costas(direcao, pose) else "pose_duas"]
-    return _montar(CFG["pedidos"]["pose"], **partes, na_mao=_na_mao_na_pose(ficha, direcao), tipo=c["tipo"], copia=CFG["copia"],
+    return montar(CFG["pedidos"]["pose"], **partes, na_mao=_na_mao_na_pose(ficha, direcao), tipo=c["tipo"], copia=copia(ficha),
                    outra=DIRECOES[direcao]["na_pose"]["texto"], pose=pose["texto"][direcao], texto=traduzir(ficha["texto"]))
 
 
 def pedido_de_detalhe(ficha):
-    return _montar(CFG["pedidos"]["mais_detalhe"], texto=traduzir(ficha["texto"]))
+    return montar(CFG["pedidos"]["mais_detalhe"], texto=traduzir(ficha["texto"]))
 
 
 def fundo_do_filme(sprite):
@@ -483,7 +496,8 @@ def pedido_de_filme(ficha, direcao, texto, fundo):
     # de costas, descrever óculos ou rosto faz o personagem se virar no meio do vídeo: vai só o tipo dele
     v, tipo = DIRECOES[direcao], CORPOS[ficha["corpo"]]["tipo"]
     descricao = v["descricao"].replace("{tipo}", tipo) if "descricao" in v else traduzir(ficha["texto"])
-    return _montar(CFG["pedidos"]["filme"], vista=v["filme"], movimento=texto, fundo=fundo["texto"], tipo=tipo, texto=descricao)
+    pedido = projetos.do_estilo(ficha.get("estilo")).get("filme", CFG["pedidos"]["filme"])
+    return montar(pedido, vista=v["filme"], movimento=texto, fundo=fundo["texto"], tipo=tipo, texto=descricao)
 
 
 def termina_como_comeca(direcao, movimento):
@@ -550,7 +564,8 @@ def ideias(proj, ident, sorte=random):
 
 def _para_a_tela(ficha):
     """A ficha com o que a tela precisa saber e não fica gravado."""
-    return ficha | {"linha": linha_de(ficha), "gente": e_gente(ficha), "cortam": [m for m in ficha["movimentos"] if corta(ficha, m)]}
+    return ficha | {"linha": linha_de(ficha), "gente": e_gente(ficha), "liso": e_liso(ficha),
+                    "cortam": [m for m in ficha["movimentos"] if corta(ficha, m)]}
 
 
 def _na_tela(sprite, n):
@@ -568,8 +583,28 @@ def pequeno(proj, ficha, direcao, dado):
     j = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
     bruto = Image.open(io.BytesIO(dado)).convert("RGB")
     ficha["passo"] = ficha.get("passo") or passo_para(bruto, ficha["px"])
+    if e_liso(ficha):
+        return liso.encolher(bruto, ficha["passo"])
     vista = DIRECOES[direcao].get("rosto") if CORPOS[ficha["corpo"]].get("rosto") else None
     return reduzir(bruto, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"], ficha["passo"], vista)
+
+
+def _canto(bruto):
+    """Coluna e linha em que o personagem começa no desenho grande."""
+    figura = recortar(bruto)[1]
+    return np.array([np.nonzero(figura.sum(eixo) > 3)[0][0] for eixo in (0, 1)])
+
+
+def no_lugar_do_parado(proj, ident, direcao, dado):
+    """Outro desenho grande da mesma direção, como sprite e com o corpo no mesmo ponto da tela que o do parado."""
+    d, ficha = pasta(proj, ident), ler(proj, ident)
+    parado = Image.open(d / f"{direcao}.png").convert("RGBA")
+    novo_, antes = (Image.open(x).convert("RGB") for x in (io.BytesIO(dado), d / f"{direcao}-bruto.png"))
+    sprite = _pintados(proj, ficha, [pequeno(proj, ficha, direcao, dado)])[0]
+    andou = np.round((_canto(novo_) - _canto(antes)) / ficha["passo"]).astype(int)
+    tela = Image.new("RGBA", parado.size)
+    tela.paste(sprite.crop(sprite.getbbox()), tuple(int(v) for v in np.array(parado.getbbox()[:2]) + andou))
+    return tela
 
 
 def _pose_pequena(proj, ficha, direcao, dado, tamanho):
@@ -580,6 +615,8 @@ def _pose_pequena(proj, ficha, direcao, dado, tamanho):
     d, bruto = pasta(proj, ficha["id"]), Image.open(io.BytesIO(dado)).convert("RGB")
     parados = {x: Image.open(d / f"{x}.png").convert("RGBA") for x in DESENHADAS if (d / f"{x}.png").exists()}
     cheio = np.count_nonzero(np.asarray(parados[FRENTE])[..., 3])
+    if e_liso(ficha):
+        return liso.encolher(bruto, passo_pela_area(bruto, cheio * tamanho))
     # muitas cores aqui, porque a escolha final é entre as do personagem
     sprite = reduzir(bruto, ficha["px"], CFG["cores_da_pose"], None, CFG["peso_do_traco"], passo_pela_area(bruto, cheio * tamanho))
     return com_as_cores_de(sprite, np.unique(np.concatenate([cores_de(p) for p in parados.values()]), axis=0))
@@ -596,13 +633,22 @@ def _completar_pequenos(proj, ficha, d, tem):
         s.save(d / f"{x}-pequeno.png")
 
 
+def _pintados(proj, ficha, pequenos):
+    """Os sprites na intensidade de cor do personagem e, na pixel art, com uma paleta só."""
+    tom = INTENSIDADES.get(ficha.get("intensidade"))
+    if e_liso(ficha):
+        # o padrão existe para repor a cor que se perde ao virar pixel: aqui ela não se perdeu
+        return [pintar_liso(s, None if tom == intensidade(None) else tom) for s in pequenos]
+    return pintar(pequenos, projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))["cores"], tom)
+
+
 def _refazer_sprites(proj, ficha):
     """Pinta todas as direções juntas, para terem as mesmas cores."""
-    d, j = raiz(proj) / ficha["id"], projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
+    d = raiz(proj) / ficha["id"]
     tem = [x for x in DESENHADAS if (d / f"{x}-bruto.png").exists()]
     _completar_pequenos(proj, ficha, d, tem)
     pequenos = [Image.open(d / f"{x}-pequeno.png") for x in tem]
-    for x, s in zip(tem, pintar(pequenos, j["cores"], INTENSIDADES.get(ficha.get("intensidade")))):
+    for x, s in zip(tem, _pintados(proj, ficha, pequenos)):
         s = _na_tela(s, ficha["tela"])
         s.save(d / f"{x}.png")
         for outra, v in DIRECOES.items():
@@ -648,37 +694,45 @@ def por_direcao(proj, ident, direcao, dado, sprite):
     gravar(proj, ficha)
 
 
-def gesto_certo(proj, ident, direcao, mov, quadros):
+def gesto_certo(proj, ident, direcao, mov, quadros, comeco=None):
     """Se a arma foi para a frente pela ponta certa. Só é conferido de lado, em quem conjura com arma comprida."""
-    return not _confere_gesto(direcao, mov) or ida_e_volta(_do_filme(proj, ident, direcao, mov, quadros))[1]
+    return not _confere_gesto(direcao, mov) or ida_e_volta(_do_filme(proj, ident, direcao, mov, quadros, comeco))[1]
 
 
 def _confere_gesto(direcao, mov):
     return mov.get("ida_e_volta") and DIRECOES[direcao].get("rosto") == "lado"
 
 
-def _do_filme(proj, ident, direcao, mov, quadros):
-    parado = Image.open(pasta(proj, ident) / f"{direcao}.png").convert("RGBA")
-    return sprites_do_filme([Image.open(io.BytesIO(q)).convert("RGB") for q in quadros], parado, mov["quadros"], mov["repete"])
+def _do_filme(proj, ident, direcao, mov, quadros, comeco=None, fim=None):
+    """Os sprites do vídeo. Com `fim`, que é a pose em que o vídeo acaba, o movimento vai até ela e volta pelo mesmo caminho."""
+    parado = comeco or Image.open(pasta(proj, ident) / f"{direcao}.png").convert("RGBA")
+    abertos = [Image.open(io.BytesIO(q)).convert("RGB") for q in quadros]
+    quantos = mov["quadros"] * (2 if fim else 1)
+    if e_liso(ler(proj, ident)):
+        s = liso.do_filme(abertos, parado, quantos, mov["repete"])
+    else:
+        s = sprites_do_filme(abertos, parado, quantos, mov["repete"], tambem=fim)
+    return ir_e_voltar([*s, fim], mov["quadros"]) if fim else s
 
 
-def por_movimento(proj, ident, direcao, mov, quadros, poses=()):
+def por_movimento(proj, ident, direcao, mov, quadros, poses=(), comeco=None, fim=None):
     """Transforma o vídeo em sprites. `mov` traz id, nome, repete, quadros, ms e texto.
 
     poses: os desenhos grandes das poses do movimento, na ordem de `mov["poses"]`, para o que o vídeo não sabe fazer.
+    comeco e fim: os sprites em que o vídeo começou e acabou, quando não são o parado.
     """
     ficha = ler(proj, ident)
     d = pasta(proj, ident)
-    s = _do_filme(proj, ident, direcao, mov, quadros)
+    s = _do_filme(proj, ident, direcao, mov, quadros, comeco, fim)
     if mov.get("fim_livre") and not termina_como_comeca(direcao, mov):
-        s[-1] = Image.open(d / f"{direcao}.png").convert("RGBA")  # o vídeo acabou em outra pose: fecha com o desenho parado
+        s[-1] = comeco or Image.open(d / f"{direcao}.png").convert("RGBA")  # o vídeo acabou em outra pose: fecha com o desenho parado
     if _confere_gesto(direcao, mov):
         s, _ = ida_e_volta(s)
     if poses:
         s = rolamento(s, [_pose_pequena(proj, ficha, direcao, dado, p["tamanho"]) for p, dado in zip(mov["poses"], poses)])
     elif mov.get("giros") and DIRECOES[direcao].get("rosto") == "lado":
         s = cambalhota(s, mov["giros"])
-    if "rastro" in mov:
+    if "rastro" in mov and not e_liso(ficha):
         folha(s).save(_limpo(d, mov["id"], direcao))
         s = _com_rastro(s, direcao) if mov["rastro"] else s
     _gravar_tira(d, mov["id"], direcao, s)
@@ -687,7 +741,7 @@ def por_movimento(proj, ident, direcao, mov, quadros, poses=()):
     prontas |= set(velho.get("direcoes", ())) if velho.get("quadros") == mov["quadros"] else set()
     ficha["movimentos"][mov["id"]] = {k: mov[k] for k in ("nome", "quadros", "ms", "texto", "repete")} | {
         "tempos": tempos(mov), "direcoes": [x for x in DIRECOES if x in prontas]}
-    if "rastro" in mov:
+    if "rastro" in mov and not e_liso(ficha):
         ficha["movimentos"][mov["id"]]["rastro"] = mov["rastro"]
     ficha.update(versao=ficha["versao"] + 1, salvo=None)
     gravar(proj, ficha)
@@ -745,7 +799,7 @@ def quem_lanca(proj):
 def corta(ficha, mov):
     """Se este movimento é um golpe de arma que deixa rastro."""
     arma = _arma(ficha) if e_gente(ficha) else None
-    return mov == "atacar" and bool(arma and arma.get("corta"))
+    return mov == "atacar" and not e_liso(ficha) and bool(arma and arma.get("corta"))
 
 
 def _quadros(arquivo_da_tira, n):
@@ -792,7 +846,7 @@ def guardar_folhas(ficha, conjuntos, caixa, destino, base, fundo=None):
             for j, t in enumerate(linhas.values()):
                 for i, q in enumerate(t):
                     lado[i].paste(q.crop(caixa), (j * larg, 0))
-            partes, opcoes = gif(lado, mov.get("tempos", tempos(mov)), fundo)
+            partes, opcoes = gif(lado, mov.get("tempos", tempos(mov)), fundo, 1 if e_liso(ficha) else 4)
             partes[0].save(destino / f"{base}-{m}.gif", **opcoes)
     return info
 

@@ -211,6 +211,15 @@ def pintar(sprites, n, i=None):
     return [Image.fromarray(a) for a in prontos]
 
 
+def pintar_liso(sprite, i=None):
+    """A intensidade pedida em um desenho que não é pixel art: sem paleta e sem mexer na borda."""
+    if not i:
+        return sprite
+    a = np.array(sprite.convert("RGBA"))
+    a[..., :3] = realcar(a[..., :3], a[..., 3] > 0, i, 1)
+    return Image.fromarray(a)
+
+
 def mais_perto(rgb, tons):
     """Índice do tom mais parecido com cada cor."""
     c, i = np.unique(rgb.reshape(-1, 3) >> 2, axis=0, return_inverse=True)

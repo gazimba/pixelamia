@@ -16,9 +16,11 @@ const P = r => `p/${proj.id}/personagens${r}`,
   img = (i, a) => `/api/${P('/' + i.id)}/${a}.png?v=${i.versao}`
 const nomeDe = d => cfg.direcoes.find(x => x.id === d).nome,
   feitas4 = i => i.direcoes.length === cfg.direcoes.length
+// Pixel art só cresce em múltiplos inteiros; o desenho liso é maior que o quadro e encolhe.
+const vezes = (i, espaco) => (i.liso ? espaco / i.tela : Math.max(1, Math.floor(espaco / i.tela)))
 const desenhadas = () => cfg.direcoes.filter(d => !d.espelho)
 function movimentosDe(i) {
-  const m = [...cfg.movimentos]
+  const m = cfg.movimentos.filter(x => !x.guia || i.maos_livres)
   for (const [id, x] of Object.entries(i.movimentos)) if (!m.some(y => y.id === id)) m.push({ id, ...x })
   return m
 }
@@ -32,6 +34,7 @@ function abrirProjeto(id) {
   $('#projeto').replaceChildren(...projetos.map(p => el('option', { value: p.id, textContent: p.nome })))
   $('#projeto').value = proj.id
   $('#estilo').value = ''
+  $('#estilo').onchange?.()
   itens = []
   soDaLinha = null
   mostrar()
@@ -69,11 +72,15 @@ function mostrar() {
   g.style.display = ''
   g.replaceChildren(
     ...visiveis.map(i => {
-      const k = Math.max(1, Math.floor(160 / i.tela)),
+      const k = vezes(i, 160),
         b = el(
           'button',
           {
-            className: 'item' + (i.salvo ? ' salvo' : '') + (Object.keys(i.movimentos).length ? ' anima' : ''),
+            className:
+              'item' +
+              (i.liso ? ' liso' : '') +
+              (i.salvo ? ' salvo' : '') +
+              (Object.keys(i.movimentos).length ? ' anima' : ''),
             title: i.texto,
           },
           el(
@@ -169,8 +176,9 @@ function escolher(m) {
 function montarVistas() {
   const i = atual,
     n = i.tela,
-    k = Math.max(1, Math.floor(172 / n)),
+    k = vezes(i, 172),
     m = i.movimentos[mov]
+  $('#vistas').classList.toggle('liso', i.liso)
   const novas = [],
     quadros = cfg.direcoes.map(d => {
       const cap = el('figcaption', { textContent: d.nome })
@@ -378,7 +386,12 @@ $('#pasta').onclick = tentar(async () =>
     location.href = '/'
     return
   }
-  montarEscolhas(geral)
+  montarEscolhas(geral, geral.estilos)
+  $('#estilo').onchange = () => {
+    const px = geral.estilos.find(e => e.id === $('#estilo').value)?.px
+    $('#px').disabled = !!px
+    $('#dicaPx').textContent = px ? `Este estilo sai sempre com ${px} px.` : ''
+  }
   $('#px').append(...cfg.tamanhos.map(t => el('option', { value: t.px, textContent: `${t.nome}, ${t.px} px` })))
   $('#corpos').append(
     ...cfg.corpos.map(c => {

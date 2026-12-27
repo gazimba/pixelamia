@@ -10,7 +10,7 @@ from ..erros import AgoraNao, ErroDePedido
 from ..imagem import armas, capa, empunhar, folha, grade, punho, vista
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
-from ..modelos import objetos, personagens, projetos, vestiario
+from ..modelos import boneco3d, objetos, personagens, projetos, vestiario
 from ..textos import temas
 from ..textos.dicionario import traduzir
 from .fila import Fila, Trabalho
@@ -61,6 +61,7 @@ def _por_objeto(proj, quantas, referencia, **ficha):
 
 def pedir_objeto(proj, texto, px, quantas, molde="livre", toques=(), temas_pedidos=(), estilos=(), imagem=None, tom=None):
     projeto = projetos.ler(proj)
+    projetos.so_de_pixels(estilos)
     tom = intensidade(tom)["id"]
     angulo = ANGULOS[projeto["angulo"]]
     if molde not in MOLDES or any(not 0 <= t < len(projeto["toques"]) for t in toques):
@@ -176,6 +177,23 @@ def _desenho_grande(ficha, direcao, base, estilo, guia=None, pose="", tambem=(),
     return _repetir(gerar, *conferir) if conferir else gerar()
 
 
+def _no_boneco_3d(ficha, direcao, base, estilo, como=None):
+    """Uma direção de mãos livres. O boneco 3D é o desenho principal, e a frente só diz quem é o personagem."""
+    guia = boneco3d.guia(direcao)
+    if base is None:
+        return _desenho_grande(ficha, direcao, None, estilo, guia, boneco3d.CFG["maos_livres"], como=como)
+    enviadas, pedido = _enviar([guia, base]), boneco3d.pedido_de_vestir(ficha, direcao)
+
+    def gerar():
+        return motor.gerar(pedido, semente_nova(), enviadas)
+
+    if direcao == personagens.FRENTE:
+        return gerar()
+    if direcao == "cima":
+        return _repetir(gerar, *_a_pior([(partial(vista.vestido, frente=base), vista.CFG["vestido"])], vista.CFG["tentativas"]))
+    return _repetir(gerar, *_conferencia_do_lado(ficha, direcao, base))
+
+
 def _seguindo_a_folha(proj, ficha, direcao, base, estilo):
     """Redesenha a vista que a pessoa enviou. Não há boneco nem arma posta depois: a pose e tudo o que ele leva já estão nela."""
     de_frente = direcao == personagens.FRENTE
@@ -249,17 +267,25 @@ def _costas_armadas(proj, ficha, base, estilo):
     return _em_png(empunhar.em_camadas(costas, atras, na_frente))
 
 
+def _desenho_da_direcao(proj, ficha, direcao, base, estilo, como):
+    """O desenho grande, pelo caminho que serve para este personagem."""
+    if personagens.segue_a_folha(ficha, direcao):
+        return _seguindo_a_folha(proj, ficha, direcao, base, estilo)
+    if boneco3d.usa(ficha):
+        return _no_boneco_3d(ficha, direcao, base, estilo, como)
+    if base is not None and direcao != personagens.FRENTE and personagens.arma_depois(ficha, direcao):
+        armar = _costas_armadas if direcao == "cima" else partial(_armado_depois, direcao=direcao)
+        return armar(proj, ficha, base=base, estilo=estilo)
+    return _desenho_grande(ficha, direcao, base, estilo, como=como)
+
+
 def _desenhar(proj, ficha, direcao, base, como=None):
     """Desenho grande e sprite de uma direção. `como`: imagem que mostra só o estilo."""
     projeto = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
-    if personagens.segue_a_folha(ficha, direcao):
-        dado = _seguindo_a_folha(proj, ficha, direcao, base, projeto["estilo"])
-    elif base is not None and direcao != personagens.FRENTE and personagens.arma_depois(ficha, direcao):
-        armar = _costas_armadas if direcao == "cima" else partial(_armado_depois, direcao=direcao)
-        dado = armar(proj, ficha, base=base, estilo=projeto["estilo"])
-    else:
-        dado = _desenho_grande(ficha, direcao, base, projeto["estilo"], como=como)
+    dado = _desenho_da_direcao(proj, boneco3d.para_desenhar(ficha), direcao, base, projeto["estilo"], como)
     pequeno = personagens.pequeno(proj, ficha, direcao, dado)
+    if personagens.e_liso(ficha):
+        return dado, pequeno
     if direcao == personagens.FRENTE and personagens.CORPOS[ficha["corpo"]].get("mais_detalhe"):
         dado = _detalhar(ficha, pequeno)
         ficha.pop("passo")  # o desenho é outro: a escala sai dele
@@ -268,7 +294,7 @@ def _desenhar(proj, ficha, direcao, base, como=None):
 
 
 def _retocar_personagem(ficha, direcao, pequeno, projeto):
-    if not personagens.CORPOS[ficha["corpo"]].get("retoque", True):
+    if personagens.e_liso(ficha) or not personagens.CORPOS[ficha["corpo"]].get("retoque", True):
         return pequeno
     return _retocar(pequeno, "de_costas" if direcao == "cima" else "personagem", projeto["cores"])
 
@@ -335,20 +361,33 @@ def _desenhar_poses(proj, ficha, direcao, movimento):
     return feitas
 
 
+def _na_pose_3d(proj, ficha, direcao, pose):
+    """O sprite dele na pose do boneco 3D, com o corpo no mesmo lugar do parado."""
+    enviadas = _enviar([boneco3d.guia(direcao, pose["guia"]), personagens.brutos(proj, ficha["id"])[direcao]])
+    dado = motor.gerar(boneco3d.pedido_da_pose(ficha, direcao, pose), semente_nova(), enviadas)
+    return personagens.no_lugar_do_parado(proj, ficha["id"], direcao, dado)
+
+
 def _filmar_direcao(_, proj, ident, direcao, movimento):
-    ficha = personagens.ler(proj, ident)
+    ficha = boneco3d.para_mover(personagens.ler(proj, ident), movimento["id"])
     with Image.open(personagens.pasta(proj, ident) / f"{direcao}.png") as im:
-        sprite = im.convert("RGBA")
+        comeco, fim = im.convert("RGBA"), None
+    pose = boneco3d.pose(ficha, movimento)
+    if pose:
+        na_pose = _na_pose_3d(proj, ficha, direcao, pose)
+        comeco, fim = (comeco, na_pose) if pose["no_fim"] else (na_pose, None)
     poses = _desenhar_poses(proj, ficha, direcao, movimento)
-    fundo = personagens.fundo_do_filme(sprite)
-    inicio = motor.enviar(personagens.comeco_do_filme(sprite, fundo), "pixelamia-inicio.png")
+    fundo = personagens.fundo_do_filme(comeco)
+    inicio = motor.enviar(personagens.comeco_do_filme(comeco, fundo), "pixelamia-inicio.png")
     pedido = personagens.pedido_de_filme(ficha, direcao, personagens.texto_na_vista(movimento, direcao), fundo)
-    fim = inicio if personagens.termina_como_comeca(direcao, movimento) else None
+    ultimo = inicio if personagens.termina_como_comeca(direcao, movimento) else None
+    if fim:
+        ultimo = motor.enviar(personagens.comeco_do_filme(fim, fundo), "pixelamia-fim.png")
     for _ in range(CONFIG["gesto"]["tentativas"]):
-        quadros = motor.filmar(personagens.filme_de(sprite), pedido, semente_nova(), inicio, fim=fim)
-        if personagens.gesto_certo(proj, ident, direcao, movimento, quadros):
+        quadros = motor.filmar(personagens.filme_de(comeco), pedido, semente_nova(), inicio, fim=ultimo)
+        if personagens.gesto_certo(proj, ident, direcao, movimento, quadros, comeco):
             break
-    personagens.por_movimento(proj, ident, direcao, movimento, quadros, poses)
+    personagens.por_movimento(proj, ident, direcao, movimento, quadros, poses, comeco, fim)
 
 
 def ler_folha(imagem):
@@ -381,12 +420,15 @@ def pedir_personagem(proj, texto, corpo, px, quantas, temas_pedidos=(), estilos=
     base = vistas.pop(personagens.FRENTE, None) or (centralizar(abrir_enviada(imagem)) if imagem else None)
     como = centralizar(abrir_enviada(como)) if como else None
     for estilo, _ in _nos_estilos(projeto, estilos, temas_pedidos):
-        ficha = {"texto": texto, "corpo": corpo, "px": px, "estilo": estilo, "temas": list(temas_pedidos),
+        px_dele = projetos.do_estilo(estilo).get("px", px)
+        ficha = {"texto": texto, "corpo": corpo, "px": px_dele, "estilo": estilo, "temas": list(temas_pedidos),
                  "intensidade": tom} | da_folha
         _por_personagem(proj, ficha, base, quantas, vistas, como)
 
 
 def _por_personagem(proj, ficha, imagem, quantas, vistas=None, como=None):
+    if boneco3d.serve_para(ficha["corpo"]) and "folha" not in ficha:
+        ficha = ficha | {"maos_livres": True}
     passo = partial(_desenhar_frente, proj=proj, ficha=ficha, imagem=imagem, vistas=vistas, como=como)
     fila.por(Trabalho(proj, ficha["texto"], [passo] * quantas))
 
@@ -431,7 +473,7 @@ def exigir_video():
 
 def pedir_movimento(proj, ident, nome, direcoes, texto=None):
     ficha = personagens.ler(proj, ident)
-    movimento = personagens.escolher_movimento(ficha, nome, texto)
+    movimento = boneco3d.ajustar(ficha, personagens.escolher_movimento(boneco3d.para_mover(ficha, nome), nome, texto))
     quais = personagens.desenhadas(direcoes)
     if any(d not in ficha["direcoes"] for d in quais):
         raise ErroDePedido("Crie essa direção antes de animar.")

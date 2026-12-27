@@ -130,17 +130,17 @@ def cores_de(sprite, maximo=64):
     return c
 
 
-def _meio(s, altura_do_corpo=0.55):
+def meio(s, altura_do_corpo=0.55):
     """Centro da parte de cima do corpo, que não balança como as pernas."""
     y, x = np.nonzero(s[..., 3])
     return float(np.median(x[y <= y.min() + (y.max() - y.min()) * altura_do_corpo]))
 
 
-def centrar(sprites, alvo):
-    """Tira o passeio lateral, deixando o corpo sempre na coluna `alvo`."""
+def _passeio(sprites, alvo):
+    """Quantas colunas cada quadro precisa andar para o corpo ficar em `alvo`."""
     # suaviza, para o corpo não tremer de um quadro para o outro
-    lisos = ndimage.gaussian_filter1d([_meio(s) for s in sprites], 2.0, mode="nearest")
-    return [np.roll(s, int(round(alvo - m)), axis=1) for s, m in zip(sprites, lisos)]
+    lisos = ndimage.gaussian_filter1d([meio(s) for s in sprites], 2.0, mode="nearest")
+    return [int(round(alvo - m)) for m in lisos]
 
 
 def achar_volta(sprites, menor=8, maior=30, pular=3, quantos=8, pulo=0.3):
@@ -178,27 +178,37 @@ def _agitado(sprites, minimo=0.22):
     return max(0, int(mexe[0]) - 1), min(len(sprites) - 1, int(mexe[-1]) + 1)
 
 
-def sprites_do_filme(quadros, parado, quantos=8, repete=True, **limites):
-    """Quadros do vídeo -> `quantos` sprites do tamanho de `parado`, o desenho que deu início ao vídeo.
+def escolher_quadros(s, alvo, quantos=8, repete=True, **limites):
+    """Quais quadros viram o movimento: [(número, colunas que ele anda para o corpo ficar em `alvo`)].
 
     repete=True procura um trecho que se repete (andar, correr). False usa o vídeo inteiro (atacar, pular).
     """
+    if repete:
+        andar = _passeio(s, alvo)
+        inicio, tamanho = achar_volta([np.roll(q, d, axis=1) for q, d in zip(s, andar)], quantos=quantos, **limites)
+    else:
+        andar, (inicio, fim) = [0] * len(s), _agitado(s)
+        tamanho = fim - inicio
+    quais = [inicio + round(k * tamanho / quantos) for k in range(quantos)]
+    return [(n, andar[n]) for n in quais]
+
+
+def sprites_do_filme(quadros, parado, quantos=8, repete=True, tambem=None, **limites):
+    """Quadros do vídeo -> `quantos` sprites do tamanho de `parado`, o desenho que deu início ao vídeo.
+
+    tambem: outro sprite cujas cores valem, quando no fim do vídeo aparece algo que o parado não tem.
+    """
     base = np.asarray(parado.convert("RGBA"))
     paleta, celula = cores_de(parado), quadros[0].width // parado.width
+    if tambem is not None:
+        paleta = np.unique(np.concatenate([paleta, cores_de(tambem)]), axis=0)
     borda = _cores_da_borda(parado)
     tons = tons_de(base[base[..., 3] > 0][:, :3])
     s = [para_pixels(q, celula, paleta, da_borda=borda, tons=tons) for q in quadros]
     s = [tapar_ciscos(q, base) for q in s]
     if not all(q[..., 3].any() for q in s):
         raise ValueError("O personagem sumiu no meio do vídeo. Gere de novo.")
-    if repete:
-        s = centrar(s, _meio(base))
-        i, p = achar_volta(s, quantos=quantos, **limites)
-        s = [s[i + round(k * p / quantos)] for k in range(quantos)]
-    else:
-        i, f = _agitado(s)
-        s = [s[i + round(k * (f - i) / quantos)] for k in range(quantos)]
-    return [Image.fromarray(q) for q in s]
+    return [Image.fromarray(np.roll(s[n], andou, axis=1)) for n, andou in escolher_quadros(s, meio(base), quantos, repete, **limites)]
 
 
 def _altura(im):

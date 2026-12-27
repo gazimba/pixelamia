@@ -13,6 +13,7 @@ def _ler(nome):
 CONFIG = _ler("config.json")
 ANGULOS = {a["id"]: a for a in CONFIG["angulos"]}
 MOLDES = {m["id"]: m for m in _ler("moldes.json")}
+BONECO_3D = _ler("boneco_3d.json")
 MAGIAS = _ler("magias.json")
 CENAS = _ler("cenas.json")
 VESTIARIO = _ler("vestiario.json")

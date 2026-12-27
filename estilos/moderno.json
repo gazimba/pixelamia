@@ -1,0 +1,74 @@
+{
+  "nome": "Moderno",
+  "descricao": "Traço limpo e pintura lisa, sem virar pixel. Só para personagens.",
+  "estilo": "modern high-end 2D game character illustration, clean confident line art, smooth painted cel shading, rich materials, soft even light from above, not pixel art, no pixels",
+  "angulo": "frente",
+  "contorno": "",
+  "cores": 128,
+  "tamanhos": [
+    {
+      "px": 32,
+      "nome": "Pequeno",
+      "uso": "pedrinha, flor"
+    },
+    {
+      "px": 48,
+      "nome": "Médio",
+      "uso": "pedra, vaso"
+    },
+    {
+      "px": 64,
+      "nome": "Grande",
+      "uso": "banco, tronco"
+    },
+    {
+      "px": 80,
+      "nome": "Alto",
+      "uso": "poste, pilar"
+    },
+    {
+      "px": 128,
+      "nome": "Enorme",
+      "uso": "máquina, portal"
+    }
+  ],
+  "toques": [
+    {
+      "nome": "Musgo",
+      "texto": "patches of green moss"
+    },
+    {
+      "nome": "Cipós",
+      "texto": "green vines wrapped around it"
+    },
+    {
+      "nome": "Neve",
+      "texto": "covered with some snow"
+    },
+    {
+      "nome": "Cristal",
+      "texto": "small glowing cyan crystals growing from it"
+    },
+    {
+      "nome": "Runas",
+      "texto": "glowing carved runes on its surface"
+    },
+    {
+      "nome": "Metal",
+      "texto": "worn dark metal plates bolted on it"
+    },
+    {
+      "nome": "Circuitos",
+      "texto": "thin glowing cyan circuit lines on its surface"
+    },
+    {
+      "nome": "Desgastado",
+      "texto": "old, cracked and weathered"
+    }
+  ],
+  "fundo": "#87983f",
+  "liso": true,
+  "px": 512,
+  "copia": "Modern high-end 2D game character illustration, clean line art, smooth painted cel shading, soft even light from above, not pixel art, full body, plain solid flat white background, no glow, no floor, no shadow",
+  "filme": "2D game animation of {texto}, {vista}. The {tipo} {movimento}. Steady rhythm, the body stays in the center of the frame and keeps facing the same way. Static camera. The background is completely empty, plain solid {fundo}, no floor, no ground line, no shadow. Clean line art, same drawing style in every frame."
+}

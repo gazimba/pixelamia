@@ -57,10 +57,11 @@ const lerArquivo = f =>
   })
 // Estilo do desenho e temas. O primeiro tema clicado é o principal; o segundo entra como detalhe.
 const temas = []
-function montarEscolhas(cfg) {
+const soPixels = cfg => cfg.estilos.filter(e => !e.liso) // os lisos só valem para personagens
+function montarEscolhas(cfg, estilos = soPixels(cfg)) {
   $('#estilo').append(
     el('option', { value: '', textContent: 'O do projeto' }),
-    ...cfg.estilos.map(e => el('option', { value: e.id, textContent: e.nome })),
+    ...estilos.map(e => el('option', { value: e.id, textContent: e.nome })),
     el('option', { value: 'todos', textContent: 'Todos, para comparar' }),
   )
   for (const id of ['#intensidade', '#dIntensidade']) {

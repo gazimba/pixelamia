@@ -241,6 +241,11 @@
     "ombros_e_bracos": {"faixas": [[0.2, 0.3], [0.3, 0.42]], "longe": [0.09, 0.17], "perto": 30},
     "tinta": {"de": 0.015, "ate": 0.05, "diferenca": 0.016}
   },
+  "liso": {
+    "cisco": 0.002,
+    "fundo": [30, 90],
+    "miniatura": 128
+  },
   "gesto": {
     "tentativas": 2,
     "largura_da_arma": 0.12,
@@ -296,6 +301,7 @@
         "nome": "Realista",
         "px": 160,
         "boneco": "HEROI",
+        "boneco_3d": true,
         "retoque": false,
         "rosto": true,
         "tipo": "character",
@@ -369,7 +375,7 @@
     },
     "costas_vazias": {
       "menos": ["costas", "asa", "asas", "aljava", "back", "wing", "wings", "quiver", "violao", "alaude"],
-      "texto": {"baixo": "both shoulders are free, only the clothes on them", "esquerda": "the back is flat, only the clothes on it", "cima": "the back shows only the plain back of the same clothes, with the same shoulder pieces, sleeves, cuffs and trims as image 1, bare hands stay bare"}
+      "texto": {"baixo": "both shoulders are free, only the clothes on them", "esquerda": "the back is flat, only the clothes on it", "cima": "the back shows only the plain back of the same clothes, with the same shoulder pieces, sleeves, cuffs and trims seen from the front, bare hands stay bare"}
     },
     "direcoes": [
       {"id": "baixo", "nome": "Frente", "rosto": "frente", "na_pose": {"com": "cima", "texto": "the back"}, "desenho": "front view, facing the viewer", "filme": "seen from the front, facing the viewer"},

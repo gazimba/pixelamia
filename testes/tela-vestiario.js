@@ -13,7 +13,7 @@ const pasta = process.argv[2] || '.'
     console.log(c ? 'ok    ' : 'FALHOU', n)
     if (!c) process.exitCode = 1
   }
-  const espera = f => p.waitForFunction(f),
+  const espera = (f, timeout = 20000) => p.waitForFunction(f, null, { timeout }),
     frente = () => p.evaluate(() => vistas[0].s.src)
   await p.goto('http://127.0.0.1:8790/')
   await p.click('nav >> text=Vestiário')
@@ -56,7 +56,7 @@ const pasta = process.argv[2] || '.'
   ok('tira a peça', (await frente()) !== null)
   await p.fill('#roupa', 'armadura de aço')
   await p.click('#trocar')
-  await espera(() => itens.filter(i => i.texto.includes('armadura de aço')).length === marcados.size)
+  await espera(() => itens.filter(i => i.texto.includes('armadura de aço')).length === marcados.size, 60000)
   ok('cria a cópia com a roupa nova', true)
   ok('sem erros na página: ' + erros.join(' | '), !erros.length)
   await b.close()

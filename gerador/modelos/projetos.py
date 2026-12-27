@@ -43,6 +43,11 @@ def _estilo(ident):
     return e
 
 
+def do_estilo(estilo_id):
+    """Tudo o que o estilo pedido diz; vazio quando vale o do projeto."""
+    return _estilo(estilo_id) if estilo_id else {}
+
+
 def com_estilo(projeto, estilo_id):
     """O projeto desenhado em outro estilo: muda o traço, as cores e o contorno; o ângulo e o resto ficam."""
     if not estilo_id:
@@ -104,7 +109,14 @@ def ler(ident):
     return ler_json(pasta(ident) / "projeto.json") | {"id": ident}
 
 
+def so_de_pixels(estilos_pedidos):
+    """Recusa os estilos lisos onde só pixel art serve."""
+    if any(do_estilo(e).get("liso") for e in estilos_pedidos):
+        raise ErroDePedido("Esse estilo, por enquanto, só funciona em personagens.")
+
+
 def criar(nome, estilo_id):
+    so_de_pixels([estilo_id])
     modelo = _estilo(estilo_id)
     base, n = apelido(nome, "projeto")[:44], 1
     ident = base

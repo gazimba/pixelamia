@@ -419,7 +419,7 @@ $('#aPersTirar').onclick = tentar(async () => {
   $('#forca').value = 'media'
   $('#aAngulo').append(...cfg.angulos.map(a => el('option', { value: a.id, textContent: a.nome })))
   $('#nEstilos').append(
-    ...cfg.estilos.map(e => {
+    ...soPixels(cfg).map(e => {
       const b = el('button', { type: 'button' }, e.nome, el('small', { textContent: e.descricao }))
       b.onclick = () => {
         estiloNovo = e.id

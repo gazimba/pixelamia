@@ -61,7 +61,7 @@ def opcoes():
     return _so(CONFIG, "tentativas_padrao", "tentativas_max") | {
         "angulos": [_so(a, "id", "nome", "moldes") for a in ANGULOS.values()],
         "moldes": [_so(m, "id", "nome") for m in MOLDES.values()],
-        "estilos": [_so(e, "id", "nome", "descricao") for e in projetos.estilos()],
+        "estilos": [_so(e, "id", "nome", "descricao") | {"liso": e.get("liso", False), "px": e.get("px")} for e in projetos.estilos()],
         "temas": [_so(t, "id", "nome") for t in temas.TEMAS.values()], "temas_max": temas.CFG["maximo"],
         "intensidades": [_so(i, "id", "nome") for i in cores.CFG["intensidades"]], "intensidade_padrao": cores.CFG["intensidade_padrao"],
         "animacao": _so(CONFIG["animacao"], "efeitos", "velocidades", "forcas")}
