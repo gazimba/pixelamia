@@ -231,6 +231,15 @@
           "texto": "the bare back of the head"
         },
         {
+          "palavras": [
+            "tranca",
+            "trancas",
+            "braid",
+            "braids"
+          ],
+          "texto": "the hair parted in the middle of the back of the head and gathered into the same braids, no loose hair"
+        },
+        {
           "texto": "hair covering the whole back of the head"
         }
       ]
@@ -265,7 +274,7 @@
           "texto": "the back of the top, the plain back of the belt, the back of the skirt with soft folds, the heels of the boots"
         },
         {
-          "texto": "the back of the top, the plain back of the belt, the seat of the trousers with a center seam and two back pockets, soft creases behind the knees, the boots seen from the heel"
+          "texto": "the back of the top, the plain back of the belt, the seat of the trousers with a center seam and two back pockets, soft creases behind the knees, the boots seen from the heel, their shafts as high as in image 1"
         }
       ]
     },

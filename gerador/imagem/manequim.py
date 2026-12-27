@@ -7,6 +7,7 @@ from functools import lru_cache
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 from ..configuracao import AQUI, CONFIG
 from .cores import para_lab, para_rgb
@@ -60,6 +61,10 @@ def _mesmo_tom(a, b, claridade=np.inf):
     return np.hypot(*(a - b)[1:]) < CFG["mesmo_tom"] and abs(a[0] - b[0]) < claridade
 
 
+def _perto(lab, cor):
+    return np.hypot(lab[..., 1] - cor[1], lab[..., 2] - cor[2]) < CFG["mesmo_tom"]
+
+
 def _cor_do_cabelo(rgb, figura, cabeca):
     """O que há em cima e dos lados da testa, que é o que se vê de costas: cabelo, capuz ou elmo. Careca, sobra a pele."""
     c, meio = CFG["cabelo"], cabeca.shape[1] / 2
@@ -93,6 +98,26 @@ def cores_da_roupa(frente):
     return cores
 
 
+def alto_da_bota(frente, cores):
+    """A linha em que o cano da bota começa no desenho de frente, ou None. É o risco mais alto, de lado a lado da perna, que tem a cor
+    da bota logo embaixo. Com a calça da mesma cor, só ele separa as duas."""
+    if "pe" not in cores:
+        return None
+    c, partes, lab = CFG["cano"], _ler(f"corpo-{FRENTE}-partes", "L"), para_lab(np.asarray(frente))
+    perna = np.isin(partes, [PARTES[p] for p in ("canela", "cano")])
+    miolo = ndimage.binary_erosion(perna, structure=np.ones((1, c["beira"])))
+    risco = ndimage.binary_dilation(lab[..., 0] < c["risco"], structure=np.ones((c["curva"], 1)))
+    da_bota = ndimage.uniform_filter1d((_perto(lab, cores["pe"]) | (lab[..., 0] < c["risco"])).astype(float), c["curva"], axis=0)
+    da_bota = np.roll(da_bota, -2 * c["curva"], 0) > 0.5  # olha um pouco abaixo do risco
+    meio = partes.shape[1] // 2
+
+    def cheias(mascara, lado):
+        return (mascara & miolo)[:, lado].sum(1) / np.maximum(miolo[:, lado].sum(1), 1) > c["de_lado_a_lado"]
+
+    linhas = np.nonzero(np.all([cheias(m, lado) for m in (risco, da_bota) for lado in (np.s_[:meio], np.s_[meio:])], axis=0))[0]
+    return int(linhas[0]) + c["curva"] // 2 if len(linhas) else None
+
+
 def pintar(cores, boneco, partes):
     """O boneco RGBA com a cor de cada parte e a luz e a sombra do 3D."""
     luz = boneco[..., :3].mean(-1, keepdims=True) / CINZA
@@ -103,9 +128,15 @@ def pintar(cores, boneco, partes):
     return np.dstack([np.where(cheia[..., None], tinta * luz, boneco[..., :3]).clip(0, 255), boneco[..., 3]]).astype(np.uint8)
 
 
-def vestido(direcao, cores, relogio=False):
-    """O boneco colorido nesta direção, em fundo branco."""
-    corpo = pintar(cores, _ler(f"corpo-{direcao}", "RGBA"), _ler(f"corpo-{direcao}-partes", "L"))
+def vestido(direcao, cores, relogio=False, bota=None):
+    """O boneco colorido nesta direção, em fundo branco. `bota`: a linha onde o cano começa, de `alto_da_bota`."""
+    partes = _ler(f"corpo-{direcao}-partes", "L")
+    if bota:
+        linhas, perna = np.arange(len(partes))[:, None], np.isin(partes, [PARTES[p] for p in ("canela", "cano")])
+        partes = np.where(perna, np.where(linhas < bota, PARTES["canela"], PARTES["pe"]), partes)
+    corpo = pintar(cores, _ler(f"corpo-{direcao}", "RGBA"), partes)
+    if bota:
+        corpo[perna & (np.abs(linhas - bota) <= CFG["cano"]["traco"])] = (*CFG["cano"]["cor"], 255)
     return _no_branco(corpo, *([_ler(f"corpo-{direcao}-relogio", "RGBA")] if relogio else []))
 
 

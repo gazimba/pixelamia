@@ -263,6 +263,7 @@
     },
     "folga_da_mao": [30, 90, 33],
     "folga_do_pe": 105,
+    "cano": { "risco": 0.3, "curva": 21, "beira": 13, "de_lado_a_lado": 0.8, "traco": 3, "cor": [22, 22, 26] },
     "escala_da_roupa": 0.6,
     "rosto_e_peito": [0.2, 0.1]
   },

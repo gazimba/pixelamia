@@ -84,7 +84,8 @@ def _beiras(mascara):
     linhas, quantas = np.arange(len(mascara)), mascara.sum(1)
     cheias = np.nonzero(quantas > CFG["linha_inteira"] * np.median(quantas[quantas > 0]))[0]
     primeira, ultima = mascara.argmax(1), mascara.shape[1] - mascara[:, ::-1].argmax(1)
-    return [ndimage.gaussian_filter1d(np.interp(linhas, cheias, b[cheias].astype(float)), CFG["liso"] * CFG["ampliar"]) for b in (primeira, ultima)]
+    suave = CFG["liso"] * CFG["ampliar"]
+    return [ndimage.gaussian_filter1d(np.interp(linhas, cheias, b[cheias].astype(float)), suave) for b in (primeira, ultima)]
 
 
 def _emendar(peca, velha):

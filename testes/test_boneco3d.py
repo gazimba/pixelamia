@@ -200,3 +200,11 @@ def test_o_relogio_fica_so_no_braco_esquerdo_dele(direcao, com, sem):
     assert mudou[y0:y1, x0:x1].sum() > 500
     y0, y1, x0, x1 = manequim.janela_da_mao(direcao, sem, [30, 60, 0])
     assert not mudou[y0:y1, x0:x1].any()
+
+
+def test_a_bota_comeca_na_mesma_altura_mesmo_com_a_calca_da_mesma_cor():
+    marrom = dict.fromkeys(("coxa", "canela", "cano", "pe"), para_lab(np.array([110, 78, 50])))
+    cores = {nome: para_lab(np.array(cor)) for nome, cor in CORES.items()} | marrom
+    frente = manequim.vestido("baixo", cores, bota=1120)
+    assert abs(manequim.alto_da_bota(frente, manequim.cores_da_roupa(frente)) - 1120) < 12
+    assert manequim.alto_da_bota(manequim.vestido("baixo", cores), cores) is None
