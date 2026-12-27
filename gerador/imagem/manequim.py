@@ -223,7 +223,9 @@ def so_a_roupa(frente, direcao):
     if direcao == "cima":  # gola, zíper e fivela ficam nesta faixa; o cabelo em volta do rosto continua
         cabeca = np.nonzero((partes == PARTES["cabeca"]).any(1))[0]
         cintura = np.nonzero((partes == PARTES["coxa"]).any(1))[0][0]
-        testa, no_peito, embaixo = CFG["rosto_e_peito"]
+        testa, com_transpasse, embaixo = CFG["rosto_e_peito"]
+        # a túnica comprida costuma cruzar no peito; em outras roupas a faixa larga apagaria a couraça e as tranças
+        no_peito = com_transpasse if largura_das_pernas(frente) is None else embaixo
         for linhas, faixa in ((np.s_[round(cabeca[0] + testa * np.ptp(cabeca)):cintura], no_peito), (np.s_[cintura:], embaixo)):
             largura = round(faixa * partes.shape[1])
             a[linhas, meio - largura:meio + largura] = 255
