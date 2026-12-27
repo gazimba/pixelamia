@@ -16,7 +16,7 @@ from .reduzir import recortar
 CFG = CONFIG["manequim"]
 GUIAS = AQUI / "ajustes" / "guias"
 PARTES = {nome: n for n, nome in enumerate(
-    ("cabeca", "tronco", "braco", "antebraco", "mao", "coxa", "canela", "pe", "cano", "sola", "pulso"), start=1)}
+    ("cabeca", "tronco", "braco", "antebraco", "mao", "coxa", "canela", "pe", "cano", "sola", "pulso", "nuca"), start=1)}
 # a perna de baixo da calça e o cano da bota ficam na sombra: com o mesmo tom, vale a cor da parte vizinha
 VIZINHAS = {"antebraco": "braco", "pulso": "antebraco", "canela": "coxa", "cano": "pe"}
 CINZA = 185  # o tom do boneco onde a luz bate de frente
@@ -65,8 +65,11 @@ def _perto(lab, cor):
     return np.hypot(lab[..., 1] - cor[1], lab[..., 2] - cor[2]) < CFG["mesmo_tom"]
 
 
-def _cor_do_cabelo(rgb, figura, cabeca):
-    """O que há em cima e dos lados da testa, que é o que se vê de costas: cabelo, capuz ou elmo. Careca, sobra a pele."""
+def _cabelo_e_nuca(rgb, figura, cabeca):
+    """O que há em cima e dos lados da testa, que é o que se vê de costas: cabelo, capuz ou elmo. Careca, sobra a pele.
+
+    A nuca é da cor da pele, a não ser que o cabelo desça pelos lados do pescoço.
+    """
     c, meio = CFG["cabelo"], cabeca.shape[1] / 2
     linhas, colunas = np.mgrid[:cabeca.shape[0], :cabeca.shape[1]]
     topo, alto = np.nonzero(cabeca.any(1))[0][0], np.ptp(np.nonzero(cabeca.any(1))[0])
@@ -74,11 +77,17 @@ def _cor_do_cabelo(rgb, figura, cabeca):
     pele = cor_que_mais_aparece(rgb[figura & (longe < c["rosto"][0]) & (descida > c["rosto"][1]) & (descida < c["rosto"][2])])
     em_volta = rgb[figura & (longe < c["ate_o_lado"]) & (descida < c["ate_em_baixo"])]
     if pele is None:
-        return cor_que_mais_aparece(em_volta)
+        return (cor_que_mais_aparece(em_volta),) * 2
     lab = para_lab(em_volta)
     diferente = (np.hypot(*(lab - pele)[:, 1:].T) > CFG["mesmo_tom"]) | (np.abs(lab[:, 0] - pele[0]) > c["claridade"])
     outra = em_volta[diferente & (lab[:, 0] > c["traco"])]
-    return cor_que_mais_aparece(outra) if len(outra) > len(em_volta) * c["pouco"] else pele
+    cabelo = cor_que_mais_aparece(outra) if len(outra) > len(em_volta) * c["pouco"] else None
+    if cabelo is None:
+        return pele, pele
+    ao_lado = (longe > c["pescoco"][0]) & (longe < c["pescoco"][1]) & (descida > c["pescoco"][2]) & (descida < c["pescoco"][3])
+    no_pescoco = para_lab(rgb[ao_lado])
+    comprido = (_perto(no_pescoco, cabelo) & (np.abs(no_pescoco[:, 0] - cabelo[0]) < c["claridade"])).mean() > c["comprido"]
+    return cabelo, cabelo if comprido else pele
 
 
 def cores_da_roupa(frente):
@@ -90,7 +99,7 @@ def cores_da_roupa(frente):
     largura = partes.shape[1]
     onde["tronco"] &= np.abs(np.arange(largura) - largura / 2) > CFG["meio_do_peito"] * largura
     achadas = {nome: cor_que_mais_aparece(rgb[m & figura]) for nome, m in onde.items()}
-    achadas["cabeca"] = _cor_do_cabelo(rgb, figura, onde["cabeca"])
+    achadas["cabeca"], achadas["nuca"] = _cabelo_e_nuca(rgb, figura, onde["cabeca"])
     cores = {nome: cor for nome, cor in achadas.items() if cor is not None}
     for nome, vizinha in VIZINHAS.items():
         if nome in cores and vizinha in cores and _mesmo_tom(cores[nome], cores[vizinha], CFG["sombra"]):
@@ -128,13 +137,58 @@ def pintar(cores, boneco, partes):
     return np.dstack([np.where(cheia[..., None], tinta * luz, boneco[..., :3]).clip(0, 255), boneco[..., 3]]).astype(np.uint8)
 
 
-def vestido(direcao, cores, relogio=False, bota=None):
-    """O boneco colorido nesta direção, em fundo branco. `bota`: a linha onde o cano começa, de `alto_da_bota`."""
-    partes = _ler(f"corpo-{direcao}-partes", "L")
+def largura_das_pernas(frente):
+    """Quantos pontos cada perna tem de largura, linha por linha, contando a calça e a bota. None se uma roupa comprida as une."""
+    figura, partes = recortar(frente)[1], _ler(f"corpo-{FRENTE}-partes", "L")
+    c, meio = CFG["pernas"], partes.shape[1] // 2
+    fim = np.nonzero((partes == PARTES["cano"]).any(1))[0][-1]
+    comeco = np.nonzero((partes == PARTES["coxa"]).any(1) & (partes[:, meio] == 0))[0][0] + c["folga"]
+    if figura[comeco:fim, meio].mean() > c["juntas"]:
+        return None
+    larguras = np.zeros(len(partes))
+    larguras[comeco:fim] = ndimage.gaussian_filter1d(figura[comeco:fim, meio - c["ate"]:meio + c["ate"]].sum(1) / 2, c["liso"])
+    larguras[fim:fim + c["no_pe"]] = larguras[fim - 1]  # o cano entra um pouco no pé
+    return larguras
+
+
+def _engrossar(corpo, partes, larguras):
+    """As pernas do boneco com a largura das do desenho: a calça e a bota são mais largas do que a perna."""
+    corpo, partes, meio, c = corpo.copy(), partes.copy(), partes.shape[1] // 2, CFG["pernas"]
+    perna = np.isin(partes, [PARTES[p] for p in ("coxa", "canela", "cano", "pe")])
+    x, linhas = np.arange(meio), np.nonzero(larguras)[0]
+    # entre as duas pernas sempre sobra uma fresta
+    lados = ((np.s_[:meio], x < meio - c["entre"]), (np.s_[meio:], x >= c["entre"]))
+    for y in linhas:
+        aos_poucos = min(1, (y - linhas[0]) / c["aos_poucos"])
+        for lado, cabe in lados:
+            xs = np.nonzero(perna[y, lado])[0]
+            if not len(xs):
+                continue
+            quanto = 1 + (np.clip(larguras[y] / len(xs), 1, c["maximo"]) - 1) * aos_poucos
+            centro = (xs[0] + xs[-1]) / 2
+            de_onde = np.round(centro + (x - centro) / quanto).astype(int)
+            nova = cabe & (de_onde >= xs[0]) & (de_onde <= xs[-1])
+            for camada in (corpo, partes):
+                camada[y, lado][nova] = camada[y, lado][de_onde[nova]]
+    return corpo, partes
+
+
+def vestido(direcao, cores, relogio=False, bota=None, pernas=None):
+    """O boneco colorido nesta direção, em fundo branco.
+
+    `bota`: a linha onde o cano começa, de `alto_da_bota`. `pernas`: a largura delas, de `largura_das_pernas`.
+    """
+    boneco, partes = _ler(f"corpo-{direcao}", "RGBA"), _ler(f"corpo-{direcao}-partes", "L")
+    if pernas is not None:
+        boneco, partes = _engrossar(boneco, partes, pernas)
+    if direcao == "cima" and "nuca" in cores:
+        cabeca = partes == PARTES["cabeca"]
+        topo, base = np.nonzero(cabeca.any(1))[0][[0, -1]]
+        partes = np.where(cabeca & (np.arange(len(partes))[:, None] > topo + (base - topo) * CFG["cabelo"]["nuca"]), PARTES["nuca"], partes)
     if bota:
         linhas, perna = np.arange(len(partes))[:, None], np.isin(partes, [PARTES[p] for p in ("canela", "cano")])
         partes = np.where(perna, np.where(linhas < bota, PARTES["canela"], PARTES["pe"]), partes)
-    corpo = pintar(cores, _ler(f"corpo-{direcao}", "RGBA"), partes)
+    corpo = pintar(cores, boneco, partes)
     if bota:
         corpo[perna & (np.abs(linhas - bota) <= CFG["cano"]["traco"])] = (*CFG["cano"]["cor"], 255)
     return _no_branco(corpo, *([_ler(f"corpo-{direcao}-relogio", "RGBA")] if relogio else []))

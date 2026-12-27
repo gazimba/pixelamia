@@ -259,10 +259,14 @@
       "ate_em_baixo": 0.45,
       "claridade": 0.25,
       "traco": 0.2,
-      "pouco": 0.15
+      "pouco": 0.15,
+      "nuca": 0.62,
+      "pescoco": [0.2, 0.45, 0.62, 0.95],
+      "comprido": 0.25
     },
     "folga_da_mao": [30, 90, 33],
     "folga_do_pe": 105,
+    "pernas": { "folga": 25, "ate": 170, "juntas": 0.3, "liso": 6, "maximo": 1.9, "aos_poucos": 70, "no_pe": 20, "entre": 5 },
     "cano": { "risco": 0.3, "curva": 21, "beira": 13, "de_lado_a_lado": 0.8, "traco": 3, "cor": [22, 22, 26] },
     "escala_da_roupa": 0.6,
     "rosto_e_peito": [0.2, 0.15, 0.1]

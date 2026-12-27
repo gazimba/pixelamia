@@ -208,3 +208,19 @@ def test_a_bota_comeca_na_mesma_altura_mesmo_com_a_calca_da_mesma_cor():
     frente = manequim.vestido("baixo", cores, bota=1120)
     assert abs(manequim.alto_da_bota(frente, manequim.cores_da_roupa(frente)) - 1120) < 12
     assert manequim.alto_da_bota(manequim.vestido("baixo", cores), cores) is None
+
+
+def test_as_pernas_de_costas_tem_a_largura_da_calca():
+    cores = {nome: para_lab(np.array(cor)) for nome, cor in CORES.items()}
+    fina, larga = (manequim.vestido("cima", cores, pernas=p) for p in (None, np.where(np.arange(1536) // 200 == 5, 105.0, 0)))
+    pontos = [(np.asarray(d).min(-1) < 250)[1150].sum() for d in (fina, larga)]
+    assert pontos[0] < 180 and abs(pontos[1] - 210) < 8
+    saia = manequim.vestido("baixo", cores)
+    ImageDraw.Draw(saia).rectangle((250, 800, 520, 1300), fill=(60, 90, 140))
+    assert manequim.largura_das_pernas(saia) is None
+
+
+def test_a_nuca_aparece_em_quem_tem_cabelo_curto():
+    cores = {nome: para_lab(np.array(cor)) for nome, cor in CORES.items()} | {"nuca": para_lab(np.array([240, 200, 170]))}
+    costas = np.asarray(manequim.vestido("cima", cores)).astype(int)
+    assert np.abs(costas[310, 384] - [240, 200, 170]).max() < 60 and np.abs(costas[200, 384] - costas[310, 384]).max() > 60
