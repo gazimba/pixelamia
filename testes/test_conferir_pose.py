@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 from gerador.imagem import manequim
-from gerador.imagem.conferir_pose import CFG, nota
+from gerador.imagem.conferir_pose import CFG, _maos, _pequena, nota
 from gerador.imagem.cores import para_lab
 
 VERDE, CINZA, PELE = (47, 110, 100), (120, 120, 125), (240, 200, 175)
@@ -27,6 +27,11 @@ def _mao_no_escudo(desenho):
     return _com((x - 35, y - 35, x + 35, y + 35), PELE)(desenho)
 
 
+def _mao_a_mais(desenho):
+    y, x = np.argwhere(manequim.parte_na_pose(*POSE[:2], "canela"))[0]  # em cima da perna, longe dos braços
+    return _com((x - 30, y - 30, x + 30, y + 30), PELE)(desenho)
+
+
 def _sem_escudo(desenho):
     onde = manequim.arma_na_pose(*POSE[:2]).point(lambda v: 255 * (v > 127))
     desenho.paste(Image.new("RGB", desenho.size, CINZA), mask=onde)
@@ -45,7 +50,14 @@ def _sem_espada(desenho):
     (_com((150, 450, 450, 540), VERDE), False),  # um braço a mais
     (_com((300, 1000, 1280, 1280), "white"), False),  # sem os pés
     (_mao_no_escudo, False),
+    (_mao_a_mais, False),
     (_sem_escudo, False),
     (_sem_espada, False)])
 def test_so_passa_o_desenho_que_segue_a_pose(mudar, certa):
     assert (nota(mudar(manequim.na_pose(*POSE)), *POSE) >= CFG["minimo"]) == certa
+
+
+def test_a_mao_a_mais_e_vista_pela_pele():
+    desenho = manequim.na_pose(*POSE)
+    assert _maos(_pequena(desenho), *POSE) == 1
+    assert _maos(_pequena(_mao_a_mais(desenho)), *POSE) == 0

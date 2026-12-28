@@ -263,7 +263,7 @@
     "virar": {"limite": {"cima": 1, "esquerda": 0.87}, "aviso": "o corpo não virou de lado"},
     "mancha": {"limite": {"cima": 75, "esquerda": 75}, "aviso": "há uma mancha de uma cor que não existe na frente", "passo": 2, "tom": 0.02, "cinza": 0.06, "raro": 12}
   },
-  "conferir_pose": {"lado_do_desenho": 832, "mesmo_tamanho": 0.06, "para_os_lados": [-0.04, -0.02, 0, 0.02, 0.04], "lado": 512, "folga": 18, "falta": 8, "minimo": 0.92, "tentativas": 5, "arma": {"perto": 0.1, "claridade": 0.4, "visivel": 0.33, "visivel_ao_lado": 0.42, "pouco": 0.0003, "desvios": [-20, -10, 0, 10, 20]}, "cabeca": {"perto": 0.05, "beira": 6}, "tapada": {"beira": 9, "cinza": 0.03, "perto": 0.05, "maximo": 0.1}},
+  "conferir_pose": {"lado_do_desenho": 832, "mesmo_tamanho": 0.06, "para_os_lados": [-0.04, -0.02, 0, 0.02, 0.04], "lado": 512, "folga": 18, "falta": 8, "minimo": 0.92, "tentativas": 5, "arma": {"perto": 0.1, "claridade": 0.4, "visivel": 0.33, "visivel_ao_lado": 0.42, "pouco": 0.0003, "desvios": [-20, -10, 0, 10, 20]}, "cabeca": {"perto": 0.05, "beira": 6}, "tapada": {"beira": 9, "cinza": 0.03, "perto": 0.05, "maximo": 0.1}, "mao": {"partes": ["mao", "pulso", "antebraco", "cabeca", "nuca"], "longe": 23, "menor": 80, "perto": 0.035, "claridade": 0.35, "clara": 0.55, "roupa": ["tronco", "braco", "coxa", "pe"]}},
   "tamanho_da_pose": {"cabeca": 0.135, "altura": 48, "ate": 0.6, "lados": 0.16, "escalas": [0.8, 0.83, 0.86, 0.89, 0.92, 0.95, 0.98, 1, 1.03, 1.06, 1.1, 1.14, 1.18, 1.22]},
   "vaos_da_pose": {"alcance": 32, "branco": 244, "borrado": 170, "beirada": 3, "menor": 60, "no_vao": 0.5},
   "conferir_movimento": {"cabeca": 0.135, "altura": 28, "folga": 4, "limite": 25},

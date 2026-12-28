@@ -1,7 +1,7 @@
 """Confere o desenho de uma pose contra o boneco 3D em que ela foi feita.
 
 O modelo às vezes inventa um terceiro braço, estica o corpo até a altura de quem está em pé ou esquece o escudo. Nos dois primeiros casos
-sobra desenho longe do boneco; no último, aparece roupa onde devia estar a arma.
+sobra desenho longe do boneco; no último, aparece roupa onde devia estar a arma. O braço a mais em cima do corpo aparece pela mão.
 """
 import numpy as np
 from PIL import Image
@@ -35,6 +35,7 @@ def nota(desenho, guia, direcao, cores):
     # sem o escudo, para ele não passar pela arma fina
     sem_escudo = Image.fromarray(np.where(em_volta[..., None], 255, np.asarray(pequeno)).astype(np.uint8))
     return min(_silhueta(pequeno, _do_boneco(guia, direcao)), _tapada(pequeno, escudo, cores), _cabeca(pequeno, guia, direcao, cores),
+               _maos(pequeno, guia, direcao, cores),
                *(_visivel(onde, parte, guia, direcao, cores)
                  for onde, parte in ((pequeno, arma), (pequeno, escudo), (sem_escudo, arma & ~em_volta))))
 
@@ -104,6 +105,23 @@ def _tapada(desenho, miolo, cores):
         return 1.0
     pele = np.linalg.norm(para_lab(np.asarray(desenho)[miolo]) - cores["mao"], axis=-1) < c["perto"]
     return max(0.0, 1 - float(pele.mean()) / c["maximo"])
+
+
+def _maos(desenho, guia, direcao, cores):
+    """0 quando há uma mão onde o boneco não tem nenhuma. Por cima do corpo, só a cor mostra o braço a mais."""
+    c = CFG["mao"]
+    peso = np.array([c["claridade"], 1, 1])
+    da_roupa = [np.linalg.norm((cores[p] - cores["mao"]) * peso) for p in c["roupa"] if p in cores]
+    if np.linalg.norm(cores["mao"][1:]) < CFG["tapada"]["cinza"] or min(da_roupa, default=1) < 2 * c["perto"]:  # luva da cor da roupa
+        return 1.0
+    lab = para_lab(np.asarray(desenho))
+    pele = (np.linalg.norm((lab - cores["mao"]) * peso, axis=-1) < c["perto"]) & (lab[..., 0] > c["clara"])
+    no_boneco = np.any([manequim.parte_na_pose(guia, direcao, parte) for parte in c["partes"]], axis=0)
+    longe = ndimage.distance_transform_edt(~np.asarray(Image.fromarray(no_boneco).resize(desenho.size)))
+    manchas, quantas = ndimage.label(ndimage.binary_opening(pele, iterations=2))
+    numeros = range(1, quantas + 1)
+    grandes = ndimage.sum(pele, manchas, numeros) > c["menor"]
+    return float(not (grandes & (ndimage.median(longe, manchas, numeros) > c["longe"])).any()) if quantas else 1.0
 
 
 def _cabeca(desenho, guia, direcao, cores):
