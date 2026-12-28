@@ -34,6 +34,11 @@ def pagina_dos_personagens():
     return FileResponse(WEB / "personagens.html")
 
 
+@rotas.get("/oficina")
+def pagina_da_oficina():
+    return FileResponse(WEB / "oficina.html")
+
+
 @rotas.get("/magias")
 def pagina_das_magias():
     return FileResponse(WEB / "magias.html")

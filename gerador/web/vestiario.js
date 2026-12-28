@@ -136,7 +136,7 @@ function mostrarElenco() {
         'div',
         { className: 'vazio' },
         el('b', { textContent: 'Nenhum personagem para vestir' }),
-        'Crie um na tela Personagens. Fica melhor com roupa simples, mãos vazias e sem capa.',
+        'Crie um em Criar, Personagem. Fica melhor com roupa simples, mãos vazias e sem capa.',
       ),
     )
     return

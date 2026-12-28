@@ -72,7 +72,7 @@ function montarEscolhas(cfg, estilos = soPixels(cfg)) {
     ...estilos.map(e => el('option', { value: e.id, textContent: e.nome })),
     el('option', { value: 'todos', textContent: 'Todos, para comparar' }),
   )
-  for (const id of ['#intensidade', '#dIntensidade']) {
+  for (const id of ['#intensidade', '#dIntensidade'].filter($)) {
     $(id).append(...cfg.intensidades.map(i => el('option', { value: i.id, textContent: i.nome })))
     $(id).value = cfg.intensidade_padrao
   }
@@ -114,6 +114,7 @@ const TIPOS = {
   personagens: {
     nome: 'Personagens',
     tela: '/personagens',
+    abre: '/oficina', // criar é numa tela e cuidar de um só é em outra
     imagem: i => `personagens/${i.id}/baixo.png?v=${i.versao}`,
   },
   magias: { nome: 'Magias', tela: '/magias', imagem: i => `magias/${i.id}/parada.png?v=${i.versao}` },
@@ -133,7 +134,7 @@ function abrirDoEndereco() {
   if (i) abrir(i)
   if (location.hash) history.replaceState(null, '', location.pathname)
 }
-const abrirNaTela = i => (location.href = `${TIPOS[i.tipo].tela}#${i.id}`)
+const abrirNaTela = i => (location.href = `${TIPOS[i.tipo].abre || TIPOS[i.tipo].tela}#${i.id}`)
 // O cartão de um item, igual na biblioteca e no início.
 function cartao(i) {
   const im = el('img', { alt: '', loading: 'lazy', onload: () => ampliar(im), src: imagemDe(i) }),
@@ -154,6 +155,7 @@ const CRIAR = [
 const MENU = [
   { nome: 'Início', tela: '/' },
   { nome: 'Criar', tela: CRIAR[0].tela, tambem: CRIAR.map(t => t.tela) },
+  { nome: 'Oficina', tela: '/oficina' },
   { nome: 'Vestiário', tela: '/vestiario' },
   { nome: 'Montar cena', tela: '/montar' },
   { nome: 'Biblioteca', tela: '/biblioteca' },
