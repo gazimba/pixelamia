@@ -101,7 +101,7 @@ def ficha_copiada(ficha, ident):
 
 def copiar_pasta(origem, destino, ident):
     """Copia um item que tem pasta própria. A ficha vai por último, para o item só aparecer quando estiver inteiro."""
-    shutil.copytree(origem, destino / ident, ignore=shutil.ignore_patterns("ficha.json", "*.tmp"))
+    shutil.copytree(origem, destino / ident, ignore=shutil.ignore_patterns("ficha.json", "antes", "*.tmp"))
     gravar_json(destino / ident / "ficha.json", ficha_copiada(ler_json(origem / "ficha.json"), ident))
 
 

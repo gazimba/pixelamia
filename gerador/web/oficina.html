@@ -45,17 +45,44 @@
       <div class="etapas" id="etapas" role="group" aria-label="Etapas"></div>
       <section data-etapa="direcoes">
         <h2>Direções</h2>
+        <div id="corrigido" role="status" hidden>
+          <strong>Pedaço corrigido</strong>
+          <p class="dica">Só a parte pintada mudou. Ficou bom?</p>
+          <div class="linha">
+            <button id="tentarDeNovo">Tentar de novo</button><button id="desfazer">Desfazer</button>
+          </div>
+        </div>
         <ul class="estados" id="estados"></ul>
         <button class="principal inteiro" id="criarDirecoes">Criar as outras direções</button>
         <p class="dica">
           Alguma saiu ruim? Clique nela e depois em Refazer. A frente é o desenho original, e a direita é a esquerda
           espelhada.
         </p>
+        <button class="inteiro" id="abrirCorrecao">Corrigir só um pedaço</button>
         <div id="dCores">
           <label for="dIntensidade">Cores</label
           ><select id="dIntensidade"></select>
           <p class="dica">Dá para trocar até o primeiro movimento ser feito.</p>
         </div>
+      </section>
+      <section data-etapa="corrigir">
+        <h2>Corrigir só um pedaço</h2>
+        <form id="formCorrecao">
+          <p>Pinte no desenho a parte que ficou ruim, passando um pouco da beirada. O resto fica como está.</p>
+          <div>
+            <span class="rotulo" id="rPincel">Pincel</span>
+            <div class="opcoes" id="pinceis" role="group" aria-labelledby="rPincel"></div>
+          </div>
+          <button type="button" class="inteiro" id="limparMarca">Limpar a pintura</button>
+          <label for="cTexto">O que deve aparecer ali</label>
+          <input type="text" id="cTexto" maxlength="300" placeholder="Ex.: mão fechada com luva marrom" />
+          <p class="dica">Diga o que deve aparecer, e não o que tirar: "queixo liso" em vez de "sem barba".</p>
+          <p class="dica" id="dicaCorrecao"></p>
+          <div class="linha">
+            <button type="button" id="sairDaCorrecao">Voltar</button
+            ><button type="submit" class="principal" id="corrigir">Corrigir</button>
+          </div>
+        </form>
       </section>
       <section data-etapa="movimentos">
         <h2>Movimentos</h2>

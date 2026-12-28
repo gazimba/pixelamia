@@ -73,6 +73,7 @@ Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho p
 | Um estilo que não é pixel art | Um arquivo em `estilos/` com `"liso": true`, o tamanho em `px` e os textos `copia` e `filme`; o recorte fica em `imagem/liso.py` |
 | Vistas desenhadas de mãos vazias e armadas depois | `ajustes/config.json`, em `personagens.armar_depois`; os passos ficam em `servicos/geracao.py` |
 | Folha com frente, lado e costas: como é separada e quando o desenho é refeito | `ajustes/config.json`, em `folha` e em `personagens.pedidos.seguir`; a conta fica em `imagem/folha.py` |
+| Corrigir só um pedaço: o pedido e quanto do desenho o motor vê em volta | `ajustes/config.json`, em `remendo`; a conta fica em `imagem/remendo.py` |
 | Imagem usada só como estilo | os pedidos que terminam em `_no_estilo`, em `ajustes/config.json` |
 | Capa, mochila e outras coisas vistas de costas | `ajustes/config.json`, em `personagens.nas_costas` |
 | Quantidade de cores, sombras e brilho | `imagem/cores.py` e `ajustes/config.json`, em `cores` |

@@ -1084,6 +1084,24 @@ input[type='range'] {
 #mesa.liso canvas {
   image-rendering: auto;
 }
+.palcoGrande canvas {
+  grid-area: 1 / 1;
+}
+#pintar {
+  opacity: 0.6;
+  cursor: none;
+  touch-action: none;
+}
+#corrigido {
+  background: #1f4640;
+  border: 1px solid var(--ciano);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+#corrigido .dica {
+  color: var(--texto);
+  margin: 2px 0 10px;
+}
 .etapas {
   display: grid;
   grid-template-columns: 1fr 1fr;

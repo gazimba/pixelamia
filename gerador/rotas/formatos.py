@@ -10,6 +10,8 @@ Descricao = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2
 DescricaoCurta = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=300)]
 Quantas = Annotated[int, Field(ge=1, le=CONFIG["tentativas_max"])]
 Px = Annotated[int, Field(ge=8, le=256)]
+Fracao = Annotated[float, Field(ge=0, le=1)]
+Raio = Annotated[float, Field(gt=0, le=0.5)]
 Imagem = Annotated[str | None, Field(max_length=30_000_000)]
 
 
@@ -95,6 +97,13 @@ class Animacao(BaseModel):
 
 class Direcoes(BaseModel):
     direcoes: list[str] = Field(min_length=1, max_length=8)
+
+
+class Correcao(BaseModel):
+    """A parte pintada, em círculos (x, y, raio) com o lado da tela valendo 1, e o que deve aparecer nela."""
+    direcao: str
+    marca: list[tuple[Fracao, Fracao, Raio]] = Field(min_length=1, max_length=3000)
+    texto: DescricaoCurta
 
 
 class NovaMagia(BaseModel):

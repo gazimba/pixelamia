@@ -11,7 +11,7 @@ from gerador.modelos import personagens, projetos
 from gerador.servicos import geracao
 
 
-def _gerar(pedido, semente, refs=(), tamanho=None):
+def _gerar(pedido, semente, refs=(), tamanho=None, dentro=None):
     return png(motor_falso.magia(semente) if motor_falso.e_magia(pedido) else motor_falso.desenho(semente, tamanho))
 
 
