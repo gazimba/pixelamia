@@ -80,7 +80,7 @@ def poses_desenhadas(ficha, direcao, movimento):
     sempre = {"tipo": corpo["tipo"], "texto": traduzir(ficha["texto"]), "vista": c["vista"][direcao], "estilo": personagens.copia(ficha)}
     prontas = []
     for n, p in enumerate(este["poses"], 1):
-        outro_braco = este["com_escudo"] if guias.endswith("escudo") else p.get("outro_braco", "")
+        outro_braco = este["com_escudo"][direcao] if guias.endswith("escudo") else p.get("outro_braco", "")
         relogio = este["com_relogio"] if guias.endswith("relogio") else ""
         maos = personagens.montar(este["maos"], tipo=corpo["tipo"], outro_braco=outro_braco, relogio=relogio)
         prontas.append((f"{guias}-{n}", personagens.montar(c["pedido"], faz=p["faz"], maos=maos, **sempre)))

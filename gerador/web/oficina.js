@@ -129,7 +129,7 @@ function dicaDoMovimento(feito) {
       const nome = cfg.direcoes.find(x => x.id === d).nome.toLowerCase()
       return `${nome} (${quadros.length > 1 ? 'quadros' : 'quadro'} ${quadros.join(', ')})`
     })
-    return `Olhe de novo: a cabeça parece errada em ${onde.join(' e ')}. Clique na direção e depois em Refazer.`
+    return `Olhe de novo: o corpo parece errado em ${onde.join(' e ')}. Clique na direção e depois em Refazer.`
   }
   if (feito) return 'Alguma direção saiu ruim? Clique nela e depois em Refazer.'
   if (mov === 'parado') return 'Escolha um movimento para animar.'

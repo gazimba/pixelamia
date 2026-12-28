@@ -155,10 +155,14 @@
         "ms": 80,
         "ritmo": [1.2, 2, 0.6, 2.6, 1.2, 1],
         "maos": "The weapon is held exactly like in image 1: same object, same place, same angle, same length, gripped by a closed fist, and it appears only once. The {tipo} has exactly two arms: one hand holds the weapon, and the other arm is {outro_braco}",
-        "com_escudo": "strapped to the big shield of image 1, which keeps the same place, size and side facing the viewer and hides what is behind it",
+        "com_escudo": {
+          "baixo": "strapped to the shield of image 1, which keeps the same place, size and side",
+          "esquerda": "strapped to the big shield of image 1, which keeps the same place and size, shows its round front to the viewer and hides what is behind it",
+          "cima": "strapped to the shield of image 1, seen from behind: only its plain brown wooden inner side is visible"
+        },
         "poses": [
           {"faz": "stands ready with bent knees, the weapon held low", "outro_braco": "hanging bent beside the hip"},
-          {"faz": "winds up for a strike, the weapon raised behind the head", "outro_braco": "reaching forward for balance"},
+          {"faz": "winds up for a strike, the fist beside the head and the weapon pointing up and away from the body, not across it", "outro_braco": "reaching forward for balance"},
           {"faz": "starts the strike with a big step, the weapon swinging over the head", "outro_braco": "hanging bent beside the hip"},
           {"faz": "lands the strike in a long low lunge, the weapon thrust forward and down", "outro_braco": "hanging bent beside the hip"},
           {"faz": "stands up again after the strike, the weapon in front of the body", "outro_braco": "hanging bent beside the hip"}
