@@ -5,22 +5,46 @@
   </picture>
 </h1>
 
-Crie objetos e personagens animados em pixel art para o seu jogo descrevendo o que quer, em português. Roda no seu computador, sem assinatura, sem créditos e sem enviar nada para fora.
+Crie personagens, objetos e magias animados para o seu jogo descrevendo o que quer, em português. Sai em pixel art ou no estilo Moderno, de traço liso. Roda no seu computador, sem assinatura, sem créditos e sem enviar nada para fora.
+
+**[Conheça o site](https://gazimba.github.io/pixelamia/)** · Versão de testes: pode ter erros. Achou um? [Avise aqui](https://github.com/gazimba/pixelamia/issues).
+
+![Aventureiro, elfa e mago no estilo Moderno, cada um de frente, de lado e de costas](docs/tres-vistas.png)
 
 ![Objetos gerados: lanterna e cristais pulsando, caixa com circuitos, banco, placa e vaso](docs/exemplo.gif)
 
 ![Personagens gerados: aventureira e cavaleiro andando nas quatro direções, pulando e atacando](docs/personagens.gif)
 
-*Create pixel art game props and animated 4-direction characters from a text prompt, 100% locally (FLUX.2 Klein 4B and Wan 2.2 on ComfyUI). The interface is in Brazilian Portuguese; translations are welcome.*
+*Create pixel art (or smooth, modern style) game props and animated 4-direction characters from a text prompt, 100% locally (FLUX.2 Klein 4B and Wan 2.2 on ComfyUI). The interface is in Brazilian Portuguese; translations are welcome.*
 
 ## O que ele faz
 
+![Tela Criar: o pedido em português à esquerda, os personagens no meio e um exemplo à direita](docs/tela-criar.png)
+
 - **Gera de 1 a 8 versões por vez**, com fundo transparente e no tamanho exato em pixels.
-- **Um projeto para cada jogo**, com estilo, ângulo, cores, contorno e tamanhos próprios. Vem com cinco estilos prontos: RPG 16 bits, RPG moderno, retrô 8 bits, fofo e sombrio.
+- **Um projeto para cada jogo**, com estilo, ângulo, cores, contorno e tamanhos próprios. Vem com cinco estilos em pixel art (RPG 16 bits, RPG moderno, retrô 8 bits, fofo e sombrio) e o Moderno, de traço liso, para personagens.
 - **Anima a luz** de lanternas, cristais, circuitos e telas. Clique na cor que deve brilhar e escolha o efeito.
 - **Muda uma coisa só** em um desenho pronto, como trocar madeira por metal.
 - **Usa um molde ou uma imagem sua** para fixar o formato.
 - **Mostra o objeto ao lado do personagem** do jogo, para acertar o tamanho.
+
+### Personagens
+
+- **Desenha as quatro direções** a partir de uma frase ou de uma imagem sua. A direita é a esquerda espelhada.
+- **Segue uma folha de personagem:** envie um arquivo com frente, lado e costas, e cada direção copia o desenho dela.
+- **Copia só o estilo:** use uma imagem como exemplo de traço e cores para criar outro personagem.
+- **Faz andar, correr, respirar, atacar, pular, rolar e lançar magia**, ou um movimento que você descrever.
+- **Cria vários da mesma linha**: escreva um por linha ou peça ideias, e todos saem com o mesmo corpo, tamanho, estilo e cores.
+- **Aponta o relógio ou o celular**, para jogos em que o personagem usa um aparelho.
+- **Fecha o ciclo sozinho**, sem salto entre o último quadro e o primeiro, com as mesmas cores do desenho parado.
+- **Salva uma folha por movimento**, com uma linha por direção e os pés sempre no mesmo lugar.
+- **Seis corpos**: Proporcional, Realista, Detalhado, Cabeçudo, Esguio e Quatro patas. No Realista em pixel art a cabeça sai um pouco maior, para o rosto aparecer.
+
+### Quando sai errado
+
+- **O programa confere cada vista** do corpo Realista: rosto nas costas, roupa que muda de cor, mancha estranha, braço que falta. Se achar erro, desenha de novo até três vezes. Se ainda sobrar algo, avisa o que olhar. Dedos tortos ele não percebe.
+- **Corrija só um pedaço**: na Oficina, pinte a parte errada e escreva o que deve aparecer ali. O resto não muda, e dá para desfazer.
+- **Refaça só uma direção**, sem mexer nas outras.
 
 ### Magias
 
@@ -48,18 +72,6 @@ Funciona melhor com personagens de roupa simples e mãos vazias. A prova rápida
 - **Junta objetos, personagens, magias e cenas** do projeto em um lugar só, com busca e filtro por tipo.
 - **Pastas e favoritos** para arrumar do seu jeito. Apagar uma pasta não apaga o que estava nela.
 - **Copia itens para outro projeto**, com direções, movimentos e fases.
-
-### Personagens
-
-- **Desenha as quatro direções** a partir de uma frase ou de uma imagem sua. A direita é a esquerda espelhada.
-- **Segue uma folha de personagem:** envie um arquivo com frente, lado e costas, e cada direção copia o desenho dela.
-- **Copia só o estilo:** use uma imagem como exemplo de traço e cores para criar outro personagem.
-- **Faz andar, correr, respirar, atacar e pular**, ou um movimento que você descrever.
-- **Cria vários da mesma linha**: escreva um por linha ou peça ideias, e todos saem com o mesmo corpo, tamanho, estilo e cores.
-- **Fecha o ciclo sozinho**, sem salto entre o último quadro e o primeiro, com as mesmas cores do desenho parado.
-- **Salva uma folha por movimento**, com uma linha por direção e os pés sempre no mesmo lugar.
-
-Saiu ruim em uma direção? Dá para refazer só ela. Em estudo: correção de um pedaço do desenho.
 
 ## Do que você precisa
 

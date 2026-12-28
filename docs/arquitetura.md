@@ -75,6 +75,9 @@ Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho p
 | Um estilo que não é pixel art | Um arquivo em `estilos/` com `"liso": true`, o tamanho em `px` e os textos `copia` e `filme`; o recorte fica em `imagem/liso.py` |
 | Vistas desenhadas de mãos vazias e armadas depois | `ajustes/config.json`, em `personagens.armar_depois`; os passos ficam em `servicos/geracao.py` |
 | Folha com frente, lado e costas: como é separada e quando o desenho é refeito | `ajustes/config.json`, em `folha` e em `personagens.pedidos.seguir`; a conta fica em `imagem/folha.py` |
+| Conferir as vistas do boneco 3D: limites, avisos e quantas vezes desenhar de novo | `ajustes/config.json`, em `conferir`; cada medida é uma função em `imagem/conferir.py` |
+| Cabeça maior no pixel art, para o rosto caber | `cabeca_no_pixel` do corpo e `cabeca`, em `ajustes/config.json`; a conta fica em `imagem/cabeca.py` |
+| Friso da roupa (punho, tornozelo e bota) no boneco 3D | `ajustes/config.json`, em `manequim.friso`; a busca fica em `imagem/manequim.py` |
 | Corrigir só um pedaço: o pedido e quanto do desenho o motor vê em volta | `ajustes/config.json`, em `remendo`; a conta fica em `imagem/remendo.py` |
 | Imagem usada só como estilo | os pedidos que terminam em `_no_estilo`, em `ajustes/config.json` |
 | Capa, mochila e outras coisas vistas de costas | `ajustes/config.json`, em `personagens.nas_costas` |
