@@ -4,8 +4,7 @@ O modelo de imagem segura mal uma arma de frente e de costas, mas acerta o corpo
 guardado sem nada nas mãos, e as poses com alguma coisa (golpes, apontar o relógio) são desenhadas na hora do movimento.
 """
 from ..configuracao import BONECO_3D
-from ..imagem import manequim
-from ..textos.dicionario import cita, traduzir
+from ..textos.dicionario import cita, traduzir, trecho
 from . import personagens
 
 CFG = BONECO_3D
@@ -44,7 +43,7 @@ def _quadro_a_quadro(ficha, nome):
     cfg, arma = CFG["quadro_a_quadro"]["movimentos"].get(nome), _arma(ficha, nome)
     if not cfg or not usa(ficha) or not ficha.get("em_pe") or (nome == "atacar" and not (arma and arma.get("golpe"))):
         return None
-    com = arma["guia"] if arma else "-relogio" if com_relogio(ficha) else ""
+    com = arma.get("guia_no_golpe", arma["guia"]) if arma else "-relogio" if com_relogio(ficha) else ""
     return ("cabeca-" if "cabeca" in ficha else "") + cfg["guia"] + com
 
 
@@ -74,46 +73,39 @@ def _pedido(qual, ficha, direcao, **partes):
                               estilo=personagens.copia(ficha), texto=traduzir(ficha["texto"]))
 
 
-def _mao_tapada(direcao, movimento):
-    """Como pedir a vista em que o escudo passa na frente da mão que o segura. None nas outras."""
-    if movimento["guias"].endswith("escudo"):
-        return CFG["quadro_a_quadro"]["movimentos"][movimento["id"]]["mao_tapada"].get(direcao)
-    return None
+def _na_vista(textos, direcao):
+    return textos.get(direcao, textos["todas"])
 
 
-def escudo_na_frente(ficha, direcao, movimento):
-    """(o guia de onde sai o escudo, o pedido) quando ele é desenhado à parte e posto por cima. None quando não é."""
-    if not _mao_tapada(direcao, movimento):
-        return None
-    pedido = CFG["quadro_a_quadro"]["escudo_sozinho"]
-    pedido = personagens.montar(pedido, nome=personagens.nome_do_escudo(ficha), estilo=personagens.copia(ficha))
-    return f"{movimento['guias']}-1", pedido
-
-
-def parado_para_as_poses(desenho, direcao, movimento):
-    """O personagem parado que serve de modelo da roupa. Sem a mão que o escudo tapa: o modelo a desenharia por cima dele."""
-    if not _mao_tapada(direcao, movimento):
-        return desenho
-    return manequim.no_quadrado(manequim.sem_as_maos(manequim.em_pe(desenho), direcao))
+def _bracos(c, este, outro_braco):
+    """Quantos braços aparecem e o que faz o que não segura a arma. `outro_braco` é None quando o corpo o esconde: falar em
+    dois braços ou em mão escondida faz o modelo desenhar a segunda."""
+    return este["dois_bracos"].replace("{outro_braco}", outro_braco) if outro_braco else c["um_braco"]
 
 
 def poses_desenhadas(ficha, direcao, movimento):
     """O que desenhar em um movimento feito quadro a quadro: [(o guia do boneco 3D, o pedido)], na ordem das poses."""
     c, corpo = CFG["quadro_a_quadro"], personagens.CORPOS[ficha["corpo"]]
-    este, guias, tapada = c["movimentos"][movimento["id"]], movimento["guias"], _mao_tapada(direcao, movimento)
-    texto = _sem_relogio(ficha["texto"]) if tapada else ficha["texto"]
-    sempre = {"tipo": corpo["tipo"], "texto": traduzir(texto), "vista": c["vista"][direcao], "estilo": personagens.copia(ficha)}
+    este, guias = c["movimentos"][movimento["id"]], movimento["guias"]
+    # a arma, o escudo e o relógio entram só em `maos`: repetidos, saem em dobro
+    texto = traduzir(personagens.de_maos_vazias(para_desenhar(ficha), CFG["relogio"])["texto"])
+    sempre = {"tipo": corpo["tipo"], "texto": texto, "vista": c["vista"][direcao], "estilo": personagens.copia(ficha)}
+    if "{arma}" in este["maos"]:
+        sempre["arma"] = personagens.nome_da_arma(ficha)
+    qual = traduzir(trecho(ficha["texto"], CFG["relogio"]).strip())
+    relogio = _na_vista(este["com_relogio"], direcao).replace("{qual_relogio}", qual) if com_relogio(ficha) else ""
     prontas = []
     for n, p in enumerate(este["poses"], 1):
-        outro_braco = este["com_escudo"].get(direcao, "") if guias.endswith("escudo") else p.get("outro_braco", "")
-        relogio = este["com_relogio"] if guias.endswith("relogio") else ""
-        maos = tapada or personagens.montar(este["maos"], tipo=corpo["tipo"], outro_braco=outro_braco, relogio=relogio)
-        prontas.append((f"{guias}-{n}", personagens.montar(c["pedido"], faz=p["faz"], maos=maos, **sempre)))
+        outro_braco = este["com_escudo"][direcao] if guias.endswith("escudo") else _na_vista(p["outro_braco"], direcao)
+        pedido = c["pedido"].replace("{maos}", este["maos"]).replace("{bracos}", _bracos(c, este, outro_braco))
+        pedido = pedido.replace("{faz}", _na_vista(p["faz"], direcao))
+        prontas.append((f"{guias}-{n}", personagens.montar(pedido, relogio=relogio, **sempre)))
     return prontas
 
 
-def _sem_relogio(texto):
-    return ",".join(parte for parte in texto.split(",") if not cita(parte, CFG["relogio"]))
+def precisa_da_pulseira(ficha, movimento):
+    """Se o relógio dele tem de ser pintado no boneco: alguns guias já vêm com um."""
+    return com_relogio(ficha) and not movimento["guias"].endswith("relogio")
 
 
 def com_relogio(ficha):

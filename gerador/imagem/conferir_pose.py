@@ -19,10 +19,10 @@ def _pequena(imagem):
     return imagem.convert("RGB").resize((CFG["lado"], CFG["lado"]))
 
 
-def ajustar(desenho, guia, direcao, cores, acabar=lambda desenho: desenho):
-    """(o desenho, a nota): como veio ou posto no tamanho do boneco, o que for melhor. `acabar`: o que falta fazer nele."""
+def ajustar(desenho, guia, direcao, cores):
+    """(o desenho, a nota): como veio ou posto no tamanho do boneco, o que for melhor."""
     desenho = desenho.convert("RGB")
-    versoes = [acabar(versao) for versao in (desenho, *_no_tamanho(desenho, guia, direcao))]
+    versoes = [desenho, *_no_tamanho(desenho, guia, direcao)]
     notas = [nota(d, guia, direcao, cores) for d in versoes]
     return versoes[notas.index(max(notas))], max(notas)
 
@@ -30,7 +30,13 @@ def ajustar(desenho, guia, direcao, cores, acabar=lambda desenho: desenho):
 def nota(desenho, guia, direcao, cores):
     """De 0 a 1. `guia`: o nome da pose do boneco 3D. `cores`: as da roupa, por parte do corpo, com que ele foi pintado."""
     pequeno, arma = _pequena(desenho), np.asarray(_pequena(manequim.arma_na_pose(guia, direcao)))[..., 0] > 127
-    return min(_silhueta(pequeno, _do_boneco(guia, direcao)), _arma(pequeno, arma, guia, direcao, cores), _tapada(pequeno, arma, cores))
+    escudo = ndimage.binary_erosion(arma, iterations=CFG["tapada"]["beira"])  # o miolo dele: a arma, que é fina, some
+    em_volta = ndimage.binary_dilation(escudo, iterations=2 * CFG["tapada"]["beira"])
+    # sem o escudo, para ele não passar pela arma fina
+    sem_escudo = Image.fromarray(np.where(em_volta[..., None], 255, np.asarray(pequeno)).astype(np.uint8))
+    return min(_silhueta(pequeno, _do_boneco(guia, direcao)), _tapada(pequeno, escudo, cores), _cabeca(pequeno, guia, direcao, cores),
+               *(_visivel(onde, parte, guia, direcao, cores)
+                 for onde, parte in ((pequeno, arma), (pequeno, escudo), (sem_escudo, arma & ~em_volta))))
 
 
 def _do_boneco(guia, direcao):
@@ -42,7 +48,7 @@ def _caixa(figura, vezes):
 
 
 def _no_tamanho(desenho, guia, direcao):
-    """O desenho do tamanho do boneco e no lugar dele, se o dele for outro: [] ou [o novo].
+    """O desenho do tamanho do boneco e no lugar dele, ou um pouco para os lados, se o dele for outro: [] ou os novos.
 
     O modelo às vezes acerta a pose, mas aumenta tudo para encher o quadro.
     """
@@ -52,10 +58,12 @@ def _no_tamanho(desenho, guia, direcao):
     escala = (by1 - by0) / (y1 - y0)
     if abs(escala - 1) < CFG["mesmo_tamanho"]:
         return []
-    quadro = Image.new("RGB", desenho.size, "white")
     menor = desenho.crop((x0, y0, x1, y1)).resize((round((x1 - x0) * escala), by1 - by0), Image.LANCZOS)
-    quadro.paste(menor, ((bx0 + bx1 - menor.width) // 2, by0))
-    return [quadro]
+    novos = []
+    for lado in CFG["para_os_lados"]:
+        novos.append(Image.new("RGB", desenho.size, "white"))
+        novos[-1].paste(menor, ((bx0 + bx1 - menor.width) // 2 + round(lado * desenho.width), by0))
+    return novos
 
 
 def _silhueta(desenho, pedido):
@@ -68,25 +76,42 @@ def _silhueta(desenho, pedido):
     return max(0.0, 1 - float((sobra + falta) / pedido.sum()))
 
 
-def _arma(desenho, onde, guia, direcao, cores):
-    """1 quando a arma e o escudo aparecem no lugar deles: com as cores do boneco, ou pelo menos com cores que não são da roupa."""
+def _visivel(desenho, onde, guia, direcao, cores):
+    """1 quando a arma e o escudo aparecem no lugar deles ou logo ao lado."""
     c = CFG["arma"]
     if onde.mean() < c["pouco"]:
         return 1.0
-    boneco = _pequena(manequim.na_pose(guia, direcao, cores))
-    aqui, no_boneco = (para_lab(np.asarray(im)[onde]) for im in (desenho, boneco))
-    roupa = [*cores.values(), np.array([1.0, 0, 0])]  # e o branco do fundo
+    no_boneco = para_lab(np.asarray(_pequena(manequim.na_pose(guia, direcao, cores)))[onde])
+    feito, roupa = para_lab(np.asarray(desenho)), [*cores.values(), np.array([1.0, 0, 0])]  # e o branco do fundo
+    no_lugar = _da_arma(feito[onde], no_boneco, roupa) / c["visivel"]
+    ao_lado = (_da_arma(feito[np.roll(onde, (dy, dx), (0, 1))], no_boneco, roupa) for dy in c["desvios"] for dx in c["desvios"])
+    return min(1.0, max(no_lugar, max(ao_lado) / c["visivel_ao_lado"]))
+
+
+def _da_arma(aqui, no_boneco, roupa):
+    """A parte com as cores do boneco ou, pelo menos, com cores que não são da roupa."""
+    c = CFG["arma"]
     peso = np.array([c["claridade"], 1, 1])
     igual = np.linalg.norm((aqui - no_boneco) * peso, axis=-1) < c["perto"]
     diferente = np.min([np.linalg.norm((aqui - cor) * peso, axis=-1) for cor in roupa], axis=0) > c["perto"]
-    return min(1.0, float(max(igual.mean(), diferente.mean())) / c["visivel"])
+    return float(max(igual.mean(), diferente.mean()))
 
 
-def _tapada(desenho, onde, cores):
+def _tapada(desenho, miolo, cores):
     """1 quando a mão fica atrás do escudo. Na frente dele, a pele aparece no meio do escudo."""
     c = CFG["tapada"]
-    miolo = ndimage.binary_erosion(onde, iterations=c["beira"])  # a arma fina some, e a mão pode mesmo encostar no cabo dela
     if not miolo.any() or np.linalg.norm(cores["mao"][1:]) < c["cinza"]:  # a luva de aço tem a cor da beira do escudo
         return 1.0
     pele = np.linalg.norm(para_lab(np.asarray(desenho)[miolo]) - cores["mao"], axis=-1) < c["perto"]
     return max(0.0, 1 - float(pele.mean()) / c["maximo"])
+
+
+def _cabeca(desenho, guia, direcao, cores):
+    """1 quando a cabeça está no lugar dela e nada da roupa passa na frente: um braço erguido demais tapa o rosto."""
+    c = CFG["cabeca"]
+    if "braco" not in cores or np.linalg.norm(cores["cabeca"] - cores["braco"]) < 2 * c["perto"]:  # capuz ou elmo da cor da roupa
+        return 1.0
+    onde = Image.fromarray(manequim.parte_na_pose(guia, direcao, "cabeca")).resize(desenho.size)
+    onde = ndimage.binary_erosion(np.asarray(onde), iterations=c["beira"])
+    da_roupa = np.linalg.norm(para_lab(np.asarray(desenho)[onde]) - cores["braco"], axis=-1) < c["perto"]
+    return 1 - float((da_roupa | ~recortar(desenho)[1][onde]).mean())

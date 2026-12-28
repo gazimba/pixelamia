@@ -418,9 +418,8 @@ def _nome_no_texto(ficha, coisa):
     return traduzir(re.sub(r"^(?:uma?|[oa])\s", "", dela.strip())).replace(" com ", " with ")
 
 
-def nome_do_escudo(ficha):
-    """O escudo como a pessoa o descreveu, em inglês."""
-    return _nome_no_texto(ficha, next(x for x in _segura(ficha) if x.get("no_braco")))
+def nome_da_arma(ficha):
+    return _nome_no_texto(ficha, _arma(ficha))
 
 
 def pecas_sozinhas(ficha):

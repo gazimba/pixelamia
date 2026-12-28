@@ -44,7 +44,7 @@
       ]
     },
     {
-      "guia": "espada-escudo", "golpe": true,
+      "guia": "espada-escudo", "golpe": true, "guia_no_golpe": "espada",
       "palavras": [
         "espada",
         "sword",
@@ -141,53 +141,55 @@
     }
   ],
   "quadro_a_quadro": {
+    "um_braco": "Only one arm and only one hand are visible in the whole picture, the near ones, exactly like in image 1. The other arm is completely hidden behind the body",
     "pedido": "Finish image 1 as a detailed drawing of the {tipo} of image 2: {texto}. {vista}, with the colors of the clothes: keep exactly its pose, both legs, the arms, the feet, the back, the size and the place of the head, but with loose, thick clothes and a slim build. The {tipo} {faz}. {maos}. Image 2 is the same person standing still and only shows the head, the hair, the clothes, the colors and the way of drawing. {estilo}",
     "vista": {
       "baixo": "Image 1 is the body seen from the front, facing the viewer",
       "esquerda": "Image 1 is the body seen strictly from the side, facing the left edge of the picture",
       "cima": "Image 1 is the body seen from behind: only the back, no face"
     },
-    "escudo_sozinho": "Finish image 1 as a detailed drawing: one single object, {nome}. It is a flat round shield seen exactly from the front, a complete circle, in the same place, with the same size and the same colors as in image 1: a flat painted face, a steel rim with a few rivets, a round steel boss in the middle, a thick dark outline. Nothing else in the picture. {estilo}",
     "movimentos": {
       "atacar": {
         "guia": "golpe-",
+        "dois_bracos": "The {tipo} has exactly two arms: one hand holds the weapon, and the other arm is {outro_braco}. No third arm",
         "folga": [128, 195],
         "ordem": [1, 2, 3, 4, 5, 1],
         "ms": 80,
         "ritmo": [1.2, 2, 0.6, 2.6, 1.2, 1],
-        "maos": "The weapon is held exactly like in image 1: same object, same place, same angle, same length, gripped by a closed fist, and it appears only once. The {tipo} has exactly two arms: one hand holds the weapon, and the other arm is {outro_braco}. No third arm",
-        "mao_tapada": {
-          "esquerda": "The big round shield is the closest thing to the viewer: a complete painted disc with a steel boss in the middle, in the same place and with the same size as in image 1, and nothing is drawn over it. Of the near arm only the shoulder shows, above the shield. Only the far hand is visible: its closed fist grips the weapon exactly like in image 1, same object, same place, same angle, same length, and the weapon appears only once"
-        },
+        "maos": "The weapon, one {arma}, is held exactly like in image 1: same object, same place, same angle, same length, gripped by a closed fist, and it appears only once. {bracos}{relogio}",
+        "com_relogio": {"todas": ". There is one single watch, a {qual_relogio}, on the wrist of the empty hand, exactly where image 1 shows it. The sleeve of the arm with the weapon reaches down to the fist",
+                        "esquerda": ". There is one single watch, a {qual_relogio}, on the wrist of the hand with the weapon, between the end of the sleeve and the bare fist"},
         "com_escudo": {
           "baixo": "strapped to the shield of image 1, which keeps the same place, size and side",
+          "esquerda": "the far one, bent, its forearm strapped flat across the inner side of the only shield, the plain brown wooden disc of image 1",
           "cima": "strapped to the shield of image 1, seen from behind: only its plain brown wooden inner side is visible"
         },
         "poses": [
-          {"faz": "stands ready with bent knees, the weapon held low", "outro_braco": "hanging bent beside the hip"},
-          {"faz": "winds up for a strike, the fist beside the head and the weapon pointing up and away from the body, not across it", "outro_braco": "reaching forward for balance"},
-          {"faz": "starts the strike with a big step, the weapon swinging over the head", "outro_braco": "hanging bent beside the hip"},
-          {"faz": "lands the strike in a long low lunge, the weapon thrust forward and down", "outro_braco": "hanging bent beside the hip"},
-          {"faz": "stands up again after the strike, the weapon in front of the body", "outro_braco": "hanging bent beside the hip"}
+          {"faz": {"todas": "stands ready on both feet, the fist low at one side gripping one {arma}, its whole long blade pointing up and away from the body", "esquerda": "stands ready, the near arm bent in front of the belly, one {arma} in its hand pointing at the upper left corner of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": null}},
+          {"faz": {"todas": "winds up for a strike, the fist beside the head gripping one {arma}, its whole long blade pointing up and away from the body", "esquerda": "winds up for a strike: the near arm reaches back and up toward the right edge of the picture, one {arma} in its hand pointing at the upper right corner"}, "outro_braco": {"todas": "reaching forward for balance", "esquerda": "the far one, stretched toward the left edge of the picture with an empty hand"}},
+          {"faz": {"todas": "strikes: the arm bent out to the side, the fist at chest height gripping one {arma}, its whole long blade almost level, pointing away from the body", "esquerda": "starts the strike with a big step: the near arm bent across the side of the body, its elbow at the ribs and its fist in front of the chest, one {arma} in its hand pointing at the upper left corner of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": null}},
+          {"faz": {"todas": "ends the strike standing on both feet, the fist low beside the hip gripping one {arma}, its whole long blade pointing down and away from the body", "esquerda": "lands the strike in a long low lunge: the near arm reaches forward, its fist gripping one {arma}, the whole long blade pointing straight ahead at the left edge of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": "the far one, swung back behind the body for balance, its hand empty"}},
+          {"faz": {"todas": "stands ready on both feet, the fist low at one side gripping one {arma}, its whole long blade pointing up and away from the body", "esquerda": "stands up again after the strike, the near arm bent in front of the belly, one {arma} in its hand pointing at the upper left corner of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": null}}
         ]
       },
       "andar": {
         "guia": "andar",
+        "dois_bracos": "The {tipo} has exactly two arms with empty, relaxed hands, {outro_braco}, like in image 1. No third arm",
         "folga": [0, 0],
         "ordem": [1, 2, 3, 4, 5, 6, 7, 8],
         "ms": 100,
         "ritmo": [],
-        "maos": "Both hands are empty and relaxed. The {tipo} has exactly two arms, swinging with the steps like in image 1{relogio}. No third arm",
-        "com_relogio": ". A smartwatch is on one wrist, exactly where image 1 shows it, over the end of the sleeve",
+        "maos": "{bracos}{relogio}",
+        "com_relogio": {"todas": ". One single watch, a {qual_relogio}, is on one wrist, exactly where image 1 shows it, over the end of the sleeve"},
         "poses": [
-          {"faz": "walks: one long step, the heel of the front boot touching the ground"},
-          {"faz": "walks: the front boot flat on the ground, the heel of the back boot lifted"},
-          {"faz": "walks: the body over one straight leg, the other boot lifted behind"},
-          {"faz": "walks: one knee lifted in front, the back boot pushing off the ground"},
-          {"faz": "walks: one long step, the heel of the front boot touching the ground"},
-          {"faz": "walks: the front boot flat on the ground, the heel of the back boot lifted"},
-          {"faz": "walks: the body over one straight leg, the other boot lifted behind"},
-          {"faz": "walks: one knee lifted in front, the back boot pushing off the ground"}
+          {"faz": {"todas": "walks: one long step, the heel of the front boot touching the ground"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": "the near one swung back beside the hip and the far one swung forward"}},
+          {"faz": {"todas": "walks: the front boot flat on the ground, the heel of the back boot lifted"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": "the near one swung back beside the hip and the far one swung forward"}},
+          {"faz": {"todas": "walks: the body over one straight leg, the other boot lifted behind"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": "the near one swung back beside the hip and the far one swung forward"}},
+          {"faz": {"todas": "walks: one knee lifted in front, the back boot pushing off the ground"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": null}},
+          {"faz": {"todas": "walks: one long step, the heel of the front boot touching the ground"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": null}},
+          {"faz": {"todas": "walks: the front boot flat on the ground, the heel of the back boot lifted"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": null}},
+          {"faz": {"todas": "walks: the body over one straight leg, the other boot lifted behind"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": null}},
+          {"faz": {"todas": "walks: one knee lifted in front, the back boot pushing off the ground"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": "the near one swung back beside the hip and the far one swung forward"}}
         ]
       }
     }

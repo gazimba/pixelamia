@@ -143,8 +143,8 @@ def test_direcoes_e_golpe_no_programa(api, pedidos, monkeypatch):
         assert r.status_code == 200
     esperar(api)
     desenhos = [x for x in pedidos if x.startswith("Finish image 1")]
-    escudo, golpe, gesto, andar = desenhos[0], desenhos[1:6], desenhos[6], desenhos[7:]
-    assert "one single object" in escudo and all("Only the far hand" in x for x in golpe) and "smartwatch" in gesto
+    golpe, gesto, andar = desenhos[:5], desenhos[5], desenhos[6:]
+    assert all("The weapon, one sword, is held" in x for x in golpe) and "smartwatch" in gesto
     assert len(andar) == 8 and all("walks" in x and "sword" not in x for x in andar)
     feitos = personagens.ler(proj, p["id"])["movimentos"]
     assert feitos["atacar"]["quadros"] == len(feitos["atacar"]["tempos"]) == 6
@@ -152,7 +152,7 @@ def test_direcoes_e_golpe_no_programa(api, pedidos, monkeypatch):
 
 
 @pytest.mark.parametrize("ficha, nome, guias", [
-    ({}, "atacar", "golpe-espada-escudo"), ({"cabeca": 1.45}, "atacar", "cabeca-golpe-espada-escudo"),
+    ({}, "atacar", "golpe-espada"), ({"cabeca": 1.45}, "atacar", "cabeca-golpe-espada"),
     ({"texto": "anão, machado"}, "atacar", "golpe-machado"), ({"texto": "guarda com lança"}, "atacar", None),
     ({"texto": "rei de capa vermelha, espada"}, "atacar", None), ({"em_pe": False}, "atacar", None),
     ({}, "andar", "andar"), ({"texto": "menino, relógio de pulso", "cabeca": 1.45}, "andar", "cabeca-andar-relogio"),
@@ -169,15 +169,12 @@ def test_movimento_desenhado_pose_por_pose(ficha, nome, guias):
             assert len({manequim.na_pose(g, direcao, cores).size for g, _ in poses}) == 1
 
 
-def test_escudo_de_lado_tapa_a_mao():
-    ficha = GUERREIRA | {"em_pe": True, "texto": "guerreira, relógio de pulso preto, espada e escudo"}
-    movimento = boneco3d.ajustar(ficha, personagens.escolher_movimento(ficha, "atacar"))
-    pedidos = {d: boneco3d.poses_desenhadas(ficha, d, movimento)[0][1] for d in ("esquerda", "cima")}
-    assert "watch" not in pedidos["esquerda"] and "Only the far hand" in pedidos["esquerda"]
-    assert "watch" in pedidos["cima"] and "two arms" in pedidos["cima"]
-    desenho = Image.new("RGB", (1024, 1024), "red")
-    assert boneco3d.parado_para_as_poses(desenho, "cima", movimento) is desenho
-    assert boneco3d.parado_para_as_poses(desenho, "esquerda", movimento).getpixel((512, 560)) == (255, 255, 255)
+@pytest.mark.parametrize("nome", ["atacar", "andar"])
+def test_o_relogio_e_citado_uma_vez_so(nome):
+    ficha = GUERREIRA | {"em_pe": True, "texto": "menino, relógio de pulso preto, espada"}
+    movimento = boneco3d.ajustar(ficha, personagens.escolher_movimento(ficha, nome))
+    pedidos = [pedido for d in personagens.DESENHADAS for _, pedido in boneco3d.poses_desenhadas(ficha, d, movimento)]
+    assert all(pedido.count("wristwatch") == 1 for pedido in pedidos)
 
 
 def test_gesto_so_para_quem_tem_as_maos_livres():

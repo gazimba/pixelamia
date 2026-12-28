@@ -262,8 +262,7 @@
     "virar": {"limite": {"cima": 1, "esquerda": 0.87}, "aviso": "o corpo não virou de lado"},
     "mancha": {"limite": {"cima": 75, "esquerda": 75}, "aviso": "há uma mancha de uma cor que não existe na frente", "passo": 2, "tom": 0.02, "cinza": 0.06, "raro": 12}
   },
-  "escudo_na_frente": {"lado": 512, "folga": 48, "mais_largo_que_a_arma": 12, "maior": 1.04, "beira": 2, "traco": {"cor": "#17141c", "largura": 5}},
-  "conferir_pose": {"mesmo_tamanho": 0.06, "lado": 512, "folga": 18, "falta": 8, "minimo": 0.92, "tentativas": 3, "arma": {"perto": 0.1, "claridade": 0.4, "visivel": 0.5, "pouco": 0.0003}, "tapada": {"beira": 9, "cinza": 0.03, "perto": 0.05, "maximo": 0.1}},
+  "conferir_pose": {"lado_do_desenho": 832, "mesmo_tamanho": 0.06, "para_os_lados": [-0.04, -0.02, 0, 0.02, 0.04], "lado": 512, "folga": 18, "falta": 8, "minimo": 0.92, "tentativas": 5, "arma": {"perto": 0.1, "claridade": 0.4, "visivel": 0.33, "visivel_ao_lado": 0.42, "pouco": 0.0003, "desvios": [-20, -10, 0, 10, 20]}, "cabeca": {"perto": 0.05, "beira": 6}, "tapada": {"beira": 9, "cinza": 0.03, "perto": 0.05, "maximo": 0.1}},
   "conferir_movimento": {"cabeca": 0.135, "altura": 28, "folga": 4, "limite": 25},
   "cabeca": {
     "topo": 80,
@@ -277,6 +276,7 @@
     }
   },
   "manequim": {
+    "pulseira": {"cor": [24, 26, 32], "tela": [70, 170, 235], "largura": 32, "beira": 9},
     "tamanho": [768, 1536],
     "tamanho_da_pose": [1280, 1280],
     "topo": 66,

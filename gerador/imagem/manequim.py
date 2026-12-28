@@ -299,6 +299,31 @@ def na_pose(nome, direcao, cores):
     return _no_branco(pintar(cores, _ler(f"{nome}-{direcao}", "RGBA"), _ler(f"{nome}-{direcao}-partes", "L")))
 
 
+def com_pulseira(boneco, nome, direcao):
+    """O mesmo boneco com um relógio num pulso só: o da mão livre ou, de lado, o da arma, que é o que aparece inteiro.
+
+    Dito só no texto, o relógio sai nos dois pulsos.
+    """
+    pulsos, quantos = ndimage.label(parte_na_pose(nome, direcao, "pulso"))
+    if not quantos:
+        return boneco
+    da_arma = ndimage.distance_transform_edt(np.asarray(arma_na_pose(nome, direcao)) < 128)
+    maiores = sorted(range(1, quantos + 1), key=lambda n: (pulsos == n).sum())[-2:]
+    perto, *longe = sorted(maiores, key=lambda n: da_arma[pulsos == n].min())
+    a, c = np.array(boneco), CFG["pulseira"]
+    ate_a_mao = ndimage.distance_transform_edt(~parte_na_pose(nome, direcao, "mao"))
+    pulso = pulsos == (perto if direcao == "esquerda" or not longe else longe[0])
+    pulso &= ate_a_mao < ate_a_mao[pulso].min() + c["largura"]
+    a[pulso] = c["cor"]
+    a[ndimage.binary_erosion(pulso, iterations=c["beira"])] = c["tela"]
+    return Image.fromarray(a)
+
+
+def parte_na_pose(nome, direcao, parte):
+    """Onde aparece uma parte do corpo do boneco, pelo nome dela."""
+    return _ler(f"{nome}-{direcao}-partes", "L") == PARTES[parte]
+
+
 def silhueta_da_pose(nome, direcao):
     """Onde há boneco, com o que ele segura."""
     return Image.fromarray(_ler(f"{nome}-{direcao}", "RGBA")[..., 3])
@@ -311,12 +336,13 @@ def arma_na_pose(nome, direcao):
 
 
 def sem_as_maos(em_pe, direcao):
-    """O desenho em pé sem as mãos: com o escudo na frente delas, o modelo as desenharia por cima dele."""
+    """O desenho em pé sem as mãos, que o modelo copiaria além das que estão na pose. De lado, some a faixa toda na altura
+    delas: a mão de trás aparece na frente da perna e muda de lugar de um desenho para outro."""
     a = np.array(em_pe)
     for lado in (0, 1):
         if onde_fica_a_mao(direcao, lado).any():
             y0, y1, x0, x1 = janela_da_mao(direcao, lado, CFG["folga_da_mao"])
-            a[y0:y1, x0:x1] = 255
+            a[y0:y1, slice(None) if direcao == "esquerda" else slice(x0, x1)] = 255
     return Image.fromarray(a)
 
 
