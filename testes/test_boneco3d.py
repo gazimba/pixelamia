@@ -169,6 +169,14 @@ def test_movimento_desenhado_pose_por_pose(ficha, nome, guias):
             assert len({manequim.na_pose(g, direcao, cores).size for g, _ in poses}) == 1
 
 
+@pytest.mark.parametrize("nome", ["atacar", "andar"])
+def test_o_relogio_e_citado_uma_vez_so(nome):
+    ficha = GUERREIRA | {"em_pe": True, "texto": "menino, relógio de pulso preto, espada"}
+    movimento = boneco3d.ajustar(ficha, personagens.escolher_movimento(ficha, nome))
+    pedidos = [pedido for d in personagens.DESENHADAS for _, pedido in boneco3d.poses_desenhadas(ficha, d, movimento)]
+    assert all(pedido.count("wristwatch") == 1 for pedido in pedidos)
+
+
 def test_gesto_so_para_quem_tem_as_maos_livres():
     with pytest.raises(ErroDePedido):
         personagens.escolher_movimento({"texto": "raposa", "corpo": "quatro-patas", "movimentos": {}}, "apontar-relogio")

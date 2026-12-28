@@ -4,7 +4,7 @@ O modelo de imagem segura mal uma arma de frente e de costas, mas acerta o corpo
 guardado sem nada nas mãos, e as poses com alguma coisa (golpes, apontar o relógio) são desenhadas na hora do movimento.
 """
 from ..configuracao import BONECO_3D
-from ..textos.dicionario import cita, traduzir
+from ..textos.dicionario import cita, traduzir, trecho
 from . import personagens
 
 CFG = BONECO_3D
@@ -87,11 +87,13 @@ def poses_desenhadas(ficha, direcao, movimento):
     """O que desenhar em um movimento feito quadro a quadro: [(o guia do boneco 3D, o pedido)], na ordem das poses."""
     c, corpo = CFG["quadro_a_quadro"], personagens.CORPOS[ficha["corpo"]]
     este, guias = c["movimentos"][movimento["id"]], movimento["guias"]
-    texto = traduzir(para_desenhar(ficha)["texto"])  # a arma e o escudo entram só em `maos`: repetidos, saem em dobro
+    # a arma, o escudo e o relógio entram só em `maos`: repetidos, saem em dobro
+    texto = traduzir(personagens.de_maos_vazias(para_desenhar(ficha), CFG["relogio"])["texto"])
     sempre = {"tipo": corpo["tipo"], "texto": texto, "vista": c["vista"][direcao], "estilo": personagens.copia(ficha)}
     if "{arma}" in este["maos"]:
         sempre["arma"] = personagens.nome_da_arma(ficha)
-    relogio = _na_vista(este["com_relogio"], direcao) if com_relogio(ficha) else ""
+    qual = traduzir(trecho(ficha["texto"], CFG["relogio"]).strip())
+    relogio = _na_vista(este["com_relogio"], direcao).replace("{qual_relogio}", qual) if com_relogio(ficha) else ""
     prontas = []
     for n, p in enumerate(este["poses"], 1):
         outro_braco = este["com_escudo"][direcao] if guias.endswith("escudo") else _na_vista(p["outro_braco"], direcao)
