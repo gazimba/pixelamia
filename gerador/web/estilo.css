@@ -1241,6 +1241,25 @@ a.principal {
     display: none;
   }
 }
+/* o campo da descrição não some ao rolar as opções */
+.pedido {
+  position: sticky;
+  top: -20px;
+  z-index: 2;
+  flex: none;
+  background: var(--painel);
+  margin: 0 -20px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--linha);
+}
+#form > .dica {
+  margin: -8px 0 0;
+}
+@media (max-width: 700px), (max-height: 560px) {
+  .pedido {
+    position: static;
+  }
+}
 /* o botão de criar fica à vista, com o resto do formulário passando por trás */
 #gerar {
   position: sticky;

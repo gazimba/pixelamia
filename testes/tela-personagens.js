@@ -24,6 +24,14 @@ const pasta = process.argv[2] || '.'
   ok('mostra um exemplo do corpo', (await p.textContent('#xDe')).includes('Esguio'))
   ok('opções extras começam fechadas', await p.isHidden('#quantas'))
   await p.click('#mais summary')
+  await p.locator('#quantas').scrollIntoViewIfNeeded()
+  ok(
+    'a descrição fica à vista ao rolar',
+    await p.evaluate(() => {
+      const r = $('#texto').getBoundingClientRect()
+      return document.elementFromPoint(r.x + 20, r.y + 20) === $('#texto')
+    }),
+  )
   await p.selectOption('#quantas', '2')
   await p.click('#gerar')
   await p.waitForFunction(() => document.querySelectorAll('.item').length === 2)

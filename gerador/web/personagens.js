@@ -128,7 +128,12 @@ function mostrarExemplo() {
   $('#exemplo').classList.toggle('liso', x.liso)
   $('#xImagem').onload = () => ampliar($('#xImagem'), 300)
   $('#xImagem').src = `/web/exemplo-${x.id}.png`
-  $('#xDe').textContent = `Corpo ${nomeDe(cfg.corpos, x.corpo)}, estilo ${nomeDe(estilos, x.estilo)}`
+  const doCorpo = nomeDe(cfg.corpos, x.corpo),
+    doEstilo = nomeDe(estilos, x.estilo)
+  $('#xDe').textContent =
+    x.corpo === corpo
+      ? `Corpo ${doCorpo}, estilo ${doEstilo}`
+      : `Estilo ${doEstilo}. Só tenho exemplo dele no corpo ${doCorpo}; o seu sai no ${nomeDe(cfg.corpos, corpo)}.`
   $('#xTexto').textContent = x.texto
 }
 const nomeDe = (lista, id) => lista.find(i => i.id === id).nome
