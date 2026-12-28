@@ -136,3 +136,9 @@ def test_cada_corpo_e_cada_magia_tem_desenho(api):
     for ident in ids:
         r = api.get(f"/web/icone-{ident}.png")
         assert r.status_code == 200 and r.headers["content-type"] == "image/png", ident
+
+
+@pytest.mark.parametrize("tela", ["/", "/objetos", "/personagens", "/magias", "/vestiario", "/montar", "/biblioteca"])
+def test_toda_tela_do_menu_abre(api, tela):
+    r = api.get(tela)
+    assert r.status_code == 200 and 'id="menu"' in r.text

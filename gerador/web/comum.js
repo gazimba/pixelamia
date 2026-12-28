@@ -110,7 +110,7 @@ const escolhas = () => {
 }
 // Os tipos de item do projeto, como a biblioteca mostra.
 const TIPOS = {
-  objetos: { nome: 'Objetos', tela: '/', imagem: i => `imagem/${i.id}.png` },
+  objetos: { nome: 'Objetos', tela: '/objetos', imagem: i => `imagem/${i.id}.png` },
   personagens: {
     nome: 'Personagens',
     tela: '/personagens',
@@ -133,6 +133,45 @@ function abrirDoEndereco() {
   if (i) abrir(i)
   if (location.hash) history.replaceState(null, '', location.pathname)
 }
+const abrirNaTela = i => (location.href = `${TIPOS[i.tipo].tela}#${i.id}`)
+// O cartão de um item, igual na biblioteca e no início.
+function cartao(i) {
+  const im = el('img', { alt: '', loading: 'lazy', onload: () => ampliar(im), src: imagemDe(i) }),
+    marcas = ['item', i.salvo && 'salvo', i.animado && 'anima', i.liso && 'liso']
+  return el(
+    'button',
+    { className: marcas.filter(Boolean).join(' '), title: i.texto },
+    el('div', { className: 'foto' }, im),
+    el('div', { className: 'nome', textContent: i.texto }),
+  )
+}
+// O menu de todas as telas. As de criar ficam juntas, e quem está numa delas troca de tipo no alto do formulário.
+const CRIAR = [
+  { nome: 'Personagem', tela: TIPOS.personagens.tela, exemplo: 'herói, mago, ferreiro' },
+  { nome: 'Objeto', tela: TIPOS.objetos.tela, exemplo: 'mesa, baú, espada' },
+  { nome: 'Magia', tela: TIPOS.magias.tela, exemplo: 'fogo, gelo, cura' },
+]
+const MENU = [
+  { nome: 'Início', tela: '/' },
+  { nome: 'Criar', tela: CRIAR[0].tela, tambem: CRIAR.map(t => t.tela) },
+  { nome: 'Vestiário', tela: '/vestiario' },
+  { nome: 'Montar cena', tela: '/montar' },
+  { nome: 'Biblioteca', tela: '/biblioteca' },
+]
+function montarMenu() {
+  const aqui = location.pathname,
+    ligacao = ({ nome, tela, tambem = [tela] }) => {
+      const a = el('a', { href: tela, textContent: nome })
+      if (tambem.includes(aqui)) a.setAttribute('aria-current', tela === aqui ? 'page' : 'true')
+      return a
+    }
+  $('#menu').replaceChildren(...MENU.map(ligacao))
+  if (!CRIAR.some(t => t.tela === aqui)) return
+  const tipos = el('nav', { className: 'tipos' }, ...CRIAR.map(ligacao))
+  tipos.setAttribute('aria-label', 'O que criar')
+  $('#form').prepend(tipos)
+}
+montarMenu()
 // Barra do motor e andamento. Usa proj e carregar() de cada tela.
 async function olhar() {
   try {

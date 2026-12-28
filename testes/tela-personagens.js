@@ -14,7 +14,7 @@ const pasta = process.argv[2] || '.'
     if (!c) process.exitCode = 1
   }
   await p.goto('http://127.0.0.1:8790/')
-  await p.click('nav >> text=Personagens')
+  await p.click('#criar >> text=Personagem')
   await p.waitForSelector('.vazio')
   ok('abre vazio', true)
   await p.click('#gerar')

@@ -37,6 +37,7 @@ def test_junta_os_tres_tipos_sem_arrumar_nada(proj):
     itens = _itens(proj)
     assert {i["tipo"] for i in itens.values()} == {"objetos", "personagens", "magias"} and len(itens) == 4
     assert itens["bola de fogo"]["animado"] and not itens["maga"]["animado"]
+    assert itens["maga"]["direcoes"] == ["baixo"] and not itens["maga"]["liso"]
     assert not any(i["pasta"] or i["favorito"] for i in itens.values())
 
 

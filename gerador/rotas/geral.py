@@ -20,8 +20,13 @@ def _so(item, *campos):
 
 
 @rotas.get("/")
-def pagina_dos_objetos():
+def pagina_de_inicio():
     return FileResponse(WEB / "index.html")
+
+
+@rotas.get("/objetos")
+def pagina_dos_objetos():
+    return FileResponse(WEB / "objetos.html")
 
 
 @rotas.get("/personagens")

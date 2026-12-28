@@ -88,7 +88,7 @@ function mostrarGaleria() {
     daqui = itensDe(vendo),
     v = daqui.filter(i => (!tipo || i.tipo === tipo) && semAcento(i.texto).includes(busca))
   g.style.display = v.length ? '' : 'block'
-  if (v.length) g.replaceChildren(...v.map(cartao))
+  if (v.length) g.replaceChildren(...v.map(cartaoComEstrela))
   else
     g.replaceChildren(
       el(
@@ -99,19 +99,8 @@ function mostrarGaleria() {
       ),
     )
 }
-function cartao(i) {
-  const im = el('img', {
-      alt: '',
-      loading: 'lazy',
-      onload: () => ampliar(im),
-      src: imagemDe(i),
-    }),
-    b = el(
-      'button',
-      { className: 'item' + (i.salvo ? ' salvo' : '') + (i.animado ? ' anima' : ''), title: i.texto },
-      el('div', { className: 'foto' }, im),
-      el('div', { className: 'nome', textContent: i.texto }),
-    ),
+function cartaoComEstrela(i) {
+  const b = cartao(i),
     estrela = el('button', { className: 'estrela', textContent: i.favorito ? '★' : '☆' })
   marcar(b, marcados.has(chave(i)))
   b.onclick = () => {
@@ -139,7 +128,6 @@ function mostrarEscolhidos() {
     el('option', { value: 'soltos', textContent: 'Tirar da pasta' }),
   )
 }
-const abrirNaTela = i => (location.href = `${TIPOS[i.tipo].tela}#${i.id}`)
 async function favoritar(lista, ligado) {
   await api(P('/favoritos'), { itens: so(lista), ligado })
   await carregar()

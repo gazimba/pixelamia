@@ -6,60 +6,14 @@
     <title>Pixelamia</title>
     <link rel="stylesheet" href="/web/estilo.css" />
   </head>
-  <body>
+  <body class="umaColuna">
     <header>
       <h1>Pixelamia</h1>
-      <nav class="abas">
-        <a href="/" aria-current="page">Objetos</a><a href="/personagens">Personagens</a><a href="/magias">Magias</a
-        ><a href="/vestiario">Vestiário</a><a href="/montar">Montar cena</a><a href="/biblioteca">Biblioteca</a>
-      </nav>
+      <nav class="abas" id="menu" aria-label="Telas"></nav>
       <label for="projeto" class="oculto">Projeto</label
-      ><select id="projeto"></select
-      ><button id="ajustes">Ajustes do projeto</button><button id="novo">Novo projeto</button>
+      ><select id="projeto"></select>
       <div class="motor" id="motor"><i></i><span></span><button id="desligar" hidden>Desligar motor</button></div>
     </header>
-
-    <aside id="form">
-      <div>
-        <label for="texto">O que você quer criar?</label>
-        <textarea id="texto" maxlength="600" placeholder="Ex.: banco de madeira com pés de pedra"></textarea>
-        <p class="dica">Um objeto por vez. Diga o material e a forma.</p>
-      </div>
-      <div>
-        <label for="estilo">Estilo do desenho</label
-        ><select id="estilo"></select>
-      </div>
-      <div>
-        <label for="intensidade">Cores</label
-        ><select id="intensidade"></select>
-      </div>
-      <div>
-        <span class="rotulo">Tema</span>
-        <div class="toques" id="temas"></div>
-        <p class="dica" id="dicaTemas"></p>
-      </div>
-      <div>
-        <span class="rotulo">Detalhes</span>
-        <div class="toques" id="toques"></div>
-      </div>
-      <div>
-        <span class="rotulo">Formato</span>
-        <div class="moldes" id="moldes"></div>
-        <p class="dica" id="dicaMolde"></p>
-        <input type="file" id="arquivo" accept="image/png,image/jpeg,image/webp" hidden />
-      </div>
-      <div class="linha">
-        <div style="flex: 2.4">
-          <label for="px">Tamanho</label
-          ><select id="px"></select>
-        </div>
-        <div>
-          <label for="quantas">Tentativas</label
-          ><select id="quantas"></select>
-        </div>
-      </div>
-      <button class="principal" id="gerar">Gerar</button>
-    </aside>
 
     <main>
       <div id="aviso" role="alert"></div>
@@ -70,74 +24,30 @@
         </div>
         <button id="cancelar">Cancelar</button>
       </div>
-      <div class="filtro" id="filtro">
-        <button data-f="todos" aria-pressed="true">Todos</button
-        ><button data-f="salvos" aria-pressed="false">Salvos</button><button id="pasta">Abrir pasta dos salvos</button
-        ><span></span>
-      </div>
-      <div id="galeria"></div>
+      <section class="destaque" id="destaque" aria-labelledby="dTitulo">
+        <div>
+          <h2 id="dTitulo"></h2>
+          <p id="dSituacao"></p>
+          <button class="principal" id="continuar"></button>
+        </div>
+        <div class="fotos" id="dFotos"></div>
+      </section>
+      <section aria-labelledby="tCriar">
+        <h2 id="tCriar">O que você quer criar?</h2>
+        <div class="criar" id="criar"></div>
+      </section>
+      <section aria-labelledby="tUltimos" id="ultimos" hidden>
+        <h2 id="tUltimos">Feitos por último</h2>
+        <div id="galeria"></div>
+      </section>
+      <section aria-labelledby="tProjeto">
+        <h2 id="tProjeto">Projeto</h2>
+        <div class="opcoes">
+          <button id="ajustes">Ajustes do projeto</button><button id="novo">Novo projeto</button>
+        </div>
+      </section>
     </main>
 
-    <aside id="detalhe" aria-label="Objeto escolhido">
-      <div class="topo">
-        <h2 id="dNome"></h2>
-        <button id="fechar" aria-label="Fechar">✕</button>
-      </div>
-      <div>
-        <div class="cena">
-          <canvas id="dTela" aria-label="Objeto. Clique em uma cor para escolher o que brilha."></canvas
-          ><img id="dBoneco" alt="Personagem, para comparar o tamanho" />
-        </div>
-        <p class="dica" id="dMedida"></p>
-      </div>
-      <div>
-        <span class="rotulo">Animar a luz</span>
-        <div class="opcoes" id="efeitos"></div>
-        <div id="dAnim" hidden>
-          <div class="linha">
-            <div>
-              <label for="velocidade">Velocidade</label
-              ><select id="velocidade"></select>
-            </div>
-            <div>
-              <label for="forca">Força</label
-              ><select id="forca"></select>
-            </div>
-          </div>
-          <label class="marca"><input type="checkbox" id="halo" checked /> Clarão em volta</label>
-          <p class="dica" id="dDica"></p>
-          <button id="limpar" hidden>Escolher sozinho</button>
-        </div>
-      </div>
-      <div>
-        <label for="dPx">Tamanho no jogo</label
-        ><select id="dPx"></select>
-        <label for="dIntensidade" style="margin-top: 10px">Cores</label
-        ><select id="dIntensidade"></select>
-      </div>
-      <div>
-        <label for="dSalvar">Salvar para o jogo</label>
-        <div class="linha">
-          <input type="text" id="dSalvar" maxlength="60" /><button id="salvar" style="flex: 0 0 auto">Salvar</button>
-        </div>
-        <p class="dica" id="dSalvo"></p>
-      </div>
-      <div>
-        <label for="dMudar">Mudar alguma coisa</label
-        ><textarea
-          id="dMudar"
-          maxlength="600"
-          placeholder="Ex.: troque a madeira por metal escuro"
-          style="min-height: 62px"
-        ></textarea>
-        <button id="mudar" style="margin-top: 8px; width: 100%">Gerar versões mudadas</button>
-      </div>
-      <details>
-        <summary>Ver o desenho original, em tamanho grande</summary>
-        <img id="dBruta" alt="Desenho antes da redução" />
-      </details>
-      <button id="descartar">Descartar</button>
-    </aside>
     <dialog id="dlgNovo">
       <form method="dialog">
         <h2>Novo projeto</h2>
@@ -198,6 +108,7 @@
     <div id="recado" role="status"><span></span><button hidden>Desfazer</button></div>
 
     <script src="/web/comum.js"></script>
-    <script src="/web/objetos.js"></script>
+    <script src="/web/projeto.js"></script>
+    <script src="/web/inicio.js"></script>
   </body>
 </html>

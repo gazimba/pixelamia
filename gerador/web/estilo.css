@@ -667,7 +667,7 @@ details img {
   margin-left: auto;
 }
 
-#pasta {
+.linha > #pasta {
   flex: 1;
 }
 .miniaturas {
@@ -854,4 +854,126 @@ input[type='range'] {
   padding: 5px;
   font-size: 13px;
   border-radius: 0 0 7px 7px;
+}
+
+.umaColuna {
+  grid-template-columns: minmax(0, 1fr);
+}
+.umaColuna main {
+  padding: 28px 24px 40px;
+}
+.umaColuna main > * {
+  max-width: 1240px;
+  margin-inline: auto;
+}
+.umaColuna section + section {
+  margin-top: 32px;
+}
+.umaColuna h2 {
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+.destaque {
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--painel);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.destaque > :first-child {
+  flex: 1 1 340px;
+  padding: 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 14px;
+}
+.destaque h2 {
+  font-size: 34px;
+  line-height: 1.1;
+  margin: 0;
+}
+.destaque p {
+  margin: 0;
+  font-size: 17px;
+  max-width: 42ch;
+}
+.destaque strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.destaque .principal {
+  min-width: 180px;
+  min-height: 44px;
+}
+.fotos {
+  flex: 1.3 1 0;
+  min-width: min(460px, 100%);
+  min-height: 340px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  background: var(--chao);
+}
+.fotos div {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+}
+.fotos:empty {
+  display: none;
+}
+.fotos img {
+  image-rendering: pixelated;
+  flex: none;
+}
+.fotos.liso img {
+  image-rendering: auto;
+}
+.criar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+.criar a {
+  background: var(--alto);
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  padding: 16px 18px;
+  color: var(--texto);
+  text-decoration: none;
+}
+.criar a:hover {
+  border-color: #7b7489;
+}
+.criar strong {
+  display: block;
+  font-size: 18px;
+}
+.criar span {
+  color: var(--fraco);
+}
+.tipos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.tipos a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  background: var(--alto);
+  border: 1px solid var(--linha);
+  border-radius: 7px;
+  color: var(--texto);
+  text-decoration: none;
+}
+.tipos a[aria-current] {
+  border-color: var(--ciano);
+  background: #1f4640;
 }

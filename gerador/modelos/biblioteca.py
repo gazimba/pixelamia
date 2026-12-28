@@ -73,6 +73,7 @@ def _anotar(arrumacao, itens, **dados):
 def _para_a_tela(tipo, ficha, anotado):
     return {"tipo": tipo, "id": ficha["id"], "texto": ficha["texto"], "criado": ficha["criado"], "versao": ficha.get("versao", 1),
             "animado": bool(ficha.get("animacao") or ficha.get("movimentos") or ficha.get("fases")), "salvo": bool(ficha.get("salvo")),
+            "liso": ficha.get("liso", False), "direcoes": ficha.get("direcoes", []),
             "pasta": anotado.get("pasta"), "favorito": anotado.get("favorito", False)}
 
 
