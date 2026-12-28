@@ -64,7 +64,8 @@ def juntar_sprites(antes, depois, circulos, andou):
 
     `circulos`: a marca, em pixels do sprite de antes. `andou`: quantos pixels o começo do corpo mudou no novo, que pode ter crescido.
     """
-    x, y = (int(a + b - c) for a, b, c in zip(antes.getbbox(), andou, depois.getbbox()))
+    x, y = (int(a + b) for a, b in zip(antes.getbbox(), andou))
+    depois = depois.crop(depois.getbbox())  # a margem vazia pode mudar de lado ao reduzir, e não é o corpo crescendo
     sobra_x, sobra_y = max(0, -x), max(0, -y)
     tela = (max(antes.width, x + depois.width) + sobra_x, max(antes.height, y + depois.height) + sobra_y)
     velho, novo = Image.new("RGBA", tela), Image.new("RGBA", tela)

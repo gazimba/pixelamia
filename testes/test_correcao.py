@@ -93,6 +93,15 @@ def test_corpo_que_cresce_para_o_lado():
     assert pronto.getpixel((1, 10)) == (0, 0, 255, 255) and pronto.getpixel((9, 10)) == (255, 0, 0, 255)
 
 
+def test_margem_que_muda_de_lado_nao_aumenta_o_sprite():
+    antes, depois = Image.new("RGBA", (12, 20)), Image.new("RGBA", (12, 20))
+    antes.paste("red", (2, 1, 11, 19))
+    depois.paste("blue", (1, 1, 10, 19))
+    pronto = remendo.juntar_sprites(antes, depois, [(6, 10, 2)], (0, 0))
+    assert pronto.size == antes.size and pronto.getbbox() == antes.getbbox()
+    assert pronto.getpixel((6, 10)) == (0, 0, 255, 255) and pronto.getpixel((2, 10)) == (255, 0, 0, 255)
+
+
 def test_motor_prende_o_que_esta_fora():
     cfg = geracao.motor.cfg
     g = montar_grafo(cfg, "x", 1, ["a.png"], (512, 512), ("inteiro.png", "onde.png"))
