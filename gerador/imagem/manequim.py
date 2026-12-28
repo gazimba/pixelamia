@@ -213,13 +213,13 @@ def na_pose(nome, direcao, cores):
 
 
 def so_a_roupa(frente, direcao):
-    """A frente sem o que o modelo copiaria virado para o lado errado: as mãos, os pés e, para as costas, o rosto e o meio do peito."""
+    """A frente sem o que o modelo copiaria virado para o lado errado: as mãos e, para as costas, os pés, o rosto e o meio do peito."""
     partes = _ler(f"corpo-{FRENTE}-partes", "L")
     a, meio = np.array(frente), partes.shape[1] // 2
     for lado in (0, 1):
         y0, y1, x0, x1 = janela_da_mao(FRENTE, lado, CFG["folga_da_mao"])
         a[y0:y1, x0:x1] = 255
-    pes = np.nonzero((partes == PARTES["pe"]).any(1))[0][0]
+    fim = len(a)
     if direcao == "cima":  # gola, zíper e fivela ficam nesta faixa; o cabelo em volta do rosto continua
         cabeca = np.nonzero((partes == PARTES["cabeca"]).any(1))[0]
         cintura = np.nonzero((partes == PARTES["coxa"]).any(1))[0][0]
@@ -229,7 +229,8 @@ def so_a_roupa(frente, direcao):
         for linhas, faixa in ((np.s_[round(cabeca[0] + testa * np.ptp(cabeca)):cintura], no_peito), (np.s_[cintura:], embaixo)):
             largura = round(faixa * partes.shape[1])
             a[linhas, meio - largura:meio + largura] = 255
-    roupa = Image.fromarray(a[:pes - CFG["folga_do_pe"]])
+        fim = np.nonzero((partes == PARTES["pe"]).any(1))[0][0] - CFG["folga_do_pe"]
+    roupa = Image.fromarray(a[:fim])
     # menor que o boneco, ela mostra os tecidos sem servir de molde para a pose, e o desenho sai mais rápido
     return roupa.resize([round(lado * CFG["escala_da_roupa"]) for lado in roupa.size], Image.LANCZOS)
 

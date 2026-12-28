@@ -51,13 +51,15 @@ def test_o_boneco_de_costas_veste_as_cores_da_frente():
     assert (costas[..., 2].astype(int) - costas[..., 0] > 60).sum() > 40_000  # a jaqueta azul
 
 
-def test_a_frente_que_serve_de_modelo_nao_tem_maos_nem_pes():
+def test_a_frente_que_serve_de_modelo_nao_tem_maos_e_para_as_costas_nem_pes():
     frente, escala = manequim.cinza("baixo"), manequim.CFG["escala_da_roupa"]
     roupa = np.asarray(manequim.so_a_roupa(frente, "esquerda"))
     for lado in (0, 1):
         ys, xs = np.nonzero(manequim.onde_fica_a_mao("baixo", lado))
         assert (roupa[int(ys.mean() * escala), int(xs.mean() * escala)] == 255).all()
-    assert len(roupa) < (frente.height - 100) * escala
+    assert manequim.so_a_roupa(frente, "cima").height < (frente.height - 100) * escala < len(roupa)
+    quadril = np.s_[int(800 * escala), int(330 * escala):int(440 * escala)]  # a barra da roupa fica: só as mãos saem
+    assert (roupa[quadril] < 230).any()
     meio = np.s_[int(400 * escala):int(700 * escala), int(370 * escala):int(400 * escala)]
     assert roupa[meio].mean() < 230 and (np.asarray(manequim.so_a_roupa(frente, "cima"))[meio] == 255).all()
 
@@ -236,3 +238,9 @@ def test_a_mao_clara_e_achada_ao_lado_da_manga_oliva_e_da_calca_marrom():
     cores = {nome: para_lab(np.array(roupa.get(nome, cor))) for nome, cor in CORES.items()}
     costas = manequim.vestido("cima", cores)
     assert maos.fechar(costas, "cima") is not costas
+
+
+@pytest.mark.parametrize("direcao", ["baixo", "cima", "esquerda"])
+def test_cada_mao_do_boneco_e_um_pedaco_so(direcao):
+    y0, y1, x0, x1 = manequim.janela_da_mao(direcao, 1, [0, 0, 0])
+    assert y1 - y0 < 130 and x1 - x0 < 90
