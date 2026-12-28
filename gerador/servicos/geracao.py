@@ -7,7 +7,7 @@ from PIL import Image
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
-from ..imagem import armas, capa, empunhar, folha, grade, manequim, maos, punho, remendo, vista
+from ..imagem import armas, capa, conferir, empunhar, folha, grade, manequim, maos, punho, remendo, vista
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
 from ..modelos import boneco3d, objetos, personagens, projetos, vestiario
@@ -201,9 +201,7 @@ def _no_boneco_3d(ficha, direcao, base, estilo, como=None):
 
     if frente:
         return gerar()
-    if direcao == "cima":
-        return _repetir(gerar, *_a_pior([(partial(vista.vestido, frente=base), vista.CFG["vestido"])], vista.CFG["tentativas"]))
-    return _repetir(gerar, *_conferencia_do_lado(ficha, direcao, base))
+    return _repetir(gerar, lambda desenho: conferir.nota(manequim.em_pe(desenho), inteira, direcao), conferir.CFG | {"minimo": 1})
 
 
 def _seguindo_a_folha(proj, ficha, direcao, base, estilo):
@@ -323,14 +321,18 @@ def _desenhar_direcao(_, proj, ident, direcao):
     ficha = personagens.ler(proj, ident)
     with Image.open(personagens.pasta(proj, ident) / f"{personagens.FRENTE}-bruto.png") as frente:
         base = frente.convert("RGB")
-    personagens.por_direcao(proj, ident, direcao, *_desenhar(proj, ficha, direcao, base))
+    dado, pequeno = _desenhar(proj, ficha, direcao, base)
+    avisos = []
+    if boneco3d.usa(ficha):
+        avisos = conferir.avisos(manequim.em_pe(_abrir(dado)), manequim.em_pe(base, no_lugar=ficha.get("em_pe", False)), direcao)
+    personagens.por_direcao(proj, ident, direcao, dado, pequeno, avisos)
 
 
 def _corrigir(_, proj, ident, direcao, desenho, circulos, pedido):
     """Redesenha só a parte marcada. `desenho` é o que a pessoa via quando marcou."""
     if personagens.brutos(proj, ident).get(direcao) != desenho:
         raise ValueError("O desenho mudou enquanto o pedido esperava. Marque a parte de novo.")
-    marca = remendo.pintar_marca(desenho.size, circulos)
+    marca = remendo.pintar_marca(desenho.size, personagens.no_desenho_original(proj, ident, direcao, circulos))
     caixa = remendo.em_volta(marca)
     para_olhar, dentro = remendo.preparar(desenho, marca, caixa)
     dado = motor.gerar(pedido, semente_nova(), _enviar(para_olhar), dentro[0].size,
@@ -373,15 +375,14 @@ def _trocar_roupa(novo, proj, ident, roupa, pecas):
 
 def _desenhar_poses(proj, ficha, direcao, movimento):
     """Os desenhos das poses que o vídeo não sabe fazer, como o meio de um rolamento."""
-    poses = personagens.poses_de(ficha, movimento)
-    if not poses:
-        return []
+    poses = personagens.poses_de(ficha, movimento, direcao)
     brutos = personagens.brutos(proj, ficha["id"])
     feitas = []
     for pose in poses:
-        mostrar = personagens.quem_mostrar_na_pose(ficha, direcao, brutos, pose)
+        vista_dela = personagens.vista_da_pose(direcao, pose)
+        mostrar = personagens.quem_mostrar_na_pose(ficha, vista_dela, brutos, pose)
         enviadas = _enviar(mostrar)
-        feitas.append(motor.gerar(personagens.pedido_de_pose(ficha, direcao, pose), semente_nova(), enviadas))
+        feitas.append(motor.gerar(personagens.pedido_de_pose(ficha, vista_dela, pose), semente_nova(), enviadas))
     return feitas
 
 
@@ -456,6 +457,7 @@ def pedir_personagem(proj, texto, corpo, px, quantas, temas_pedidos=(), estilos=
 def _por_personagem(proj, ficha, imagem, quantas, vistas=None, como=None):
     if boneco3d.serve_para(ficha["corpo"]) and "folha" not in ficha:
         ficha = ficha | {"maos_livres": True, "em_pe": True}
+        ficha = personagens.com_cabeca_no_pixel(ficha) if boneco3d.usa(ficha) else ficha
     passo = partial(_desenhar_frente, proj=proj, ficha=ficha, imagem=imagem, vistas=vistas, como=como)
     fila.por(Trabalho(proj, ficha["texto"], [passo] * quantas))
 
@@ -493,7 +495,7 @@ def pedir_correcao(proj, ident, direcao, circulos, texto):
     ficha = personagens.ler(proj, ident)
     base, no_desenho = personagens.marca_no_desenho(proj, ident, direcao, circulos)
     desenho = personagens.brutos(proj, ident)[base]
-    if not remendo.pintar_marca(desenho.size, no_desenho).getbbox():
+    if not remendo.pintar_marca(desenho.size, personagens.no_desenho_original(proj, ident, base, no_desenho)).getbbox():
         raise ErroDePedido("Pinte por cima da parte que quer mudar.")
     pedido = personagens.montar(remendo.CFG["pedido"], texto=traduzir(texto))
     fila.por(Trabalho(proj, "Corrigir: " + ficha["texto"], [partial(

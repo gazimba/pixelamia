@@ -117,6 +117,10 @@
     "pele_palida": {"claridade": 0.9, "croma": [0.008, 0.055], "amarelo": 0.006, "area": 0.002, "meio": {"frente": [0.15, 0.85], "lado": [0, 0.6]}, "abaixo_de": 0.2, "rosada": 0.12, "vira": [0.905, 0.024, 0.036], "relevo": 0.5},
     "altura_de_medida": 62,
     "sem_molde_acima_de": 135,
+    "adulto": {
+      "cabeca": 0.17,
+      "alturas_de_medida": [95, 83, 110, 125]
+    },
     "risco_fino": {"parte": 0.14, "mais_escuro": 0.04, "vizinhos": 0.09, "tom": 0.9, "croma": 0.085, "menor": 40},
     "moldes": [
       {"ate": 52, "linhas": ["TT", "BI"], "perfil": ["T", "I"], "boca": 1},
@@ -249,6 +253,25 @@
     "ombros_e_bracos": {"faixas": [[0.2, 0.3], [0.3, 0.42]], "longe": [0.09, 0.17], "perto": 30},
     "tinta": {"de": 0.015, "ate": 0.05, "diferenca": 0.016}
   },
+  "conferir": {
+    "tentativas": 3,
+    "rosto": {"limite": {"cima": 0.4, "esquerda": 1}, "aviso": "parece haver um rosto na parte de trás da cabeça", "linhas": [0.22, 0.45], "colunas": [-0.2, 0.2], "claridade": 0.4, "perto": 0.2, "careca": 0.03},
+    "cor": {"limite": {"cima": 0.05, "esquerda": 0.05}, "aviso": "a roupa mudou de cor", "partes": [["tronco"], ["braco", "antebraco"], ["coxa"], ["pe"]], "perto": 0.04, "pouco": 0.12, "passo": 7},
+    "sobra": {"limite": {"cima": 0.02, "esquerda": 0.06}, "aviso": "há algo a mais ao lado do corpo", "folga": {"cima": 40, "esquerda": 80}, "da_frente": 25},
+    "falta": {"limite": {"cima": 0.4, "esquerda": 0.4}, "aviso": "falta um pedaço de braço, mão ou perna", "partes": [["braco", "antebraco"], ["mao"], ["canela", "cano", "pe"]], "menor": 2000},
+    "virar": {"limite": {"cima": 1, "esquerda": 0.87}, "aviso": "o corpo não virou de lado"}
+  },
+  "cabeca": {
+    "topo": 80,
+    "queixo": 222,
+    "ombro": 250,
+    "ao_lado": [72, 150],
+    "meio": {
+      "frente": 512,
+      "lado": 519,
+      "costas": 512
+    }
+  },
   "manequim": {
     "tamanho": [768, 1536],
     "tamanho_da_pose": [1280, 1280],
@@ -278,6 +301,14 @@
     "folga_do_joelho": 60,
     "pernas": { "folga": 25, "ate": 170, "juntas": 0.3, "liso": 6, "maximo": 1.9, "aos_poucos": 70, "no_pe": 20, "entre": 5 },
     "barra": { "de": 65, "ate": 110, "claridade": 0.2, "liso": 9, "menor": 40 },
+    "friso": {
+      "claridade": 0.35,
+      "croma": 0.05,
+      "perto": 30,
+      "grosso": 10,
+      "largura": 0.18,
+      "faixa": [6, 3]
+    },
     "cano": { "risco": 0.3, "curva": 21, "beira": 13, "de_lado_a_lado": 0.8, "traco": 3, "cor": [22, 22, 26] },
     "escala_da_roupa": 0.6,
     "rosto_e_peito": [0.2, 0.15, 0.115]
@@ -379,6 +410,7 @@
         "px": 160,
         "boneco": "HEROI",
         "boneco_3d": true,
+        "cabeca_no_pixel": 1.45,
         "retoque": false,
         "rosto": true,
         "tipo": "character",
@@ -497,18 +529,12 @@
       {"id": "conjurar", "nome": "Conjurar", "repete": false, "quadros": 8, "ms": 90, "ritmo": [1.2, 1.2, 1.6, 0.7, 2, 1.6, 1, 1], "texto": "raises the free hand forward with the palm open as if casting a spell, holds it for a moment, then returns to the starting pose, no light, no fire, no magic effect in the picture"},
       {"id": "rolar", "nome": "Rolar", "repete": false, "giros": 3, "quadros": 8, "ms": 80, "texto": "crouches down into a tight ball close to the ground, head tucked in, knees against the chest and both arms close to the body, then stands up again in the starting pose",
         "poses": [
-          {"tamanho": 0.68, "so_as_costas": true, "texto": {
-            "baixo": "diving forward toward the viewer, the body low and almost flat over the ground, the top of the head in front, the shoulders and the upper back above it, the legs behind, the face is hidden",
-            "esquerda": "diving forward to the left, seen strictly from the side, both forearms reaching the ground on the left, the head between the arms looking down, the hips higher than the head, the feet leaving the ground on the right",
-            "cima": "diving forward away from the viewer, seen from behind, the body low and almost flat over the ground, the soles of the boots nearest to the viewer, the back above them, the head almost hidden on the far side, the face is not visible"}},
-          {"tamanho": 0.56, "so_as_costas": true, "texto": {
-            "baixo": "curled up into a tight ball in the middle of a forward roll toward the viewer, the head tucked under and touching the ground at the bottom, the round upper back on top, the face is hidden, the legs are hidden behind the body",
-            "esquerda": "curled up into a tight round ball in the middle of a forward roll to the left, seen strictly from the side, the head tucked under and touching the ground, the round back on top, the knees against the chest",
-            "cima": "curled up into a tight round ball on the ground, seen from behind, kneeling with the head tucked down on the far side and hidden, the round back on top, the soles of both boots at the bottom toward the viewer, no face visible"}},
-          {"tamanho": 0.66, "texto": {
-            "baixo": "lying curled up on the back in the middle of a forward roll, both boots up in the air at the top showing their soles, knees bent over the chest, the head almost hidden",
-            "esquerda": "rolling over the back in the middle of a forward roll to the left, seen strictly from the side, still curled up: the round upper back touches the ground, the chin on the chest, the head on the right side of the picture, both knees together close to the face, both boots together up in the air on the left side of the picture, the arms around the knees",
-            "cima": "lying on the back in the middle of a forward roll away from the viewer, seen along the body from the head end and never from the side: the top of the hair is at the bottom of the picture, nearest to the viewer, and hides the face, the chest and the bent knees are above it, both boots point straight up at the top of the picture"}}
+          {"tamanho": 0.68, "texto": {"esquerda": "diving forward to the left, seen strictly from the side, both forearms reaching the ground on the left, the head between the arms looking down, the hips higher than the head, the feet leaving the ground on the right"}},
+          {"tamanho": 0.56, "texto": {"esquerda": "curled up into a tight round ball in the middle of a forward roll to the left, seen strictly from the side, the head tucked under and touching the ground, the round back on top, the knees against the chest"}},
+          {"tamanho": 0.66, "texto": {"esquerda": "rolling over the back in the middle of a forward roll to the left, seen strictly from the side, still curled up: the round upper back touches the ground, the chin on the chest, the head on the right side of the picture, both knees together close to the face, both boots together up in the air on the left side of the picture, the arms around the knees"}},
+          {"tamanho": 0.56, "do_outro_lado": true, "so_as_costas": true, "texto": {
+            "baixo": "curled up into a tight round ball, crouching on the ground, seen from the front, the head tucked down so that only the top of the hair is visible and no face, the knees against the chest, both arms around the knees, both boots flat on the ground",
+            "cima": "curled up into a tight round ball on the ground, seen from behind, kneeling with the head tucked down on the far side and hidden, the round back on top, the soles of both boots at the bottom toward the viewer, no face visible"}}
         ]}
     ],
     "movimento_inventado": {"repete": false, "quadros": 8, "ms": 90},

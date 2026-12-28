@@ -99,12 +99,13 @@ function mostrarDirecoes() {
   const i = atual
   $('#estados').replaceChildren(
     ...cfg.direcoes.map(d => {
-      const feita = i.direcoes.includes(d.id)
+      const feita = i.direcoes.includes(d.id),
+        aviso = (i.avisos?.[d.id] || []).join(', ')
       return el(
         'li',
-        { className: feita ? 'pronto' : '' },
+        { className: aviso ? 'olhar' : feita ? 'pronto' : '' },
         el('strong', { textContent: d.nome }),
-        el('span', { textContent: feita ? 'Pronta' : 'Falta criar' }),
+        el('span', { textContent: aviso ? `Olhe de novo: ${aviso}` : feita ? 'Pronta' : 'Falta criar' }),
       )
     }),
   )

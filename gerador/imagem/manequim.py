@@ -33,6 +33,11 @@ def _ler(nome, modo):
     return a
 
 
+def partes(direcao):
+    """O número da parte do corpo em cada ponto, do boneco em pé."""
+    return _ler(f"corpo-{direcao}-partes", "L")
+
+
 def cinza(direcao):
     """O boneco sem cor, em fundo branco: serve para a primeira vista, quando ainda não há personagem."""
     return _no_branco(_ler(f"corpo-{direcao}", "RGBA"))
@@ -149,13 +154,48 @@ def barra_da_roupa(frente, cores):
     return int(cintura + calca[0]) if len(calca) and calca[0] > c["menor"] else None
 
 
+def friso(frente, cores, bota=None):
+    """A cor do friso da roupa e as juntas que ele contorna: {"cor", "onde": nomes de `JUNTAS`}. None se não houver.
+
+    O modelo só repete o friso onde o vê, e nas referências a frente vai sem as mãos e sem as pernas de baixo.
+    """
+    c, partes = CFG["friso"], _ler(f"corpo-{FRENTE}-partes", "L")
+    rgb, figura = recortar(frente)
+    lab, conhecidas = para_lab(rgb), [cores[p] for p in ("tronco", "coxa", "canela", "pe", "mao") if p in cores]
+    croma = np.hypot(lab[..., 1], lab[..., 2])
+    outra = figura & (lab[..., 0] > c["claridade"]) & (croma > c["croma"]) & ~np.any([_perto(lab, cor) for cor in conhecidas], axis=0)
+    no_corpo = outra & np.isin(partes, [PARTES[p] for p in ("tronco", "coxa", "canela", "cano", "pe")])
+    cor = cor_que_mais_aparece(rgb[no_corpo])
+    if cor is None:
+        return None
+    igual, onde = outra & _perto(lab, cor), []
+    for junta, (linha, membro) in _juntas(partes, bota).items():
+        perto = membro & (np.abs(np.arange(len(partes))[:, None] - linha) < c["perto"])
+        larguras = (igual & perto).sum(1) / np.maximum(perto.sum(1), 1)
+        if np.sort(larguras)[-c["grosso"]:].mean() > c["largura"]:
+            onde.append(junta)
+    return {"cor": cor, "onde": onde} if onde else None
+
+
+def _juntas(partes, bota=None):
+    """Onde um friso costuma dar a volta: a linha e a parte do corpo de cada junta."""
+    def do(*nomes):
+        return np.isin(partes, [PARTES[p] for p in nomes])
+
+    achadas = {"pulso": (np.nonzero(do("mao").any(1))[0][0], do("pulso", "antebraco", "mao")),
+               "tornozelo": (np.nonzero(do("pe").any(1))[0][0], do("pe", "cano"))}
+    return achadas | ({"bota": (bota, do("canela", "cano"))} if bota else {})
+
+
 def medidas(frente, cores, direcao):
     """O que `vestido` copia do desenho de frente, para as três vistas combinarem."""
     pernas = largura_das_pernas(frente)
     if pernas is None:  # debaixo de uma roupa comprida não dá para saber onde a bota começa
         return {}
     # de lado as pernas têm outra largura
-    return {"bota": alto_da_bota(frente, cores), "barra": barra_da_roupa(frente, cores), "pernas": pernas if direcao == "cima" else None}
+    bota = alto_da_bota(frente, cores)
+    return {"bota": bota, "friso": friso(frente, cores, bota), "barra": barra_da_roupa(frente, cores),
+            "pernas": pernas if direcao == "cima" else None}
 
 
 def pintar(cores, boneco, partes):
@@ -204,11 +244,18 @@ def _engrossar(corpo, partes, larguras):
     return corpo, partes
 
 
-def vestido(direcao, cores, bota=None, pernas=None, barra=None):
+def _com_friso(corpo, partes, linha, membro, cor):
+    """Uma faixa da cor do friso em volta do membro, entre dois traços."""
+    longe, (faixa, traco) = np.abs(np.arange(len(partes))[:, None] - linha), CFG["friso"]["faixa"]
+    corpo[membro & (longe <= faixa + traco)] = (*CFG["cano"]["cor"], 255)
+    corpo[membro & (longe <= faixa)] = (*para_rgb(cor).round().astype(int), 255)
+
+
+def vestido(direcao, cores, bota=None, pernas=None, barra=None, friso=None):
     """O boneco colorido nesta direção, em fundo branco.
 
     `bota`: a linha onde o cano começa, de `alto_da_bota`. `pernas`: a largura delas, de `largura_das_pernas`. `barra`: a linha onde a
-    roupa de cima acaba, de `barra_da_roupa`.
+    roupa de cima acaba, de `barra_da_roupa`. `friso`: a cor e as juntas, da função `friso`.
     """
     boneco, partes = _ler(f"corpo-{direcao}", "RGBA"), _ler(f"corpo-{direcao}-partes", "L")
     if pernas is not None:
@@ -217,7 +264,7 @@ def vestido(direcao, cores, bota=None, pernas=None, barra=None):
         cabeca = partes == PARTES["cabeca"]
         topo, base = np.nonzero(cabeca.any(1))[0][[0, -1]]
         partes = np.where(cabeca & (np.arange(len(partes))[:, None] > topo + (base - topo) * CFG["cabelo"]["nuca"]), PARTES["nuca"], partes)
-    linhas, riscos = np.arange(len(partes))[:, None], []
+    linhas, riscos, juntas = np.arange(len(partes))[:, None], [], _juntas(partes, bota)
     if barra:
         quadril = partes == PARTES["coxa"]
         partes = np.where(quadril & (linhas < barra), PARTES["tronco"], partes)
@@ -229,6 +276,8 @@ def vestido(direcao, cores, bota=None, pernas=None, barra=None):
     corpo = pintar(cores, boneco, partes)
     for parte, linha in riscos:
         corpo[parte & (np.abs(linhas - linha) <= CFG["cano"]["traco"])] = (*CFG["cano"]["cor"], 255)
+    for junta in friso["onde"] if friso else ():
+        _com_friso(corpo, partes, *juntas[junta], friso["cor"])
     return _no_branco(corpo)
 
 

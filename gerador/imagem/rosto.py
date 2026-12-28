@@ -30,12 +30,12 @@ def _soma(mapa):
     return lambda y, x, h, w: (t[y + h, x + w] - t[y, x + w] - t[y + h, x] + t[y, x]) / (h * w)
 
 
-def _amostra(rgb, m, passo):
-    """A parte da figura onde fica a cabeça, com `pontos` amostras por pixel do sprite."""
+def _amostra(rgb, m, passo, parte):
+    """A `parte` de cima da figura, onde fica a cabeça, com `pontos` amostras por pixel do sprite."""
     q = passo / CFG["pontos"]
     ys, xs = np.nonzero(m)
     y0, x0 = ys.min(), xs.min()
-    linhas = (y0 + (np.arange(int(np.ptp(ys) * CFG["cabeca"] / q)) + 0.5) * q).astype(int)
+    linhas = (y0 + (np.arange(int(np.ptp(ys) * parte / q)) + 0.5) * q).astype(int)
     colunas = (x0 + (np.arange(int(np.ptp(xs) / q)) + 0.5) * q).astype(int)
     onde = np.ix_(linhas, colunas)
     return para_lab(rgb[onde].reshape(-1, 3)).reshape(len(linhas), len(colunas), 3), m[onde], y0, x0, q
@@ -48,9 +48,9 @@ def _mapas(lab, dentro, tom):
     return [_soma(x & dentro) for x in (luz < tom["escuro"], (luz > 0.86) & (croma < 0.035), pele)]
 
 
-def achar_olhos(rgb, m, passo, tom):
+def achar_olhos(rgb, m, passo, tom, parte=CFG["cabeca"]):
     """O par de olhos: duas janelas espelhadas, com escuro e branco dentro e pele embaixo e no meio. None se não houver."""
-    lab, dentro, y0, x0, q = _amostra(rgb, m, passo)
+    lab, dentro, y0, x0, q = _amostra(rgb, m, passo, parte)
     escuro, branco, pele = _mapas(lab, dentro, tom)
     (h, w), p = CFG["janela"], CFG["pesos"]
     alto, largo = dentro.shape
@@ -80,9 +80,9 @@ def achar_olhos(rgb, m, passo, tom):
     return melhor
 
 
-def achar_olho_de_lado(rgb, m, passo, tom):
+def achar_olho_de_lado(rgb, m, passo, tom, parte=CFG["cabeca"]):
     """O olho de quem olha para a esquerda: perto da frente do rosto, com pele embaixo e dos lados. None se não houver."""
-    lab, dentro, y0, x0, q = _amostra(rgb, m, passo)
+    lab, dentro, y0, x0, q = _amostra(rgb, m, passo, parte)
     escuro, branco, pele = _mapas(lab, dentro, tom)
     c, p = CFG["perfil"], CFG["perfil"]["pesos"]
     h, w = c["janela"]
@@ -195,6 +195,7 @@ class _Grade:
 
 
 def _de_frente(g, o, molde, cores, medida):
+    """Os dois olhos e a boca. Falso se eles não cabem na figura: o que foi achado não era um rosto."""
     linhas, pele = molde["linhas"], cores["pele"]
     alto, largo = len(linhas), len(linhas[0])
     centros = [g.coluna(x + o.largura / 2) for x in o.xs]
@@ -202,7 +203,7 @@ def _de_frente(g, o, molde, cores, medida):
     topo, esquerdo = round(g.linha(o.y + o.altura / 2) - alto / 2), round((sum(centros) - vao - largo) / 2)
     direito = esquerdo + vao
     if not g.cabe(topo, esquerdo, alto, vao + largo):
-        return
+        return False
     g.limpar([(j, i) for j in range(topo, topo + alto) for i in range(esquerdo + largo, direito)]
              + [(topo + alto, i) for i in range(esquerdo - 1, direito + largo + 1)], pele)
     g.tirar_claros([(j, i) for j in range(topo, topo + alto + 2) for a in (esquerdo, direito) for i in range(a - 1, a + largo + 1)], pele)
@@ -213,6 +214,7 @@ def _de_frente(g, o, molde, cores, medida):
     if boca is not None and boca > topo + alto:
         x = round((sum(centros) - molde["boca"]) / 2)
         g.pixels[boca, x:x + molde["boca"], :3] = pele * CFG["boca"]["tom"]
+    return True
 
 
 def _de_lado(g, o, molde, cores, _):
@@ -221,11 +223,12 @@ def _de_lado(g, o, molde, cores, _):
     topo = round(g.linha(o.y + o.altura / 2) - alto / 2)
     esquerda = round(g.coluna(o.xs[0] + o.largura / 2) - largo / 2)
     if not g.cabe(topo, esquerda - 1, alto, largo + 1):
-        return
+        return False
     g.limpar([(j, i) for j in range(topo, topo + alto + 1) for i in range(esquerda - 1, esquerda + largo + 1)], cores["pele"])
     for j, linha in enumerate(linhas):
         for i, letra in enumerate(linha):
             g.pixels[topo + j, esquerda + i, :3] = cores[letra]
+    return True
 
 
 VISTAS = {"frente": (achar_olhos, _de_frente), "lado": (achar_olho_de_lado, _de_lado)}
@@ -293,25 +296,35 @@ def _com_nariz_e_boca(sprite, rgb, origem, passo):
     return Image.fromarray(a)
 
 
-def desenhar(sprite, rgb, m, origem, passo, vista="frente"):
+def _procurar(achar, rgb, m, altura, parte, alturas):
+    """Cada par (ou olho, de lado) que pode ser o dele, com o tom da pele e a escala em que foi achado. O tom claro vale antes."""
+    for tom in CFG["tons_de_pele"]:
+        for de in alturas:
+            o = achar(rgb, m, altura / de, tom, parte)
+            if o:
+                yield o, tom, altura / de
+
+
+def desenhar(sprite, rgb, m, origem, passo, vista="frente", adulto=False):
     """O sprite com o rosto refeito, ou o próprio sprite se não achar os olhos. `vista`: "frente" ou "lado" (olhando para a esquerda).
 
-    `origem`: (y, x) do desenho grande que caiu no pixel (1, 1) do sprite.
+    `origem`: (y, x) do desenho grande que caiu no pixel (1, 1) do sprite. `adulto`: a cabeça é pequena para a altura do corpo.
     """
     if vista not in VISTAS:  # de costas não há rosto
         return sprite
     achar, pintar = VISTAS[vista]
-    altura = np.ptp(np.nonzero(m)[0])
+    altura, proprio = np.ptp(np.nonzero(m)[0]), sprite
+    # os olhos são achados na mesma escala em qualquer tamanho de sprite
+    parte, alturas = (CFG["adulto"]["cabeca"], CFG["adulto"]["alturas_de_medida"]) if adulto else (CFG["cabeca"], [CFG["altura_de_medida"]])
     if altura / passo > CFG["sem_molde_acima_de"]:  # cabe o rosto do próprio desenho, com nariz e expressão
-        return _com_nariz_e_boca(sprite, rgb, origem, passo)
-    medida = altura / CFG["altura_de_medida"]  # os olhos são achados na mesma escala em qualquer tamanho de sprite
-    achados = ((achar(rgb, m, medida, tom), tom) for tom in CFG["tons_de_pele"])  # do claro para o escuro: vale o primeiro que servir
-    o, tom = next((x for x in achados if x[0]), (None, None))
-    if o is None:
-        return sprite
-    pele, traco, iris = _tintas(rgb, o, medida, tom)
-    cores = {"pele": pele, "P": pele, "T": traco, "I": iris, "B": np.multiply(CFG["branco"], tom["tom_do_branco"]),
-             "S": np.multiply(CFG["branco_na_sombra"], tom["tom_do_branco"])}
-    g = _Grade(sprite, rgb, origem, passo)
-    pintar(g, o, _molde(altura / passo), cores, medida)
-    return Image.fromarray(g.pixels)
+        proprio = _com_nariz_e_boca(sprite, rgb, origem, passo)
+        if not adulto:
+            return proprio
+    for o, tom, medida in _procurar(achar, rgb, m, altura, parte, alturas):
+        pele, traco, iris = _tintas(rgb, o, medida, tom)
+        cores = {"pele": pele, "P": pele, "T": traco, "I": iris, "B": np.multiply(CFG["branco"], tom["tom_do_branco"]),
+                 "S": np.multiply(CFG["branco_na_sombra"], tom["tom_do_branco"])}
+        g = _Grade(sprite, rgb, origem, passo)
+        if pintar(g, o, _molde(altura / passo), cores, medida):
+            return Image.fromarray(g.pixels)
+    return proprio

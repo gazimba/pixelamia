@@ -1132,6 +1132,9 @@ input[type='range'] {
   color: var(--ciano);
   font-weight: 700;
 }
+.estados .olhar {
+  color: var(--laranja);
+}
 .botao,
 a.principal {
   display: block;

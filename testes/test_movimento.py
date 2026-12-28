@@ -134,17 +134,19 @@ def test_rolamento_passa_pelas_poses_no_mesmo_chao():
 
 
 def test_so_gente_tem_poses_desenhadas():
-    rolar = personagens.MOVIMENTOS["rolar"]
-    assert len(personagens.poses_de({"corpo": "detalhado"}, rolar)) == 3 and not personagens.poses_de({"corpo": "quatro-patas"}, rolar)
-    for pose in rolar["poses"]:
-        assert set(pose["texto"]) == set(personagens.DESENHADAS)
-        for d in personagens.DESENHADAS:
-            pedido = personagens.pedido_de_pose({"corpo": "detalhado", "texto": "guerreira com uma espada"}, d, pose)
-            assert "{" not in pedido and pose["texto"][d] in pedido
+    rolar, gente = personagens.MOVIMENTOS["rolar"], {"corpo": "detalhado", "texto": "guerreira com uma espada"}
+    assert [len(personagens.poses_de(gente, rolar, d)) for d in ("baixo", "esquerda", "cima")] == [1, 3, 1]
+    assert not personagens.poses_de({"corpo": "quatro-patas"}, rolar, "esquerda")
+    for d in personagens.DESENHADAS:
+        for pose in personagens.poses_de(gente, rolar, d):
+            v = personagens.vista_da_pose(d, pose)
+            assert (v == d) == (d == "esquerda")
+            pedido = personagens.pedido_de_pose(gente, v, pose)
+            assert "{" not in pedido and pose["texto"][v] in pedido
             assert "gripping the handle of the only sword" in pedido and "both hands on the ground" not in pedido
-            assert "gripping" not in personagens.pedido_de_pose({"corpo": "detalhado", "texto": "monge"}, d, pose)
-            assert ("image 2" in pedido) == (d != "cima" or not pose.get("so_as_costas"))
-            assert ("weapon is on the right side" in pedido) == (d == "cima")
+            assert "gripping" not in personagens.pedido_de_pose({"corpo": "detalhado", "texto": "monge"}, v, pose)
+            assert ("image 2" in pedido) == (v != "cima")
+            assert ("weapon is on the right side" in pedido) == (v == "cima")
 
 
 def test_rolar_desenha_as_poses_e_poe_no_meio_do_video(api):
@@ -160,7 +162,7 @@ def test_rolar_desenha_as_poses_e_poe_no_meio_do_video(api):
     quadros = personagens._quadros(personagens.pasta(p, i) / "rolar-baixo.png", ficha["tela"])
     parado = np.count_nonzero(np.asarray(Image.open(personagens.pasta(p, i) / "baixo.png"))[..., 3])
     areas = [np.count_nonzero(np.asarray(q)[..., 3]) for q in quadros]
-    assert len(quadros) == 8 and all(abs(a / parado - alvo) < 0.1 for a, alvo in zip(areas[2:5], (0.68, 0.56, 0.66)))
+    assert len(quadros) == 8 and all(abs(a / parado - alvo) < 0.1 for a, alvo in zip(areas[2:3], (0.56,)))
 
 
 def test_brilho_que_tinge_o_quadro_volta_as_cores_do_desenho():

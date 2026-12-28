@@ -19,7 +19,7 @@ from PIL import Image, ImageOps
 
 from ..configuracao import BONECO_3D, CONFIG, IDEIAS, VESTIARIO
 from ..erros import AgoraNao, ErroDePedido, NaoExiste
-from ..imagem import armas, bonecos, capa, empunhar, liso, remendo
+from ..imagem import armas, bonecos, cabeca, capa, empunhar, liso, remendo
 from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno, ponta_da_frente
 from ..imagem.ciclo import cambalhota, com_as_cores_de, cores_de, rolamento, sprites_do_filme
@@ -40,6 +40,7 @@ IGUAIS_NA_LINHA = ("corpo", "px", "estilo", "temas", "intensidade")
 DIRECOES = {d["id"]: d for d in CFG["direcoes"]}
 ESPELHOS = {d: v["espelho"] for d, v in DIRECOES.items() if "espelho" in v}
 DESENHADAS = [d for d, v in DIRECOES.items() if "espelho" not in v]
+DO_OUTRO_LADO = {"baixo": "cima", "cima": "baixo"}
 COSTAS_VISTAS = {"baixo": "de_frente", "esquerda": "de_lado", "cima": "texto"}  # o que dizer da capa e da mochila
 DA_FRENTE = ("maos-vazias", "arma", "escudo")  # os apoios que o programa desenha a partir da frente
 MOVIMENTOS = {m["id"]: m for m in (*CFG["movimentos"], *BONECO_3D["gestos"])}
@@ -446,9 +447,14 @@ def pedido_de_roupa(nova, roupa, pecas=()):
     return montar(c["pedido"], tipo=CORPOS[nova["corpo"]]["tipo"], detalhes=". ".join(detalhes), roupa=traduzir(roupa))
 
 
-def poses_de(ficha, movimento):
-    """As poses desenhadas à parte. Só para gente: os textos falam de mãos, joelhos e botas."""
-    return movimento.get("poses", []) if e_gente(ficha) else []
+def vista_da_pose(direcao, pose):
+    """A direção em que a pose é desenhada. No meio do giro ele está de cabeça para baixo: de frente vemos as costas, e vice-versa."""
+    return DO_OUTRO_LADO.get(direcao) if pose.get("do_outro_lado") else direcao
+
+
+def poses_de(ficha, movimento, direcao):
+    """As poses desenhadas à parte para esta direção. Só para gente: os textos falam de mãos, joelhos e botas."""
+    return [p for p in movimento.get("poses", []) if vista_da_pose(direcao, p) in p["texto"]] if e_gente(ficha) else []
 
 
 def _so_as_costas(direcao, pose):
@@ -588,17 +594,28 @@ def _na_tela(sprite, n):
 def pequeno(proj, ficha, direcao, dado):
     """Reduz o desenho de uma direção. Todas usam a escala da frente, guardada na ficha."""
     j = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
-    bruto = Image.open(io.BytesIO(dado)).convert("RGB")
+    bruto = _para_reduzir(ficha, direcao, Image.open(io.BytesIO(dado)).convert("RGB"))
     ficha["passo"] = ficha.get("passo") or passo_para(bruto, ficha["px"])
     if e_liso(ficha):
         return liso.encolher(bruto, ficha["passo"])
     vista = DIRECOES[direcao].get("rosto") if CORPOS[ficha["corpo"]].get("rosto") else None
-    return reduzir(bruto, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"], ficha["passo"], vista)
+    return reduzir(bruto, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"], ficha["passo"], vista, "cabeca" in ficha)
 
 
-def _canto(bruto):
-    """Coluna e linha em que o personagem começa no desenho grande."""
-    figura = recortar(bruto)[1]
+def _para_reduzir(ficha, direcao, bruto):
+    """O desenho grande como ele vira sprite: no adulto em pixel art, com a cabeça maior."""
+    return cabeca.aumentar(bruto, ficha["cabeca"], DIRECOES[direcao]["rosto"]) if "cabeca" in ficha else bruto
+
+
+def com_cabeca_no_pixel(ficha):
+    """A ficha de um personagem novo, com o quanto a cabeça cresce ao virar pixel art. Só o boneco 3D diz onde ela está."""
+    vezes = CORPOS[ficha["corpo"]].get("cabeca_no_pixel")
+    return ficha | {"cabeca": vezes} if vezes and not e_liso(ficha) else ficha
+
+
+def _canto(ficha, direcao, bruto):
+    """Coluna e linha em que o personagem começa no desenho que é reduzido."""
+    figura = recortar(_para_reduzir(ficha, direcao, bruto))[1]
     return np.array([np.nonzero(figura.sum(eixo) > 3)[0][0] for eixo in (0, 1)])
 
 
@@ -608,24 +625,26 @@ def no_lugar_do_parado(proj, ident, direcao, dado):
     parado = Image.open(d / f"{direcao}.png").convert("RGBA")
     novo_, antes = (Image.open(x).convert("RGB") for x in (io.BytesIO(dado), d / f"{direcao}-bruto.png"))
     sprite = _pintados(proj, ficha, [pequeno(proj, ficha, direcao, dado)])[0]
-    andou = np.round((_canto(novo_) - _canto(antes)) / ficha["passo"]).astype(int)
+    andou = np.round((_canto(ficha, direcao, novo_) - _canto(ficha, direcao, antes)) / ficha["passo"]).astype(int)
     tela = Image.new("RGBA", parado.size)
     tela.paste(sprite.crop(sprite.getbbox()), tuple(int(v) for v in np.array(parado.getbbox()[:2]) + andou))
     return tela
 
 
-def _pose_pequena(proj, ficha, direcao, dado, tamanho):
-    """Reduz o desenho de uma pose até ocupar `tamanho` vezes a área do personagem parado de frente, com as cores dele.
+def _pose_pequena(proj, ficha, dado, pose):
+    """Reduz o desenho de uma pose até ocupar "tamanho" vezes a área do personagem parado de frente, com as cores dele.
 
     Vale a área porque um corpo enrolado ou deitado muda de altura e de largura, mas ocupa quase o mesmo tanto.
     """
     d, bruto = pasta(proj, ficha["id"]), Image.open(io.BytesIO(dado)).convert("RGB")
     parados = {x: Image.open(d / f"{x}.png").convert("RGBA") for x in DESENHADAS if (d / f"{x}.png").exists()}
     cheio = np.count_nonzero(np.asarray(parados[FRENTE])[..., 3])
+    area = cheio * pose["tamanho"]
+    bruto = bruto.transpose(Image.Transpose.ROTATE_180) if pose.get("do_outro_lado") else bruto
     if e_liso(ficha):
-        return liso.encolher(bruto, passo_pela_area(bruto, cheio * tamanho))
+        return liso.encolher(bruto, passo_pela_area(bruto, area))
     # muitas cores aqui, porque a escolha final é entre as do personagem
-    sprite = reduzir(bruto, ficha["px"], CFG["cores_da_pose"], None, CFG["peso_do_traco"], passo_pela_area(bruto, cheio * tamanho))
+    sprite = reduzir(bruto, ficha["px"], CFG["cores_da_pose"], None, CFG["peso_do_traco"], passo_pela_area(bruto, area))
     return com_as_cores_de(sprite, np.unique(np.concatenate([cores_de(p) for p in parados.values()]), axis=0))
 
 
@@ -691,8 +710,8 @@ def mudar_cores(proj, ident, tom):
     return ficha
 
 
-def por_direcao(proj, ident, direcao, dado, sprite):
-    """Guarda o desenho novo de uma direção. Os movimentos feitos com o antigo saem."""
+def por_direcao(proj, ident, direcao, dado, sprite, avisos=()):
+    """Guarda o desenho novo de uma direção. Os movimentos feitos com o antigo saem. `avisos`: o que a conferência achou nele."""
     ficha, d = ler(proj, ident), pasta(proj, ident)
     (d / f"{direcao}-bruto.png").write_bytes(dado)
     sprite.save(d / f"{direcao}-pequeno.png")
@@ -700,12 +719,14 @@ def por_direcao(proj, ident, direcao, dado, sprite):
     for m in list(ficha["movimentos"].values()):
         m["direcoes"] = [x for x in m["direcoes"] if DIRECOES[x].get("espelho", x) != direcao]
     ficha["movimentos"] = {k: m for k, m in ficha["movimentos"].items() if m["direcoes"]}
+    outros = {d: a for d, a in ficha.get("avisos", {}).items() if DIRECOES[d].get("espelho", d) != direcao}
+    ficha["avisos"] = outros | {d: avisos for d in ficha["direcoes"] if avisos and DIRECOES[d].get("espelho", d) == direcao}
     ficha.update(versao=ficha["versao"] + 1, salvo=None)
     gravar(proj, ficha)
 
 
 def marca_no_desenho(proj, ident, direcao, circulos):
-    """A direção que foi desenhada e os círculos pintados na tela no lugar certo do desenho grande dela."""
+    """A direção que foi desenhada e os círculos pintados na tela no lugar certo do desenho que vira sprite."""
     ficha, d = ler(proj, ident), pasta(proj, ident)
     if direcao not in ficha["direcoes"]:
         raise ErroDePedido("Crie essa direção antes de corrigir.")
@@ -715,10 +736,16 @@ def marca_no_desenho(proj, ident, direcao, circulos):
     base = ESPELHOS.get(direcao, direcao)
     if base != direcao:
         circulos = [(1 - x, y, raio) for x, y, raio in circulos]
-    canto, corpo = _canto(brutos(proj, ident)[base]), Image.open(d / f"{base}.png").convert("RGBA").getbbox()
+    canto, corpo = _canto(ficha, base, brutos(proj, ident)[base]), Image.open(d / f"{base}.png").convert("RGBA").getbbox()
     n, passo = ficha["tela"], ficha["passo"]
     return base, [tuple(float(v) for v in (canto[0] + (x * n - corpo[0]) * passo, canto[1] + (y * n - corpo[1]) * passo, raio * n * passo))
                   for x, y, raio in circulos]
+
+
+def no_desenho_original(proj, ident, direcao, circulos):
+    """Os mesmos círculos no desenho grande guardado, que tem a cabeça do tamanho natural."""
+    ficha = ler(proj, ident)
+    return cabeca.no_original(circulos, ficha["cabeca"], DIRECOES[direcao]["rosto"]) if "cabeca" in ficha else circulos
 
 
 def _so_o_pedaco(proj, ficha, direcao, dado, circulos):
@@ -727,11 +754,11 @@ def _so_o_pedaco(proj, ficha, direcao, dado, circulos):
     antes, tela = (Image.open(d / f"{direcao}{x}.png").convert("RGBA") for x in ("-pequeno", ""))
     depois = pequeno(proj, ficha, direcao, dado)
     outras = [Image.open(d / f"{x}-pequeno.png") for x in DESENHADAS if x != direcao and (d / f"{x}-pequeno.png").exists()]
-    caixa, canto = antes.getbbox(), _canto(brutos(proj, ficha["id"])[direcao])
+    caixa, canto = antes.getbbox(), _canto(ficha, direcao, brutos(proj, ficha["id"])[direcao])
     pintado = Image.new("RGBA", antes.size)
     pintado.paste(tela.crop(tela.getbbox()), caixa[:2])
     no_sprite = [((x - canto[0]) / passo + caixa[0], (y - canto[1]) / passo + caixa[1], raio / passo + 1) for x, y, raio in circulos]
-    andou = np.round((_canto(Image.open(io.BytesIO(dado))) - canto) / passo)
+    andou = np.round((_canto(ficha, direcao, Image.open(io.BytesIO(dado))) - canto) / passo)
     return [remendo.juntar_sprites(era, novo_, no_sprite, andou)
             for era, novo_ in ((antes, depois), (pintado, _pintados(proj, ficha, [*outras, depois])[-1]))]
 
@@ -803,7 +830,7 @@ def por_movimento(proj, ident, direcao, mov, quadros, poses=(), comeco=None, fim
     if _confere_gesto(direcao, mov):
         s, _ = ida_e_volta(s)
     if poses:
-        s = rolamento(s, [_pose_pequena(proj, ficha, direcao, dado, p["tamanho"]) for p, dado in zip(mov["poses"], poses)])
+        s = rolamento(s, [_pose_pequena(proj, ficha, dado, p) for p, dado in zip(poses_de(ficha, mov, direcao), poses)])
     elif mov.get("giros") and DIRECOES[direcao].get("rosto") == "lado":
         s = cambalhota(s, mov["giros"])
     if "rastro" in mov and not e_liso(ficha):
