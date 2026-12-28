@@ -46,6 +46,14 @@ const el = (t, p = {}, ...f) => {
   e.append(...f)
   return e
 }
+// o nome já diz o que é: o desenho fica fora da leitura de tela
+const comDesenho = ({ id, nome }) =>
+  el(
+    'button',
+    { className: 'comDesenho' },
+    el('img', { src: `/web/icone-${id}.png`, alt: '' }),
+    el('span', { textContent: nome }),
+  )
 const marcar = (b, s) => b.setAttribute('aria-pressed', !!s)
 const lerArquivo = f =>
   new Promise((ok, no) => {

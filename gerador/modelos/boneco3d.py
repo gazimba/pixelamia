@@ -63,20 +63,21 @@ def com_relogio(ficha):
     return cita(ficha["texto"], CFG["relogio"])
 
 
-def _atras(texto):
+def _atras(texto, cabelo_curto=False):
     """O que se vê deste personagem por trás: de cada assunto, o primeiro caso que serve para o texto dele."""
     casos = (next((c for c in assunto["casos"] if "palavras" not in c or cita(texto, c["palavras"])), None) for assunto in CFG["atras"])
-    return ", ".join(c["texto"] for c in casos if c)
+    return ", ".join(c.get("curto", c["texto"]) if cabelo_curto else c["texto"] for c in casos if c)
 
 
-def pedido_em_pe(ficha, direcao, imagem_2=None):
+def pedido_em_pe(ficha, direcao, imagem_2=None, cabelo_curto=False):
     """O que dizer com o boneco em pé. `imagem_2`: o que ela mostra na primeira vista, "quem" ele é ou "como" desenhar.
 
     Sem dizer o que há atrás, o modelo desenha zíper e fivela nas costas. O relógio fica fora do texto: ele é uma peça pronta, posta
-    depois no pulso certo.
+    depois no pulso certo. `cabelo_curto`: medido na frente, porque o texto da pessoa quase nunca diz o comprimento.
     """
     ficha = personagens.de_maos_vazias(ficha, CFG["relogio"])
-    return _pedido("em_pe", ficha, direcao, imagem_2=CFG["imagem_2"].get(imagem_2, ""), atras=_atras(traduzir(ficha["texto"])))
+    return _pedido("em_pe", ficha, direcao, imagem_2=CFG["imagem_2"].get(imagem_2, ""),
+                   atras=_atras(traduzir(ficha["texto"]), cabelo_curto))
 
 
 def pedido_da_pose(ficha, direcao, pose_):

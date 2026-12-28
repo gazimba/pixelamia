@@ -233,6 +233,27 @@ def test_o_relogio_fica_so_no_braco_esquerdo_dele(direcao, com, sem):
         assert not mudou[y0:y1, x0:x1].any()
 
 
+def test_a_tela_do_relogio_olha_para_fora_e_so_aparece_inteira_de_lado():
+    """Com a palma na coxa, de frente e de costas só se vê a beirada da tela, no lado de fora do pulso."""
+    cores, azul = {nome: para_lab(np.array(cor)) for nome, cor in CORES.items()} | {"braco": para_lab(np.array((90, 90, 90)))}, {}
+    for direcao in ("baixo", "cima", "esquerda"):
+        desenho = manequim.vestido(direcao, cores)
+        antes, pronto = (np.asarray(maos.fechar(desenho, direcao, r)).astype(int) for r in (False, True))
+        tela = (pronto[..., 2] - pronto[..., 0] > 70) & (np.abs(pronto - antes).max(-1) > 20)
+        mao = manequim.onde_fica_a_mao(direcao, 0 if direcao == "cima" else 1)
+        azul[direcao] = tela.sum(), np.nonzero(tela)[1].mean(), np.nonzero(mao)[1].mean()
+    assert max(azul["baixo"][0], azul["cima"][0]) < azul["esquerda"][0] / 3
+    assert azul["baixo"][1] > azul["baixo"][2] + 10 and azul["cima"][1] < azul["cima"][2] - 10
+
+
+def test_quem_tem_cabelo_curto_na_frente_tem_a_nuca_a_mostra_nas_costas():
+    ficha = {"texto": "cavaleiro de armadura de aço, cabelo loiro", "corpo": "heroico", "maos_livres": True}
+    curto, comprido = (boneco3d.pedido_em_pe(ficha, "cima", cabelo_curto=c) for c in (True, False))
+    assert "bare skin on the back of the neck" in curto and "bare skin" not in comprido
+    loiro, pele = para_lab(np.array((230, 200, 110))), para_lab(np.array((240, 190, 160)))
+    assert manequim.cabelo_curto({"cabeca": loiro, "nuca": pele}) and not manequim.cabelo_curto({"cabeca": loiro, "nuca": loiro})
+
+
 def test_a_bota_comeca_na_mesma_altura_mesmo_com_a_calca_da_mesma_cor():
     marrom = dict.fromkeys(("coxa", "canela", "cano", "pe"), para_lab(np.array([110, 78, 50])))
     cores = {nome: para_lab(np.array(cor)) for nome, cor in CORES.items()} | marrom

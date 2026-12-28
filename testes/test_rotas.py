@@ -129,3 +129,10 @@ def test_objeto_nao_passa_pelo_retoque(api, monkeypatch):
     api.post(f"/api/p/{proj}/gerar", json={"texto": "pão redondo", "px": 24, "quantas": 1})
     esperar(api)
     assert len(pedidos) == 1 and "loaf of bread round" in pedidos[0]
+
+
+def test_cada_corpo_e_cada_magia_tem_desenho(api):
+    ids = [x["id"] for x in api.get("/api/personagens").json()["corpos"] + api.get("/api/magias").json()["tipos"]]
+    for ident in ids:
+        r = api.get(f"/web/icone-{ident}.png")
+        assert r.status_code == 200 and r.headers["content-type"] == "image/png", ident

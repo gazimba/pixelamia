@@ -395,7 +395,7 @@ $('#pasta').onclick = tentar(async () =>
   $('#px').append(...cfg.tamanhos.map(t => el('option', { value: t.px, textContent: `${t.nome}, ${t.px} px` })))
   $('#corpos').append(
     ...cfg.corpos.map(c => {
-      const b = el('button', { textContent: c.nome })
+      const b = comDesenho(c)
       b.onclick = () => {
         corpo = c.id
         $('#px').value = c.px

@@ -263,7 +263,7 @@ $('#pasta').onclick = tentar(async () =>
   $('#px').value = cfg.px_padrao
   $('#tipos').append(
     ...cfg.tipos.map(t => {
-      const b = el('button', { textContent: t.nome })
+      const b = comDesenho(t)
       b.onclick = () => {
         tipo = t.id
         $('#dicaTipo').textContent = t.dica

@@ -9,7 +9,7 @@ O relógio também é uma peça pronta: pedido ao modelo, ele aparece nos dois p
 from functools import lru_cache
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 from scipy import ndimage
 
 from ..configuracao import CONFIG
@@ -28,8 +28,8 @@ def _punho(direcao):
 
 
 @lru_cache(maxsize=1)
-def _relogio():
-    with Image.open(manequim.GUIAS / "relogio.png") as im:
+def _relogio(peca):
+    with Image.open(manequim.GUIAS / f"{peca}.png") as im:
         return im.convert("RGBA")
 
 
@@ -198,14 +198,24 @@ def _tom(rgb, maos):
     return np.median(pontos[luz > np.percentile(luz, CFG["claridade"])], 0)
 
 
-def _por_relogio(imagem, mao):
-    """O relógio em volta do pulso, onde a mão começa, um pouco mais largo que o braço."""
+def _por_relogio(imagem, mao, direcao, lado):
+    """O relógio em volta do pulso, onde a mão começa, um pouco mais largo que o braço.
+
+    Com a palma na coxa a tela olha para fora do corpo: só de lado ela aparece inteira. De frente e de costas é a beirada, no lado de fora.
+    """
     ajuste = CFG["relogio"]
     comeco = int(np.nonzero(mao.any(1))[0][0]) + round(np.ptp(np.nonzero(mao)[0]) * ajuste["abaixo"])
     e, d = (b[comeco] for b in _beiras(mao[: np.nonzero(mao.any(1))[0][-1] + 1]))
-    largura = round((d - e) * ajuste["largura"])
-    peca = _relogio().resize((largura, round(_relogio().height * largura / _relogio().width)), Image.LANCZOS)
-    imagem.paste(peca, (round((e + d - largura) / 2), comeco - peca.height // 2), peca)
+    de_perfil = direcao in ajuste["perfil"]["direcoes"]
+    peca = _relogio("relogio-perfil" if de_perfil else "relogio")
+    largura = round((d - e) * (ajuste["perfil"]["largura"] if de_perfil else ajuste["largura"]))
+    peca = peca.resize((largura, round(peca.height * largura / peca.width)), Image.LANCZOS)
+    x = (e + d - largura) / 2
+    if de_perfil:  # a pulseira cobre o pulso e a caixa passa da beira de fora
+        por_dentro = (d - e) * ajuste["perfil"]["por_dentro"]
+        x = e - por_dentro if lado else d + por_dentro - largura
+        peca = peca if lado else ImageOps.mirror(peca)
+    imagem.paste(peca, (round(x), comeco - peca.height // 2), peca)
     return imagem
 
 
@@ -237,4 +247,4 @@ def fechar(desenho, direcao, relogio=False, tom=None):
         for lado, mao in maos.items():
             novo = _encaixar(novo, figura, mao, _punho(direcao), lado, tom)
     pronto = Image.fromarray(novo.round().astype(np.uint8))
-    return _por_relogio(pronto, maos[do_relogio]) if relogio and do_relogio in maos else pronto
+    return _por_relogio(pronto, maos[do_relogio], direcao, do_relogio) if relogio and do_relogio in maos else pronto

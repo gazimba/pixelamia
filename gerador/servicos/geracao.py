@@ -183,7 +183,7 @@ def _no_boneco_3d(ficha, direcao, base, estilo, como=None):
     A frente nasce do boneco cinza. As outras nascem do boneco pintado com as cores dela, que entra sem mãos e sem botas: se o modelo
     as visse, desenharia as mesmas viradas para a frente.
     """
-    frente = direcao == personagens.FRENTE
+    frente, curto = direcao == personagens.FRENTE, False
     if frente:
         imagens, tom = [manequim.cinza(direcao), base or como], None
     else:
@@ -191,7 +191,8 @@ def _no_boneco_3d(ficha, direcao, base, estilo, como=None):
         cores = manequim.cores_da_roupa(inteira)
         boneco = manequim.vestido(direcao, cores, **manequim.medidas(inteira, cores, direcao))
         imagens, tom = [boneco, manequim.so_a_roupa(inteira, direcao)], maos.cor(inteira)
-    pedido = boneco3d.pedido_em_pe(ficha, direcao, "quem" if frente and base else "como" if frente and como else None)
+        curto = manequim.cabelo_curto(cores)
+    pedido = boneco3d.pedido_em_pe(ficha, direcao, "quem" if frente and base else "como" if frente and como else None, curto)
     enviadas = _enviar(imagens)
 
     def gerar():

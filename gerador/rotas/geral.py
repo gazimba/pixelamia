@@ -12,7 +12,7 @@ from ..textos import temas
 
 rotas = APIRouter()
 WEB = AQUI / "web"
-ARQUIVOS = {p.name for p in WEB.iterdir() if p.suffix in (".css", ".js")}
+ARQUIVOS = {p.name for p in WEB.iterdir() if p.suffix in (".css", ".js", ".png")}
 
 
 def _so(item, *campos):

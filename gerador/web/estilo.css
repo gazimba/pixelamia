@@ -359,6 +359,21 @@ progress {
   padding: 5px 11px;
   font-size: 14px;
 }
+.opcoes:has(.comDesenho) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+}
+.opcoes .comDesenho {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+}
+.comDesenho img {
+  width: 64px;
+  height: 64px;
+}
 .marca {
   display: flex;
   align-items: center;
