@@ -22,35 +22,44 @@ def _pequena(imagem):
 def ajustar(desenho, guia, direcao, cores):
     """(o desenho, a nota): como veio ou posto no tamanho do boneco, o que for melhor."""
     desenho = desenho.convert("RGB")
-    versoes = [desenho] if (outro := no_tamanho(desenho, guia, direcao, cores)) is desenho else [desenho, outro]
+    versoes = [desenho, *_no_tamanho(desenho, guia, direcao)]
     notas = [nota(d, guia, direcao, cores) for d in versoes]
     return versoes[notas.index(max(notas))], max(notas)
 
 
 def nota(desenho, guia, direcao, cores):
     """De 0 a 1. `guia`: o nome da pose do boneco 3D. `cores`: as da roupa, por parte do corpo, com que ele foi pintado."""
-    boneco = _pequena(manequim.na_pose(guia, direcao, cores))
-    return min(_silhueta(_pequena(desenho), boneco), _arma(_pequena(desenho), boneco, manequim.arma_na_pose(guia, direcao), cores))
+    return min(_silhueta(_pequena(desenho), _do_boneco(guia, direcao)), _arma(_pequena(desenho), guia, direcao, cores))
 
 
-def no_tamanho(desenho, guia, direcao, cores):
-    """O desenho do tamanho do boneco e no lugar dele. O modelo às vezes acerta a pose, mas aumenta tudo para encher o quadro."""
-    boneco = manequim.na_pose(guia, direcao, cores)
-    if desenho.size != boneco.size:
-        desenho = desenho.resize(boneco.size)
-    (x0, y0, x1, y1), (bx0, by0, bx1, by1) = (Image.fromarray(recortar(im)[1]).getbbox() for im in (desenho, boneco))
-    vezes = (by1 - by0) / (y1 - y0)
-    if abs(vezes - 1) < CFG["mesmo_tamanho"]:
-        return desenho
-    quadro = Image.new("RGB", boneco.size, "white")
-    menor = desenho.crop((x0, y0, x1, y1)).resize((round((x1 - x0) * vezes), by1 - by0), Image.LANCZOS)
+def _do_boneco(guia, direcao):
+    return np.asarray(manequim.silhueta_da_pose(guia, direcao).resize((CFG["lado"], CFG["lado"]))) > 127
+
+
+def _caixa(figura, vezes):
+    return [round(v * vezes) for v in Image.fromarray(figura).getbbox()]
+
+
+def _no_tamanho(desenho, guia, direcao):
+    """O desenho do tamanho do boneco e no lugar dele, se o dele for outro: [] ou [o novo].
+
+    O modelo às vezes acerta a pose, mas aumenta tudo para encher o quadro.
+    """
+    vezes = desenho.width / CFG["lado"]
+    x0, y0, x1, y1 = _caixa(recortar(_pequena(desenho))[1], vezes)
+    bx0, by0, bx1, by1 = _caixa(_do_boneco(guia, direcao), vezes)
+    escala = (by1 - by0) / (y1 - y0)
+    if abs(escala - 1) < CFG["mesmo_tamanho"]:
+        return []
+    quadro = Image.new("RGB", desenho.size, "white")
+    menor = desenho.crop((x0, y0, x1, y1)).resize((round((x1 - x0) * escala), by1 - by0), Image.LANCZOS)
     quadro.paste(menor, ((bx0 + bx1 - menor.width) // 2, by0))
-    return quadro
+    return [quadro]
 
 
-def _silhueta(desenho, boneco):
+def _silhueta(desenho, pedido):
     """Perde o maior pedaço do desenho longe do boneco e o que falta dele, em partes da área do boneco."""
-    feito, pedido = recortar(desenho)[1], recortar(boneco)[1]
+    feito = recortar(desenho)[1]
     longe = feito & (ndimage.distance_transform_edt(~pedido) > CFG["folga"])
     manchas, _ = ndimage.label(longe)
     sobra = np.bincount(manchas[longe]).max(initial=0)
@@ -58,12 +67,13 @@ def _silhueta(desenho, boneco):
     return max(0.0, 1 - float((sobra + falta) / pedido.sum()))
 
 
-def _arma(desenho, boneco, onde, cores):
+def _arma(desenho, guia, direcao, cores):
     """1 quando a arma e o escudo aparecem no lugar deles: com as cores do boneco, ou pelo menos com cores que não são da roupa."""
     c = CFG["arma"]
-    onde = np.asarray(onde.resize(desenho.size)) > 127
+    onde = np.asarray(manequim.arma_na_pose(guia, direcao).resize(desenho.size)) > 127
     if onde.mean() < c["pouco"]:
         return 1.0
+    boneco = _pequena(manequim.na_pose(guia, direcao, cores))
     aqui, no_boneco = (para_lab(np.asarray(im)[onde]) for im in (desenho, boneco))
     roupa = [*cores.values(), np.array([1.0, 0, 0])]  # e o branco do fundo
     peso = np.array([c["claridade"], 1, 1])

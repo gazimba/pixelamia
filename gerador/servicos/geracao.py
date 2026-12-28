@@ -419,15 +419,15 @@ def _melhor_pose(pedido, pose, parado, folga, semente):
     boneco, sementes = manequim.na_pose(*pose), count(semente)
     parado = manequim.no_quadro_da_pose(parado, folga, boneco.size)
 
-    def nota(desenho):
-        return conferir_pose.nota(desenho, *pose)
-
-    def desenhar():
+    melhor = None
+    for _ in range(conferir_pose.CFG["tentativas"]):
         dado = motor.gerar(pedido, next(sementes), _enviar([boneco, parado]), boneco.size)
-        return _em_png(conferir_pose.ajustar(_abrir(dado), *pose)[0])
-
-    dado = _repetir(desenhar, nota, conferir_pose.CFG)
-    return dado, nota(_abrir(dado)) >= conferir_pose.CFG["minimo"]
+        desenho, nota = conferir_pose.ajustar(_abrir(dado), *pose)
+        if melhor is None or nota > melhor[1]:
+            melhor = desenho, nota
+        if nota >= conferir_pose.CFG["minimo"]:
+            break
+    return _em_png(melhor[0]), melhor[1] >= conferir_pose.CFG["minimo"]
 
 
 def _filmar_direcao(_, proj, ident, direcao, movimento):

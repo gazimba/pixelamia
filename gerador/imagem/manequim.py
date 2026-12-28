@@ -299,10 +299,15 @@ def na_pose(nome, direcao, cores):
     return _no_branco(pintar(cores, _ler(f"{nome}-{direcao}", "RGBA"), _ler(f"{nome}-{direcao}-partes", "L")))
 
 
+def silhueta_da_pose(nome, direcao):
+    """Onde há boneco, com o que ele segura."""
+    return Image.fromarray(_ler(f"{nome}-{direcao}", "RGBA")[..., 3])
+
+
 def arma_na_pose(nome, direcao):
     """Onde fica o que o boneco segura: o que aparece na foto e não é parte do corpo."""
     corpo = _ler(f"{nome}-{direcao}-partes", "L") > 0
-    return Image.fromarray(np.where(corpo, 0, _ler(f"{nome}-{direcao}", "RGBA")[..., 3]))
+    return Image.fromarray(np.where(corpo, 0, np.asarray(silhueta_da_pose(nome, direcao))))
 
 
 def _cabelo_no_peito(frente):

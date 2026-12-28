@@ -130,7 +130,7 @@ def test_quem_usa_capa_fica_no_boneco_que_a_veste():
 
 
 def test_direcoes_e_golpe_no_programa(api, pedidos, monkeypatch):
-    monkeypatch.setattr(geracao.conferir_pose, "nota", lambda *_, **__: 1)
+    monkeypatch.setattr(geracao.conferir_pose, "ajustar", lambda desenho, *_: (desenho, 1))
     proj, p = _criar(api)
     assert p["maos_livres"]
     api.post(f"/api/p/{proj}/personagens/{p['id']}/direcoes", json={"direcoes": ["esquerda", "cima"]})
