@@ -1,0 +1,28 @@
+name: instalação do zero
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [instalar.py, "*.bat", requirements.txt, gerador/servicos/motor.py, testes/instalacao_do_zero.py, .github/workflows/instalacao.yml]
+  schedule:
+    - cron: "0 9 1 * *"
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: prepara o programa
+        shell: cmd
+        run: |
+          call Instalar.bat --conferir < nul
+          if not exist .venv\requisitos.txt exit /b 1
+      - name: instala o motor e confere as peças
+        env:
+          PYTHONUTF8: "1"
+        run: .venv\Scripts\python.exe testes\instalacao_do_zero.py

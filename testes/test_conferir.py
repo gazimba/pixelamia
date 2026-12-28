@@ -33,11 +33,13 @@ def test_vista_certa_passa(direcao):
     ("rosto", lambda: _riscar(_pessoa("cima"), "ellipse", (330, 180, 438, 340), PELE)),
     ("cor", lambda: _pessoa("cima", roupa=(170, 40, 40))),
     ("sobra", lambda: _riscar(_pessoa("cima"), "ellipse", (10, 600, 140, 800), (120, 90, 60))),
+    ("mancha", lambda: _riscar(_pessoa("cima"), "rectangle", (370, 600, 400, 640), (200, 30, 40))),
     ("falta", lambda: _riscar(_pessoa("cima"), "rectangle", (545, 500, 767, 1000), "white")),
 ])
 def test_cada_erro_tem_o_seu_aviso(erro, errado):
     medidas = conferir.medir(errado(), _pessoa("baixo"), "cima")
-    assert [nome for nome, valor in medidas.items() if valor > 1] == [erro]
+    # roupa inteira de outra cor também é uma cor que não existe na frente
+    assert {nome for nome, valor in medidas.items() if valor > 1} - ({"mancha"} if erro == "cor" else set()) == {erro}
     assert conferir.nota(errado(), _pessoa("baixo"), "cima") < 1
 
 

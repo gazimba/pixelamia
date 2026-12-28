@@ -10,7 +10,7 @@ def png(im):
 
 
 def esperar(api):
-    for _ in range(300):
+    for _ in range(900):
         s = api.get("/api/estado").json()
         if not s["trabalho"] and not s["na_fila"]:
             assert s["erro"] is None

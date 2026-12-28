@@ -1,9 +1,11 @@
 """Confere uma vista desenhada pelo boneco 3D contra a frente do mesmo personagem.
 
 O boneco diz onde cada parte do corpo tem de estar, e a frente diz de que cor ela é. Assim dá para ver, sem outro modelo, o que mais dá
-errado: rosto nas costas, roupa que troca de cor, algo a mais do lado do corpo e braço que falta. Dedo torto ele não vê.
+errado: rosto nas costas, roupa que troca de cor, mancha de cor estranha, algo a mais do lado do corpo e braço que falta.
+Dedo torto ele não vê.
 """
 import numpy as np
+from scipy import ndimage
 
 from ..configuracao import CONFIG
 from . import manequim, vista
@@ -86,12 +88,32 @@ def _falta(desenho, _, direcao):
     return max(vazios)
 
 
+def _tons(desenho):
+    """O tom de cada ponto da figura, em quadradinhos do mapa de cores, e quais têm cor de verdade."""
+    c = CFG["mancha"]
+    rgb, m = (x[::c["passo"], ::c["passo"]] for x in recortar(desenho))
+    ab = para_lab(rgb)[..., 1:]
+    return tuple(np.moveaxis(((ab + 0.5) / c["tom"]).astype(int), -1, 0)), m, np.hypot(*np.moveaxis(ab, -1, 0)) > c["cinza"]
+
+
+def _mancha(desenho, frente, _):
+    """O tamanho da maior mancha de uma cor que não existe na frente."""
+    c, lado = CFG["mancha"], round(1 / CFG["mancha"]["tom"])
+    tons, m, _cor = _tons(frente)
+    quantos = np.zeros((lado, lado))
+    np.add.at(quantos, tuple(t[m] for t in tons), 1)
+    existe = ndimage.maximum_filter(quantos > c["raro"], 3)
+    tons, m, cor = _tons(desenho)
+    manchas, quantas = ndimage.label(ndimage.binary_opening(m & cor & ~existe[tons]), np.ones((3, 3)))
+    return float(max(np.bincount(manchas.ravel())[1:])) if quantas else 0.0
+
+
 def _parado_de_frente(desenho, frente, direcao):
     """De lado, quanto a silhueta continua igual à da frente."""
     return 1 - vista.virou(desenho, frente) if direcao == "esquerda" else 0.0
 
 
-MEDIDAS = {"rosto": _rosto, "cor": _troca_de_cor, "sobra": _sobra, "falta": _falta, "virar": _parado_de_frente}
+MEDIDAS = {"rosto": _rosto, "cor": _troca_de_cor, "sobra": _sobra, "falta": _falta, "virar": _parado_de_frente, "mancha": _mancha}
 
 
 def medir(desenho, frente, direcao):

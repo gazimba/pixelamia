@@ -259,7 +259,8 @@
     "cor": {"limite": {"cima": 0.05, "esquerda": 0.05}, "aviso": "a roupa mudou de cor", "partes": [["tronco"], ["braco", "antebraco"], ["coxa"], ["pe"]], "perto": 0.04, "pouco": 0.12, "passo": 7},
     "sobra": {"limite": {"cima": 0.02, "esquerda": 0.06}, "aviso": "há algo a mais ao lado do corpo", "folga": {"cima": 40, "esquerda": 80}, "da_frente": 25},
     "falta": {"limite": {"cima": 0.4, "esquerda": 0.4}, "aviso": "falta um pedaço de braço, mão ou perna", "partes": [["braco", "antebraco"], ["mao"], ["canela", "cano", "pe"]], "menor": 2000},
-    "virar": {"limite": {"cima": 1, "esquerda": 0.87}, "aviso": "o corpo não virou de lado"}
+    "virar": {"limite": {"cima": 1, "esquerda": 0.87}, "aviso": "o corpo não virou de lado"},
+    "mancha": {"limite": {"cima": 75, "esquerda": 75}, "aviso": "há uma mancha de uma cor que não existe na frente", "passo": 2, "tom": 0.02, "cinza": 0.06, "raro": 12}
   },
   "cabeca": {
     "topo": 80,
