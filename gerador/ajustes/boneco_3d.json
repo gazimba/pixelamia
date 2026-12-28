@@ -29,7 +29,7 @@
       "ataque": "fires the weapon forward in one short burst, the body shakes slightly with the recoil and returns to the starting pose, both hands stay on the weapon, no flash, no fire, no bullets in the picture"
     },
     {
-      "guia": "espada-longa",
+      "guia": "espada-longa", "golpe": true,
       "palavras": [
         "espada",
         "sword"
@@ -44,7 +44,7 @@
       ]
     },
     {
-      "guia": "espada-escudo",
+      "guia": "espada-escudo", "golpe": true,
       "palavras": [
         "espada",
         "sword",
@@ -63,7 +63,7 @@
       ]
     },
     {
-      "guia": "espada",
+      "guia": "espada", "golpe": true,
       "palavras": [
         "espada",
         "sword",
@@ -78,7 +78,7 @@
       ]
     },
     {
-      "guia": "machado-grande",
+      "guia": "machado-grande", "golpe": true,
       "palavras": [
         "machado",
         "martelo",
@@ -98,7 +98,7 @@
       ]
     },
     {
-      "guia": "machado",
+      "guia": "machado", "golpe": true,
       "palavras": [
         "machado",
         "martelo",
@@ -140,6 +140,25 @@
       ]
     }
   ],
+  "golpe": {
+    "folga": [128, 195],
+    "ordem": [1, 2, 3, 4, 5, 1],
+    "ms": 80,
+    "ritmo": [1.2, 2, 0.6, 2.6, 1.2, 1],
+    "faz": [
+      "stands ready with bent knees, the weapon held low",
+      "winds up for a strike, the weapon raised behind the head",
+      "starts the strike with a big step, the weapon swinging over the head",
+      "lands the strike in a long low lunge, the weapon swung all the way down",
+      "stands up again after the strike, the weapon in front of the body"
+    ],
+    "pedido": "Finish image 1 as a detailed drawing of the {tipo} of image 2: {texto}. {vista}, with the colors of the clothes: keep exactly its pose, the bent legs, both arms, both fists, the feet and the angle of the head, but with loose, thick clothes and a slim build. The {tipo} {faz}. The weapon is held exactly like in image 1: same object, same place, same angle, same length, gripped by a closed fist, and it appears only once. The {tipo} has exactly two arms and two hands. Image 2 is the same person standing still and only shows the head, the hair, the clothes, the colors and the way of drawing. {estilo}",
+    "vista": {
+      "baixo": "Image 1 is the body seen from the front, facing the viewer",
+      "esquerda": "Image 1 is the body seen strictly from the side, facing the left edge of the picture",
+      "cima": "Image 1 is the body seen from behind: only the back, no face"
+    }
+  },
   "gestos": [
     {
       "id": "apontar-relogio",

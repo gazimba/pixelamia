@@ -396,6 +396,19 @@ def _na_pose_3d(proj, ficha, direcao, pose):
     return personagens.no_lugar_do_parado(proj, ficha["id"], direcao, dado)
 
 
+def _golpear(_, proj, ident, direcao, movimento):
+    """Um golpe sem vídeo: cada pose do boneco 3D vira um desenho, e nenhum quadro sai borrado nem com o corpo virado."""
+    ficha, brutos = personagens.ler(proj, ident), personagens.brutos(proj, ident)
+    cores = manequim.cores_da_roupa(manequim.em_pe(brutos[personagens.FRENTE], no_lugar=True))
+    semente, golpe = semente_nova(), boneco3d.CFG["golpe"]
+    sprites = []
+    for guia, pedido in boneco3d.poses_do_golpe(ficha, direcao, movimento["golpe"]):
+        enviadas = _enviar([manequim.na_pose(guia, direcao, cores), brutos[direcao]])
+        dado = motor.gerar(pedido, semente, enviadas, manequim.TAMANHO_DA_POSE)
+        sprites.append(personagens.golpe_no_lugar(proj, ident, direcao, dado, golpe["folga"]))
+    personagens.por_quadros(proj, ident, direcao, movimento, [sprites[n - 1] for n in golpe["ordem"]])
+
+
 def _filmar_direcao(_, proj, ident, direcao, movimento):
     ficha = boneco3d.para_mover(personagens.ler(proj, ident), movimento["id"])
     with Image.open(personagens.pasta(proj, ident) / f"{direcao}.png") as im:
@@ -411,11 +424,22 @@ def _filmar_direcao(_, proj, ident, direcao, movimento):
     ultimo = inicio if personagens.termina_como_comeca(direcao, movimento) else None
     if fim:
         ultimo = motor.enviar(personagens.comeco_do_filme(fim, fundo), "pixelamia-fim.png")
+    filmar = partial(motor.filmar, personagens.filme_de(comeco), pedido, inicio=inicio, fim=ultimo)
+    quadros, ruins = _melhor_filme(filmar, partial(personagens.conferir_filme, proj, ident, direcao, movimento, comeco=comeco, fim=fim))
+    personagens.por_movimento(proj, ident, direcao, movimento, quadros, poses, comeco, fim, ruins)
+
+
+def _melhor_filme(filmar, conferir):
+    """Filma de novo enquanto houver quadro errado, até o limite, e fica com o vídeo que tem menos: (quadros, os errados)."""
+    melhor = None
     for _ in range(CONFIG["gesto"]["tentativas"]):
-        quadros = motor.filmar(personagens.filme_de(comeco), pedido, semente_nova(), inicio, fim=ultimo)
-        if personagens.gesto_certo(proj, ident, direcao, movimento, quadros, comeco):
+        quadros = filmar(semente=semente_nova())
+        ruins, gesto_certo = conferir(quadros)
+        if melhor is None or (not gesto_certo, len(ruins)) < melhor[0]:
+            melhor = (not gesto_certo, len(ruins)), quadros, ruins
+        if gesto_certo and not ruins:
             break
-    personagens.por_movimento(proj, ident, direcao, movimento, quadros, poses, comeco, fim)
+    return melhor[1:]
 
 
 def ler_folha(imagem):
@@ -518,6 +542,9 @@ def pedir_movimento(proj, ident, nome, direcoes, texto=None):
     quais = personagens.desenhadas(direcoes)
     if any(d not in ficha["direcoes"] for d in quais):
         raise ErroDePedido("Crie essa direção antes de animar.")
-    exigir_video()
-    passos = [partial(_filmar_direcao, proj=proj, ident=ident, direcao=d, movimento=movimento) for d in quais]
-    fila.por(Trabalho(proj, f"{movimento['nome']}: {ficha['texto']}", passos, filme=True))
+    golpe = "golpe" in movimento
+    if not golpe:
+        exigir_video()
+    fazer = _golpear if golpe else _filmar_direcao
+    passos = [partial(fazer, proj=proj, ident=ident, direcao=d, movimento=movimento) for d in quais]
+    fila.por(Trabalho(proj, f"{movimento['nome']}: {ficha['texto']}", passos, filme=not golpe))

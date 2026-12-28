@@ -123,6 +123,14 @@ function movimentosDe(i) {
 function dicaDoMovimento(feito) {
   if (!cfg.video_pronto && mov !== 'parado')
     return 'Falta o modelo que faz os movimentos. Feche o programa e abra "Instalar personagens.bat".'
+  const olhar = Object.entries(feito?.olhar || {})
+  if (olhar.length) {
+    const onde = olhar.map(([d, quadros]) => {
+      const nome = cfg.direcoes.find(x => x.id === d).nome.toLowerCase()
+      return `${nome} (${quadros.length > 1 ? 'quadros' : 'quadro'} ${quadros.join(', ')})`
+    })
+    return `Olhe de novo: a cabeça parece errada em ${onde.join(' e ')}. Clique na direção e depois em Refazer.`
+  }
   if (feito) return 'Alguma direção saiu ruim? Clique nela e depois em Refazer.'
   if (mov === 'parado') return 'Escolha um movimento para animar.'
   return 'Leva alguns minutos. Dá para fazer outras coisas enquanto espera, menos jogar.'

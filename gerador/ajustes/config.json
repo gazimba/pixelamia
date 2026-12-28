@@ -262,6 +262,7 @@
     "virar": {"limite": {"cima": 1, "esquerda": 0.87}, "aviso": "o corpo não virou de lado"},
     "mancha": {"limite": {"cima": 75, "esquerda": 75}, "aviso": "há uma mancha de uma cor que não existe na frente", "passo": 2, "tom": 0.02, "cinza": 0.06, "raro": 12}
   },
+  "conferir_movimento": {"cabeca": 0.135, "altura": 28, "folga": 4, "limite": 25},
   "cabeca": {
     "topo": 80,
     "queixo": 222,
@@ -541,7 +542,7 @@
           {"tamanho": 0.66, "texto": {"esquerda": "rolling over the back in the middle of a forward roll to the left, seen strictly from the side, still curled up: the round upper back touches the ground, the chin on the chest, the head on the right side of the picture, both knees together close to the face, both boots together up in the air on the left side of the picture, the arms around the knees"}},
           {"tamanho": 0.56, "do_outro_lado": true, "so_as_costas": true, "texto": {
             "baixo": "curled up into a tight round ball, crouching on the ground, seen from the front, the head tucked down so that only the top of the hair is visible and no face, the knees against the chest, both arms around the knees, both boots flat on the ground",
-            "cima": "curled up into a tight round ball on the ground, seen from behind, kneeling with the head tucked down on the far side and hidden, the round back on top, the soles of both boots at the bottom toward the viewer, no face visible"}}
+            "cima": "curled up into a tight round ball, squatting on the ground, seen exactly from behind and symmetrical, the head tucked down on the far side and hidden, the round back in the middle, the arms around the knees and out of sight, both boots flat on the ground side by side at the bottom, seen from the heel"}}
         ]}
     ],
     "movimento_inventado": {"repete": false, "quadros": 8, "ms": 90},

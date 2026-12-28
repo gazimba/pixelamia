@@ -141,10 +141,26 @@ def test_direcoes_e_golpe_no_programa(api, pedidos):
         r = api.post(f"/api/p/{proj}/personagens/{p['id']}/movimento", json={"movimento": movimento, "direcoes": ["esquerda"]})
         assert r.status_code == 200
     esperar(api)
-    golpe, gesto = [x for x in pedidos if x.startswith("Finish image 1")]
-    assert "weapon is held" in golpe and "smartwatch" in gesto
+    *golpe, gesto = [x for x in pedidos if x.startswith("Finish image 1")]
+    assert len(golpe) == 5 and all("weapon is held" in x for x in golpe) and "smartwatch" in gesto
     feitos = personagens.ler(proj, p["id"])["movimentos"]
+    assert feitos["atacar"]["quadros"] == len(feitos["atacar"]["tempos"]) == 6
     assert set(feitos) == {"atacar", "apontar-relogio", "andar"} and feitos["apontar-relogio"]["direcoes"] == ["esquerda", "direita"]
+
+
+@pytest.mark.parametrize("ficha, guia", [
+    ({}, "golpe-espada-escudo"), ({"cabeca": 1.45}, "golpe-cabeca-espada-escudo"), ({"texto": "anão, machado"}, "golpe-machado"),
+    ({"texto": "guarda com lança"}, None), ({"texto": "rei de capa vermelha, espada"}, None), ({"em_pe": False}, None)])
+def test_golpe_desenhado_pose_por_pose(ficha, guia):
+    ficha = GUERREIRA | {"em_pe": True} | ficha
+    movimento = boneco3d.ajustar(ficha, personagens.escolher_movimento(ficha, "atacar"))
+    assert movimento.get("golpe") == guia
+    if guia:
+        cores = {"tronco": np.array([0.5, 0, 0])}
+        for direcao in personagens.DESENHADAS:
+            poses = boneco3d.poses_do_golpe(ficha, direcao, guia)
+            assert len(poses) == 5 and all("{" not in pedido for _, pedido in poses)
+            assert all(manequim.na_pose(g, direcao, cores).size == manequim.TAMANHO_DA_POSE for g, _ in poses)
 
 
 def test_gesto_so_para_quem_tem_as_maos_livres():

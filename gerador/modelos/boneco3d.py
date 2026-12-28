@@ -40,8 +40,12 @@ def para_mover(ficha, movimento):
 
 def ajustar(ficha, movimento):
     """O movimento com o jeito próprio da arma, quando ela tem um."""
-    arma = _arma(ficha, movimento["id"])
-    return movimento | ({"texto": arma["ataque"], "por_vista": {}} if arma and "ataque" in arma else {})
+    arma = _arma(ficha, movimento["id"]) or {}
+    if arma.get("golpe") and usa(ficha) and ficha.get("em_pe"):
+        c = CFG["golpe"]
+        guia = ("golpe-cabeca-" if "cabeca" in ficha else "golpe-") + arma["guia"]
+        return movimento | {"golpe": guia, "quadros": len(c["ordem"]), "ms": c["ms"], "ritmo": c["ritmo"]}
+    return movimento | ({"texto": arma["ataque"], "por_vista": {}} if "ataque" in arma else {})
 
 
 def pose(ficha, movimento):
@@ -57,6 +61,13 @@ def pose(ficha, movimento):
 def _pedido(qual, ficha, direcao, **partes):
     return personagens.montar(CFG["pedidos"][qual][direcao], **partes, tipo=personagens.CORPOS[ficha["corpo"]]["tipo"],
                               estilo=personagens.copia(ficha), texto=traduzir(ficha["texto"]))
+
+
+def poses_do_golpe(ficha, direcao, golpe):
+    """O que desenhar para um golpe: [(o guia do boneco 3D, o pedido)], na ordem das poses."""
+    c, corpo = CFG["golpe"], personagens.CORPOS[ficha["corpo"]]
+    partes = {"tipo": corpo["tipo"], "texto": traduzir(ficha["texto"]), "vista": c["vista"][direcao], "estilo": personagens.copia(ficha)}
+    return [(f"{golpe}-{n}", personagens.montar(c["pedido"], faz=faz, **partes)) for n, faz in enumerate(c["faz"], 1)]
 
 
 def com_relogio(ficha):

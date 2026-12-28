@@ -17,7 +17,7 @@ def _suave(t):
     return t * t * (3 - 2 * t)
 
 
-def _subida(vezes):
+def subida(vezes):
     """Quantas linhas a imagem ganha em cima, para o topo da cabeça caber."""
     return round((vezes - 1) * (CFG["queixo"] - CFG["topo"]))
 
@@ -32,7 +32,7 @@ def _de_onde(x, y, vezes, meio):
 
 def aumentar(desenho, vezes, vista):
     """`desenho`: um personagem no quadrado de `manequim.no_quadrado`. `vista`: "frente", "lado" ou "costas"."""
-    a, sobe = np.asarray(desenho.convert("RGB")), _subida(vezes)
+    a, sobe = np.asarray(desenho.convert("RGB")), subida(vezes)
     y, x = np.mgrid[-sobe:a.shape[0], :a.shape[1]]
     de_x, de_y = _de_onde(x, y, vezes, CFG["meio"][vista])
     return Image.fromarray(np.dstack([ndimage.map_coordinates(a[..., c], [de_y, de_x], order=1, cval=255) for c in range(3)]))
@@ -40,7 +40,7 @@ def aumentar(desenho, vezes, vista):
 
 def no_original(circulos, vezes, vista):
     """Círculos (x, y, raio) marcados no desenho aumentado, no lugar deles no original."""
-    sobe, prontos = _subida(vezes), []
+    sobe, prontos = subida(vezes), []
     for x, y, raio in circulos:
         (de, ate), (cy, _) = _de_onde(np.array([x - raio, x + raio]), np.full(2, y - sobe), vezes, CFG["meio"][vista])
         prontos.append((float(de + ate) / 2, float(cy), float(ate - de) / 2))

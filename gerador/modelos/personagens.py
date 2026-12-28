@@ -19,7 +19,7 @@ from PIL import Image, ImageOps
 
 from ..configuracao import BONECO_3D, CONFIG, IDEIAS, VESTIARIO
 from ..erros import AgoraNao, ErroDePedido, NaoExiste
-from ..imagem import armas, bonecos, cabeca, capa, empunhar, liso, remendo
+from ..imagem import armas, bonecos, cabeca, capa, conferir_movimento, empunhar, liso, remendo
 from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno, ponta_da_frente
 from ..imagem.ciclo import cambalhota, com_as_cores_de, cores_de, rolamento, sprites_do_filme
@@ -622,11 +622,31 @@ def _canto(ficha, direcao, bruto):
 
 def no_lugar_do_parado(proj, ident, direcao, dado):
     """Outro desenho grande da mesma direção, como sprite e com o corpo no mesmo ponto da tela que o do parado."""
-    d, ficha = pasta(proj, ident), ler(proj, ident)
+    ficha = ler(proj, ident)
+    canto = _canto(ficha, direcao, Image.open(io.BytesIO(dado)).convert("RGB"))
+    return _por_no_lugar(proj, ficha, direcao, pequeno(proj, ficha, direcao, dado), canto)
+
+
+def golpe_no_lugar(proj, ident, direcao, dado, folga):
+    """A pose de um golpe como sprite, com os pés onde o parado os tem.
+
+    folga: quantos pontos o desenho tem a mais à esquerda e em cima, para caber a arma. No adulto em pixel art o boneco do golpe já vem
+    com a cabeça maior, porque nele ela sai do lugar em que o aumento de sempre a procura.
+    """
+    ficha = ler(proj, ident)
+    como_veio = {k: v for k, v in ficha.items() if k != "cabeca"}
+    canto = _canto(como_veio, direcao, Image.open(io.BytesIO(dado)).convert("RGB")) - folga
+    canto[1] += cabeca.subida(ficha["cabeca"]) if "cabeca" in ficha else 0
+    return _por_no_lugar(proj, ficha, direcao, pequeno(proj, como_veio, direcao, dado), canto)
+
+
+def _por_no_lugar(proj, ficha, direcao, sprite, canto):
+    """Pinta o sprite com as cores do personagem e o põe na tela. `canto`: onde ele começa, em pontos do desenho grande."""
+    d = pasta(proj, ficha["id"])
     parado = Image.open(d / f"{direcao}.png").convert("RGBA")
-    novo_, antes = (Image.open(x).convert("RGB") for x in (io.BytesIO(dado), d / f"{direcao}-bruto.png"))
-    sprite = _pintados(proj, ficha, [pequeno(proj, ficha, direcao, dado)])[0]
-    andou = np.round((_canto(ficha, direcao, novo_) - _canto(ficha, direcao, antes)) / ficha["passo"]).astype(int)
+    antes = _canto(ficha, direcao, Image.open(d / f"{direcao}-bruto.png").convert("RGB"))
+    andou = np.round((canto - antes) / ficha["passo"]).astype(int)
+    sprite = _pintados(proj, ficha, [sprite])[0]
     tela = Image.new("RGBA", parado.size)
     tela.paste(sprite.crop(sprite.getbbox()), tuple(int(v) for v in np.array(parado.getbbox()[:2]) + andou))
     return tela
@@ -801,6 +821,15 @@ def gesto_certo(proj, ident, direcao, mov, quadros, comeco=None):
     return not _confere_gesto(direcao, mov) or ida_e_volta(_do_filme(proj, ident, direcao, mov, quadros, comeco))[1]
 
 
+def conferir_filme(proj, ident, direcao, mov, quadros, comeco=None, fim=None):
+    """(os quadros em que a cabeça saiu errada, contados a partir de 1; se o gesto da arma está certo)."""
+    ruins = []
+    if ler(proj, ident).get("em_pe") and conferir_movimento.confere(mov):
+        parado = comeco or Image.open(pasta(proj, ident) / f"{direcao}.png").convert("RGBA")
+        ruins = conferir_movimento.quadros_ruins(_do_filme(proj, ident, direcao, mov, quadros, comeco, fim), parado)
+    return ruins, gesto_certo(proj, ident, direcao, mov, quadros, comeco)
+
+
 def _confere_gesto(direcao, mov):
     return mov.get("ida_e_volta") and DIRECOES[direcao].get("rosto") == "lado"
 
@@ -822,11 +851,12 @@ def _do_filme(proj, ident, direcao, mov, quadros, comeco=None, fim=None):
     return ir_e_voltar(s, mov["quadros"])
 
 
-def por_movimento(proj, ident, direcao, mov, quadros, poses=(), comeco=None, fim=None):
+def por_movimento(proj, ident, direcao, mov, quadros, poses=(), comeco=None, fim=None, ruins=()):
     """Transforma o vídeo em sprites. `mov` traz id, nome, repete, quadros, ms e texto.
 
     poses: os desenhos grandes das poses do movimento, na ordem de `mov["poses"]`, para o que o vídeo não sabe fazer.
     comeco e fim: os sprites em que o vídeo começou e acabou, quando não são o parado.
+    ruins: os quadros que a conferência recusou, para a tela avisar.
     """
     ficha = ler(proj, ident)
     d = pasta(proj, ident)
@@ -839,15 +869,29 @@ def por_movimento(proj, ident, direcao, mov, quadros, poses=(), comeco=None, fim
         s = rolamento(s, [_pose_pequena(proj, ficha, dado, p) for p, dado in zip(poses_de(ficha, mov, direcao), poses)])
     elif mov.get("giros") and DIRECOES[direcao].get("rosto") == "lado":
         s = cambalhota(s, mov["giros"])
+    _guardar_movimento(proj, ficha, direcao, mov, s, ruins)
+
+
+def por_quadros(proj, ident, direcao, mov, quadros):
+    """Guarda um movimento que já veio pronto, quadro a quadro."""
+    _guardar_movimento(proj, ler(proj, ident), direcao, mov, quadros)
+
+
+def _guardar_movimento(proj, ficha, direcao, mov, s, ruins=()):
+    d = pasta(proj, ficha["id"])
     if "rastro" in mov and not e_liso(ficha):
         folha(s).save(_limpo(d, mov["id"], direcao))
         s = _com_rastro(s, direcao) if mov["rastro"] else s
     _gravar_tira(d, mov["id"], direcao, s)
-    prontas = {direcao} | {outra for outra, v in DIRECOES.items() if v.get("espelho") == direcao}
+    espelhos = {direcao} | {outra for outra, v in DIRECOES.items() if v.get("espelho") == direcao}
+    prontas = set(espelhos)
     velho = ficha["movimentos"].get(mov["id"], {})
     prontas |= set(velho.get("direcoes", ())) if velho.get("quadros") == mov["quadros"] else set()
     ficha["movimentos"][mov["id"]] = {k: mov[k] for k in ("nome", "quadros", "ms", "texto", "repete")} | {
         "tempos": tempos(mov), "direcoes": [x for x in DIRECOES if x in prontas]}
+    olhar = {d: q for d, q in velho.get("olhar", {}).items() if d in prontas - espelhos} | {d: list(ruins) for d in espelhos if ruins}
+    if olhar:
+        ficha["movimentos"][mov["id"]]["olhar"] = olhar
     if "rastro" in mov and not e_liso(ficha):
         ficha["movimentos"][mov["id"]]["rastro"] = mov["rastro"]
     ficha.update(versao=ficha["versao"] + 1, salvo=None)
