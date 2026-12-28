@@ -34,9 +34,9 @@ def _relogio():
 
 
 def _na_cor(rgb, cor):
-    """Onde está o tom da mão, sem ligar para a sombra."""
-    lab = para_lab(rgb)
-    return (np.hypot(*(lab - cor)[..., 1:].transpose(2, 0, 1)) < CFG["mesmo_tom"]) & (lab[..., 0] > CFG["traco"])
+    """Onde está o tom da mão, com a sombra dela. O marrom e o verde-oliva têm o matiz de uma pele clara, mas são bem mais escuros."""
+    lab, menor_luz = para_lab(rgb), max(CFG["traco"], cor[0] * CFG["mesma_luz"])
+    return (np.hypot(*(lab - cor)[..., 1:].transpose(2, 0, 1)) < CFG["mesmo_tom"]) & (lab[..., 0] > menor_luz)
 
 
 def _sem_o_friso(na_cor, altura):

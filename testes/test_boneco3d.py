@@ -229,3 +229,10 @@ def test_a_nuca_aparece_em_quem_tem_cabelo_curto():
     cores = {nome: para_lab(np.array(cor)) for nome, cor in CORES.items()} | {"nuca": para_lab(np.array([240, 200, 170]))}
     costas = np.asarray(manequim.vestido("cima", cores)).astype(int)
     assert np.abs(costas[310, 384] - [240, 200, 170]).max() < 60 and np.abs(costas[200, 384] - costas[310, 384]).max() > 60
+
+
+def test_a_mao_clara_e_achada_ao_lado_da_manga_oliva_e_da_calca_marrom():
+    roupa = {"mao": [250, 232, 214], "antebraco": [146, 144, 104], "braco": [146, 144, 104], "coxa": [100, 66, 48]}
+    cores = {nome: para_lab(np.array(roupa.get(nome, cor))) for nome, cor in CORES.items()}
+    costas = manequim.vestido("cima", cores)
+    assert maos.fechar(costas, "cima") is not costas

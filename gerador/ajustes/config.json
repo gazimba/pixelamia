@@ -276,6 +276,7 @@
     "folga": [30, 20, 45],
     "mesmo_tom": 0.035,
     "traco": 0.25,
+    "mesma_luz": 0.74,
     "risco": 6,
     "friso": 0.25,
     "dentro_do_traco": 1.8,
