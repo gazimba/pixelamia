@@ -266,10 +266,10 @@
         },
         {
           "palavras": ["jaqueta", "jacket", "camiseta", "moletom", "hoodie", "jeans", "tenis", "sneakers"],
-          "texto": "the back of the top in one piece down to its hem, as long as in image 1, then the seat of the trousers with a center seam and two back pockets of the trousers, soft creases behind the knees, the boots seen from the heel, their shafts as high as in image 1"
+          "texto": "the back of the top in one piece down to its hem, as long as in image 1, without any pocket on it, then the seat of the trousers with a center seam and two matching back pockets, left and right, soft creases behind the knees, the boots seen from the heel, their shafts as high as in image 1"
         },
         {
-          "texto": "the back of the top in one piece down to its hem, as long as in image 1, then the seat of the trousers with a center seam, plain, without pockets, soft creases behind the knees, the boots seen from the heel, their shafts as high as in image 1"
+          "texto": "the back of the top in one piece down to its hem, as long as in image 1, without any pocket on it, then the seat of the trousers with a center seam, plain, without pockets, soft creases behind the knees, the boots seen from the heel, their shafts as high as in image 1"
         }
       ]
     },
