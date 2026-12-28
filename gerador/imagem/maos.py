@@ -231,6 +231,17 @@ def cor(frente):
     return _tom(rgb.astype(float), list(maos.values())) if maos else None
 
 
+def _sem_vao_claro(rgb, figura, mao, tom):
+    """O vão entre os dedos com a cor do fundo vira sombra: recortado, ele seria um ponto branco no meio da mão."""
+    c = CFG["vao"]
+    inteira = ndimage.binary_fill_holes(ndimage.binary_closing(mao, iterations=c["fecha"]))
+    vao = ndimage.binary_opening(inteira & figura & (rgb.min(-1) > c["claro"]), iterations=2)  # um brilho na unha é menor que isso
+    if vao.any():
+        beira = ndimage.binary_dilation(vao, iterations=4) & (rgb.min(-1) > c["beira"])
+        rgb = np.where((vao | beira)[..., None], tom * c["sombra"], rgb)
+    return rgb
+
+
 def fechar(desenho, direcao, relogio=False, tom=None):
     """O desenho com as mãos certas e, se ele usa, o relógio no pulso.
 
@@ -242,6 +253,8 @@ def fechar(desenho, direcao, relogio=False, tom=None):
         return desenho
     do_relogio = CFG["relogio"]["lado"][direcao]
     novo = rgb.astype(float)
+    for mao in maos.values():
+        novo = _sem_vao_claro(novo, figura, mao, _tom(novo, [mao]))
     if direcao in CFG["direcoes"]:
         tom = _tom(novo, list(maos.values())) if tom is None else tom
         for lado, mao in maos.items():

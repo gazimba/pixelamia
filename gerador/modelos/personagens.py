@@ -27,6 +27,7 @@ from ..imagem.cores import INTENSIDADES, intensidade, pintar, pintar_liso
 from ..imagem.gesto import ida_e_volta, ir_e_voltar
 from ..imagem.rastro import com_rastro
 from ..imagem.reduzir import passo_para, passo_pela_area, recortar, reduzir, reduzir_serie
+from ..imagem.um_braco import so_o_braco
 from ..textos import temas
 from ..textos.dicionario import cita, traduzir, trecho
 from . import projetos
@@ -810,10 +811,15 @@ def _do_filme(proj, ident, direcao, mov, quadros, comeco=None, fim=None):
     abertos = [Image.open(io.BytesIO(q)).convert("RGB") for q in quadros]
     quantos = mov["quadros"] * (2 if fim else 1)
     if e_liso(ler(proj, ident)):
-        s = liso.do_filme(abertos, parado, quantos, mov["repete"])
+        s = liso.do_filme(abertos, parado, quantos, mov["repete"], fim)
     else:
         s = sprites_do_filme(abertos, parado, quantos, mov["repete"], tambem=fim)
-    return ir_e_voltar([*s, fim], mov["quadros"]) if fim else s
+    if not fim:
+        return s
+    s = [*s, fim]
+    if "lado" in mov:
+        s = [so_o_braco(q, parado, direcao, mov["lado"][direcao]) for q in s]
+    return ir_e_voltar(s, mov["quadros"])
 
 
 def por_movimento(proj, ident, direcao, mov, quadros, poses=(), comeco=None, fim=None):

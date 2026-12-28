@@ -316,6 +316,7 @@
   },
   "maos": {
     "direcoes": ["cima"],
+    "vao": {"claro": 235, "beira": 185, "fecha": 4, "sombra": 0.5},
     "folga": [30, 20, 45],
     "mesmo_tom": 0.035,
     "traco": 0.25,
@@ -340,10 +341,15 @@
     "relogio": { "lado": { "baixo": 1, "cima": 0, "esquerda": 1 }, "largura": 1.12, "abaixo": 0.04,
       "perfil": { "direcoes": ["baixo", "cima"], "largura": 1.34, "por_dentro": 0.05 } }
   },
+  "um_braco": {"queixo": -0.04, "folga": 0.03, "emenda": [0.05, 0.35]},
   "liso": {
     "cisco": 0.002,
     "fundo": [30, 90],
-    "miniatura": 128
+    "miniatura": 128,
+    "tom": 0.01,
+    "raro": 6,
+    "cheio": 200,
+    "vizinhos": 1
   },
   "gesto": {
     "tentativas": 2,
