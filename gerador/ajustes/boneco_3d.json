@@ -169,7 +169,8 @@
         "ordem": [1, 2, 3, 4, 5, 6, 7, 8],
         "ms": 100,
         "ritmo": [],
-        "maos": "Both hands are empty and relaxed. The {tipo} has exactly two arms, swinging with the steps like in image 1",
+        "maos": "Both hands are empty and relaxed. The {tipo} has exactly two arms, swinging with the steps like in image 1{relogio}",
+        "com_relogio": ". A smartwatch is on one wrist, exactly where image 1 shows it, over the end of the sleeve",
         "poses": [
           {"faz": "walks: one long step, the heel of the front boot touching the ground"},
           {"faz": "walks: the front boot flat on the ground, the heel of the back boot lifted"},
