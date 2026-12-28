@@ -277,12 +277,16 @@ def so_a_roupa(frente, direcao):
         cintura = np.nonzero((partes == PARTES["coxa"]).any(1))[0][0]
         testa, com_transpasse, embaixo = CFG["rosto_e_peito"]
         # a túnica comprida costuma cruzar no peito; em outras roupas a faixa larga apagaria a couraça e as tranças
-        no_peito = com_transpasse if largura_das_pernas(frente) is None else embaixo
+        larga = largura_das_pernas(frente) is None
+        no_peito = com_transpasse if larga else embaixo
         for linhas, faixa in ((np.s_[round(cabeca[0] + testa * np.ptp(cabeca)):cintura], no_peito), (np.s_[cintura:], embaixo)):
             largura = round(faixa * partes.shape[1])
             a[linhas, meio - largura:meio + largura] = 255
         a[_cabelo_no_peito(frente)] = 255
         fim = np.nonzero((partes == PARTES["pe"]).any(1))[0][0] - CFG["folga_do_pe"]
+        canela = np.nonzero((partes == PARTES["canela"]).any(1))[0]
+        if larga and not recortar(frente)[1][canela[len(canela) // 2]:canela[-1], meio].any():
+            fim = canela[0] - CFG["folga_do_joelho"]  # armadura: a joelheira só existe na frente. A saia comprida tapa o meio e fica
     roupa = Image.fromarray(a[:fim])
     # menor que o boneco, ela mostra os tecidos sem servir de molde para a pose, e o desenho sai mais rápido
     return roupa.resize([round(lado * CFG["escala_da_roupa"]) for lado in roupa.size], Image.LANCZOS)

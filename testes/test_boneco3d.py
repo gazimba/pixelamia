@@ -80,6 +80,14 @@ def test_a_tranca_que_cai_no_peito_nao_vai_para_as_costas():
     assert vermelho[int(765 * escala):int(785 * escala)].any()
 
 
+def test_a_joelheira_da_frente_nao_vai_para_as_costas_mas_a_saia_comprida_fica():
+    calca, saia = manequim.cinza("baixo"), manequim.cinza("baixo")
+    ImageDraw.Draw(calca).rectangle((290, 680, 480, 1070), fill=(70, 90, 80))  # bufante, junta as pernas até o joelho
+    ImageDraw.Draw(saia).rectangle((250, 680, 520, 1300), fill=(40, 60, 140))
+    da_calca, da_saia = (manequim.so_a_roupa(f, "cima").height / manequim.CFG["escala_da_roupa"] for f in (calca, saia))
+    assert da_calca < 1000 and da_saia > 1200
+
+
 def test_personagem_antigo_fica_do_tamanho_do_boneco():
     antigo = Image.new("RGB", (1024, 1024), "white")
     ImageDraw.Draw(antigo).rectangle((450, 300, 570, 800), fill=(60, 90, 140))

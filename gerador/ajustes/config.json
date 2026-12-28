@@ -267,6 +267,7 @@
     },
     "folga_da_mao": [30, 90, 33],
     "folga_do_pe": 105,
+    "folga_do_joelho": 60,
     "pernas": { "folga": 25, "ate": 170, "juntas": 0.3, "liso": 6, "maximo": 1.9, "aos_poucos": 70, "no_pe": 20, "entre": 5 },
     "barra": { "de": 65, "ate": 110, "claridade": 0.2, "liso": 9, "menor": 40 },
     "cano": { "risco": 0.3, "curva": 21, "beira": 13, "de_lado_a_lado": 0.8, "traco": 3, "cor": [22, 22, 26] },
