@@ -2,12 +2,13 @@
 import io
 import random
 from functools import partial
+from itertools import count
 
 from PIL import Image
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
-from ..imagem import armas, capa, conferir, empunhar, folha, grade, manequim, maos, punho, remendo, vista
+from ..imagem import armas, capa, conferir, conferir_pose, empunhar, folha, grade, manequim, maos, punho, remendo, vista
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
 from ..modelos import boneco3d, objetos, personagens, projetos, vestiario
@@ -396,17 +397,29 @@ def _na_pose_3d(proj, ficha, direcao, pose):
     return personagens.no_lugar_do_parado(proj, ficha["id"], direcao, dado)
 
 
-def _golpear(_, proj, ident, direcao, movimento):
-    """Um golpe sem vídeo: cada pose do boneco 3D vira um desenho, e nenhum quadro sai borrado nem com o corpo virado."""
-    ficha, brutos = personagens.ler(proj, ident), personagens.brutos(proj, ident)
+def _desenhar_movimento(_, proj, ident, direcao, movimento):
+    """Um movimento sem vídeo: cada pose do boneco 3D vira um desenho, e nenhum quadro sai borrado nem com o corpo virado."""
+    ficha, brutos = boneco3d.para_mover(personagens.ler(proj, ident), movimento["id"]), personagens.brutos(proj, ident)
+    folga, semente = boneco3d.CFG["quadro_a_quadro"]["folga"], semente_nova()
     cores = manequim.cores_da_roupa(manequim.em_pe(brutos[personagens.FRENTE], no_lugar=True))
-    semente, golpe = semente_nova(), boneco3d.CFG["golpe"]
-    sprites = []
-    for guia, pedido in boneco3d.poses_do_golpe(ficha, direcao, movimento["golpe"]):
-        enviadas = _enviar([manequim.na_pose(guia, direcao, cores), brutos[direcao]])
-        dado = motor.gerar(pedido, semente, enviadas, manequim.TAMANHO_DA_POSE)
-        sprites.append(personagens.golpe_no_lugar(proj, ident, direcao, dado, golpe["folga"]))
-    personagens.por_quadros(proj, ident, direcao, movimento, [sprites[n - 1] for n in golpe["ordem"]])
+    parado = manequim.no_quadro_da_pose(brutos[direcao], folga)
+    sprites, ruins = [], []
+    for n, (guia, pedido) in enumerate(boneco3d.poses_desenhadas(ficha, direcao, movimento), 1):
+        dado, certa = _melhor_pose(pedido, manequim.na_pose(guia, direcao, cores), parado, semente)
+        sprites.append(personagens.pose_no_lugar(proj, ident, direcao, dado, folga))
+        ruins += [] if certa else [i for i, pose in enumerate(movimento["ordem"], 1) if pose == n]
+    personagens.por_quadros(proj, ident, direcao, movimento, [sprites[n - 1] for n in movimento["ordem"]], sorted(ruins))
+
+
+def _melhor_pose(pedido, boneco, parado, semente):
+    """Desenha a pose de novo enquanto ela fugir do boneco, até o limite: (o melhor desenho, se ele está certo).
+
+    Todas as poses começam da mesma semente, para a roupa mudar pouco de um quadro para o outro.
+    """
+    nota, sementes = partial(conferir_pose.nota, boneco=boneco), count(semente)
+    dado = _repetir(lambda: motor.gerar(pedido, next(sementes), _enviar([boneco, parado]), manequim.TAMANHO_DA_POSE),
+                    nota, conferir_pose.CFG)
+    return dado, nota(_abrir(dado)) >= conferir_pose.CFG["minimo"]
 
 
 def _filmar_direcao(_, proj, ident, direcao, movimento):
@@ -542,9 +555,9 @@ def pedir_movimento(proj, ident, nome, direcoes, texto=None):
     quais = personagens.desenhadas(direcoes)
     if any(d not in ficha["direcoes"] for d in quais):
         raise ErroDePedido("Crie essa direção antes de animar.")
-    golpe = "golpe" in movimento
-    if not golpe:
+    desenhado = "guias" in movimento
+    if not desenhado:
         exigir_video()
-    fazer = _golpear if golpe else _filmar_direcao
+    fazer = _desenhar_movimento if desenhado else _filmar_direcao
     passos = [partial(fazer, proj=proj, ident=ident, direcao=d, movimento=movimento) for d in quais]
-    fila.por(Trabalho(proj, f"{movimento['nome']}: {ficha['texto']}", passos, filme=not golpe))
+    fila.por(Trabalho(proj, f"{movimento['nome']}: {ficha['texto']}", passos, filme=not desenhado))

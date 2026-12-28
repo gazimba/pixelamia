@@ -140,23 +140,47 @@
       ]
     }
   ],
-  "golpe": {
+  "quadro_a_quadro": {
     "folga": [128, 195],
-    "ordem": [1, 2, 3, 4, 5, 1],
-    "ms": 80,
-    "ritmo": [1.2, 2, 0.6, 2.6, 1.2, 1],
-    "faz": [
-      "stands ready with bent knees, the weapon held low",
-      "winds up for a strike, the weapon raised behind the head",
-      "starts the strike with a big step, the weapon swinging over the head",
-      "lands the strike in a long low lunge, the weapon swung all the way down",
-      "stands up again after the strike, the weapon in front of the body"
-    ],
-    "pedido": "Finish image 1 as a detailed drawing of the {tipo} of image 2: {texto}. {vista}, with the colors of the clothes: keep exactly its pose, the bent legs, both arms, both fists, the feet and the angle of the head, but with loose, thick clothes and a slim build. The {tipo} {faz}. The weapon is held exactly like in image 1: same object, same place, same angle, same length, gripped by a closed fist, and it appears only once. The {tipo} has exactly two arms and two hands. Image 2 is the same person standing still and only shows the head, the hair, the clothes, the colors and the way of drawing. {estilo}",
+    "pedido": "Finish image 1 as a detailed drawing of the {tipo} of image 2: {texto}. {vista}, with the colors of the clothes: keep exactly its pose, both legs, both arms, the feet, the back, the size and the place of the head, but with loose, thick clothes and a slim build. The {tipo} {faz}. {maos}. No third arm. Image 2 is the same person standing still and only shows the head, the hair, the clothes, the colors and the way of drawing. {estilo}",
     "vista": {
       "baixo": "Image 1 is the body seen from the front, facing the viewer",
       "esquerda": "Image 1 is the body seen strictly from the side, facing the left edge of the picture",
       "cima": "Image 1 is the body seen from behind: only the back, no face"
+    },
+    "movimentos": {
+      "atacar": {
+        "guia": "golpe-",
+        "ordem": [1, 2, 3, 4, 5, 1],
+        "ms": 80,
+        "ritmo": [1.2, 2, 0.6, 2.6, 1.2, 1],
+        "maos": "The weapon is held exactly like in image 1: same object, same place, same angle, same length, gripped by a closed fist, and it appears only once. The {tipo} has exactly two arms: one hand holds the weapon, and the other arm is {outro_braco}",
+        "com_escudo": "carrying the shield on the forearm",
+        "poses": [
+          {"faz": "stands ready with bent knees, the weapon held low", "outro_braco": "hanging bent beside the hip"},
+          {"faz": "winds up for a strike, the weapon raised behind the head", "outro_braco": "reaching forward for balance"},
+          {"faz": "starts the strike with a big step, the weapon swinging over the head", "outro_braco": "hanging bent beside the hip"},
+          {"faz": "lands the strike in a long low lunge, the weapon thrust forward and down", "outro_braco": "hanging bent beside the hip"},
+          {"faz": "stands up again after the strike, the weapon in front of the body", "outro_braco": "hanging bent beside the hip"}
+        ]
+      },
+      "andar": {
+        "guia": "andar",
+        "ordem": [1, 2, 3, 4, 5, 6, 7, 8],
+        "ms": 100,
+        "ritmo": [],
+        "maos": "Both hands are empty and relaxed. The {tipo} has exactly two arms, swinging with the steps like in image 1",
+        "poses": [
+          {"faz": "walks: one long step, the heel of the front boot touching the ground"},
+          {"faz": "walks: the front boot flat on the ground, the heel of the back boot lifted"},
+          {"faz": "walks: the body over one straight leg, the other boot lifted behind"},
+          {"faz": "walks: one knee lifted in front, the back boot pushing off the ground"},
+          {"faz": "walks: one long step, the heel of the front boot touching the ground"},
+          {"faz": "walks: the front boot flat on the ground, the heel of the back boot lifted"},
+          {"faz": "walks: the body over one straight leg, the other boot lifted behind"},
+          {"faz": "walks: one knee lifted in front, the back boot pushing off the ground"}
+        ]
+      }
     }
   },
   "gestos": [

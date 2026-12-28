@@ -35,6 +35,6 @@ def test_filma_de_novo_fica_com_o_melhor_e_avisa(api, monkeypatch):
     esperar(api)
     respostas = iter([[2, 3, 4], [5]])
     monkeypatch.setattr(geracao.personagens.conferir_movimento, "quadros_ruins", lambda *_: next(respostas))
-    api.post(f"{b}/{i}/movimento", json={"movimento": "andar", "direcoes": ["esquerda"]})
+    api.post(f"{b}/{i}/movimento", json={"movimento": "respirar", "direcoes": ["esquerda"]})
     esperar(api)
-    assert api.get(b).json()[0]["movimentos"]["andar"]["olhar"] == {"esquerda": [5], "direita": [5]}
+    assert api.get(b).json()[0]["movimentos"]["respirar"]["olhar"] == {"esquerda": [5], "direita": [5]}

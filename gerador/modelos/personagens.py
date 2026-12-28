@@ -627,10 +627,10 @@ def no_lugar_do_parado(proj, ident, direcao, dado):
     return _por_no_lugar(proj, ficha, direcao, pequeno(proj, ficha, direcao, dado), canto)
 
 
-def golpe_no_lugar(proj, ident, direcao, dado, folga):
-    """A pose de um golpe como sprite, com os pés onde o parado os tem.
+def pose_no_lugar(proj, ident, direcao, dado, folga):
+    """Uma pose desenhada sobre o boneco 3D como sprite, com os pés onde o parado os tem.
 
-    folga: quantos pontos o desenho tem a mais à esquerda e em cima, para caber a arma. No adulto em pixel art o boneco do golpe já vem
+    folga: quantos pontos o desenho tem a mais à esquerda e em cima, para caber a arma. No adulto em pixel art o boneco já vem
     com a cabeça maior, porque nele ela sai do lugar em que o aumento de sempre a procura.
     """
     ficha = ler(proj, ident)
@@ -872,9 +872,9 @@ def por_movimento(proj, ident, direcao, mov, quadros, poses=(), comeco=None, fim
     _guardar_movimento(proj, ficha, direcao, mov, s, ruins)
 
 
-def por_quadros(proj, ident, direcao, mov, quadros):
-    """Guarda um movimento que já veio pronto, quadro a quadro."""
-    _guardar_movimento(proj, ler(proj, ident), direcao, mov, quadros)
+def por_quadros(proj, ident, direcao, mov, quadros, ruins=()):
+    """Guarda um movimento que já veio pronto, quadro a quadro. `ruins`: os que a conferência recusou."""
+    _guardar_movimento(proj, ler(proj, ident), direcao, mov, quadros, ruins)
 
 
 def _guardar_movimento(proj, ficha, direcao, mov, s, ruins=()):

@@ -354,6 +354,13 @@ def no_quadrado(desenho):
     return quadro
 
 
+def no_quadro_da_pose(quadrado, folga):
+    """O desenho parado no quadro maior dos golpes, no mesmo lugar e tamanho em que o corpo está nas poses."""
+    quadro = Image.new("RGB", TAMANHO_DA_POSE, "white")
+    quadro.paste(quadrado, tuple(folga))
+    return quadro
+
+
 def em_pe(quadrado, no_lugar=True):
     """O caminho de volta de `no_quadrado`. `no_lugar`: se o personagem já está do tamanho do boneco; senão, é posto nele."""
     largura, altura = TAMANHO
