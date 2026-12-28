@@ -9,7 +9,8 @@ from gerador.imagem.conferir_pose import CFG, nota
 from gerador.imagem.cores import para_lab
 
 VERDE, CINZA, PELE = (47, 110, 100), (120, 120, 125), (240, 200, 175)
-PINTADO = (("cabeca", (120, 70, 40)), ("tronco", VERDE), ("braco", VERDE), ("coxa", CINZA), ("mao", PELE))
+PINTADO = (("cabeca", (120, 70, 40)), ("tronco", VERDE), ("braco", VERDE), ("antebraco", VERDE), ("coxa", CINZA), ("canela", CINZA),
+           ("pe", (90, 60, 45)), ("mao", PELE))
 CORES = {parte: para_lab(np.array([cor], np.uint8))[0] for parte, cor in PINTADO}
 POSE = ("golpe-espada-escudo-4", "baixo", CORES)
 
