@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pixelamia</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Programa grátis e de código aberto que desenha e anima personagens, objetos e magias para jogos, a partir de uma descrição em português, no seu computador.">
+<meta name="theme-color" content="#1c1a24">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pixelamia">
+<meta property="og:description" content="Descreva em português e receba personagens, objetos e magias animados para o seu jogo.">
+<meta property="og:image" content="https://gazimba.github.io/pixelamia/img/capa.png">
+<link rel="icon" href="img/pixelamia.ico">
+<link rel="apple-touch-icon" href="img/simbolo-192px.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header class="topo faixa">
+  <a href="#inicio"><img src="img/logo-fundo-escuro.png" width="1528" height="384" alt="Pixelamia, início"></a>
+  <nav aria-label="Principal">
+    <a href="#personagens">O que faz</a>
+    <a href="#instalar">Instalar</a>
+    <a href="#apoiar">Apoiar</a>
+    <a href="https://github.com/gazimba/pixelamia">GitHub</a>
+  </nav>
+</header>
+
+<main id="inicio">
+
+<section class="abertura faixa">
+  <div class="intro">
+    <h1>Descreva em português. Receba a arte do seu jogo.</h1>
+    <p>A Pixelamia desenha e anima personagens, objetos e magias no seu próprio computador, sem assinatura, sem créditos e sem enviar nada para fora.</p>
+    <div class="acoes">
+      <a class="botao cheio" href="#instalar">Baixar para Windows</a>
+      <a class="botao vazado" href="https://github.com/gazimba/pixelamia">Ver o código</a>
+    </div>
+    <p class="nota">Grátis e de código aberto. Precisa de uma placa de vídeo NVIDIA.</p>
+  </div>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="img/magias-parado.webp">
+    <img class="pixel" src="img/magias.webp" width="330" height="160" alt="Maga de manto roxo lança fogo, raio, gelo e cura com o cajado">
+  </picture>
+</section>
+
+<section class="papel faixa" id="personagens">
+  <div class="intro">
+    <h2>Um personagem, visto de todos os lados</h2>
+    <p>Diga a roupa e as cores e a Pixelamia desenha a frente, o lado e as costas. Você também pode partir de uma imagem sua, ou criar vários personagens da mesma linha, com o mesmo corpo e estilo.</p>
+    <p>Estes três são do estilo Moderno, de traço liso. Os outros cinco estilos são em pixel art.</p>
+  </div>
+  <div class="elenco">
+    <figure><img src="img/aventureiro.webp" width="1000" height="1000" loading="lazy" alt="Aventureiro de jaqueta com capuz, de frente, de lado e de costas"><figcaption>Aventureiro</figcaption></figure>
+    <figure><img src="img/elfa.webp" width="1000" height="1000" loading="lazy" alt="Elfa ruiva de tranças e roupa verde, de frente, de lado e de costas"><figcaption>Elfa</figcaption></figure>
+    <figure><img src="img/mago.webp" width="1000" height="1000" loading="lazy" alt="Mago idoso de túnica azul, de frente, de lado e de costas"><figcaption>Mago</figcaption></figure>
+  </div>
+</section>
+
+<section class="movimento faixa">
+  <div class="intro">
+    <h2>Anda, corre, rola e ataca</h2>
+    <p>Escolha o movimento e a direção. Tem também respirar, pular e lançar magia, ou um que você descrever.</p>
+    <p>Cada movimento vira uma folha de quadros em PNG, com uma linha por direção e os pés sempre no mesmo lugar. Um arquivo JSON traz o tamanho e o tempo dos quadros para o seu jogo ler.</p>
+  </div>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="img/rolamento-parado.webp">
+    <img class="pixel" src="img/rolamento.webp" width="480" height="390" loading="lazy" alt="Guerreira ruiva, anão com machado e cavaleiro loiro rolando no chão em três direções">
+  </picture>
+</section>
+
+<section class="faixa">
+  <div class="intro">
+    <h2>Magia do começo ao fim</h2>
+    <p>Cada fase sai em uma folha separada, para o jogo tocar na hora certa.</p>
+  </div>
+  <ol class="fases">
+    <li><img class="pixel" src="img/fogo-carregar.webp" width="130" height="140" loading="lazy" alt=""><h3>Carregar</h3><p>O fogo se junta na ponta do cajado.</p></li>
+    <li><img class="pixel" src="img/fogo-voar.webp" width="130" height="140" loading="lazy" alt=""><h3>Voar</h3><p>Repete até chegar ao alvo.</p></li>
+    <li><img class="pixel" src="img/fogo-bater.webp" width="130" height="140" loading="lazy" alt=""><h3>Bater</h3><p>A explosão no acerto.</p></li>
+    <li><img class="pixel" src="img/fogo-sumir.webp" width="130" height="140" loading="lazy" alt=""><h3>Sumir</h3><p>As faíscas que se apagam.</p></li>
+  </ol>
+</section>
+
+<section class="objetos faixa">
+  <div class="intro">
+    <h2>Objetos que acendem</h2>
+    <p>Poste, banco, placa, vaso. Clique na cor que deve brilhar e escolha o efeito. Se só o material estiver errado, troque madeira por metal sem refazer o resto.</p>
+  </div>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="img/objetos-parado.webp">
+    <img class="pixel" src="img/objetos.webp" width="425" height="104" loading="lazy" alt="Lanterna, cristais e caixa com circuitos pulsando, ao lado de um banco, uma placa e um vaso">
+  </picture>
+</section>
+
+<section class="telas faixa">
+  <div class="intro">
+    <h2>Tudo do seu jogo no mesmo lugar</h2>
+    <p>O programa abre no navegador, em português. Cada jogo é um projeto, com estilo, cores e tamanhos próprios.</p>
+  </div>
+  <img src="img/tela-inicio.webp" width="1366" height="606" loading="lazy" alt="Tela inicial da Pixelamia, com o último personagem e os botões para criar personagem, objeto ou magia">
+  <dl>
+    <div><dt>Vestiário</dt><dd>Transforme um objeto em arma, escudo ou chapéu e vista vários personagens de uma vez.</dd></div>
+    <div><dt>Montar cena</dt><dd>Junte o que já fez, arraste, espelhe e salve a cena inteira ou peça por peça.</dd></div>
+    <div><dt>Biblioteca</dt><dd>Pastas, favoritos e busca. Copie itens de um projeto para outro.</dd></div>
+  </dl>
+</section>
+
+<section class="instalar faixa" id="instalar">
+  <div class="intro">
+    <h2>Instalar no Windows</h2>
+    <ol>
+      <li>Baixe o arquivo e extraia em uma pasta de caminho curto, como <strong>D:\pixelamia</strong>.</li>
+      <li>Abra <strong>Instalar.bat</strong> e escolha só os desenhos (cerca de 15 GB para baixar) ou tudo, com movimentos e magias (cerca de 53 GB).</li>
+      <li>Abra <strong>Abrir.bat</strong>. A primeira imagem leva cerca de 1 minuto. As seguintes levaram de 4 a 30 segundos na RTX 5070.</li>
+    </ol>
+    <div class="acoes">
+      <a class="botao cheio" href="https://github.com/gazimba/pixelamia/archive/refs/heads/main.zip">Baixar o ZIP</a>
+      <a class="botao vazado" href="https://github.com/gazimba/pixelamia#deu-problema">Deu problema?</a>
+    </div>
+  </div>
+  <dl class="requisitos">
+    <div><dt>Sistema</dt><dd>Windows 10 ou 11</dd></div>
+    <div><dt>Placa de vídeo</dt><dd>NVIDIA. Testada em uma RTX 5070 de 12 GB. Placas de 8 GB devem funcionar, mas ainda não testamos.</dd></div>
+    <div><dt>Memória</dt><dd>Testada com 32 GB</dd></div>
+    <div><dt>Espaço em disco</dt><dd>25 GB livres, e mais 42 GB para animar personagens</dd></div>
+    <div><dt>Python</dt><dd>3.12, 3.13 ou 3.14. Se faltar, o instalador oferece instalar.</dd></div>
+  </dl>
+</section>
+
+<section class="apoiar faixa" id="apoiar">
+  <div class="intro">
+    <h2>Ajudou o seu jogo?</h2>
+    <p>Se quiser, apoie com qualquer valor. A doação é opcional, e o programa é o mesmo para quem doa e para quem não doa.</p>
+  </div>
+  <button class="botao" type="button" disabled>Doação em breve</button>
+</section>
+
+</main>
+
+<footer class="faixa">
+  <p>Código com licença MIT. As imagens que você gera são suas: os modelos usados, FLUX.2 Klein 4B e Wan 2.2, são Apache 2.0 e permitem uso comercial.</p>
+  <ul>
+    <li><a href="https://github.com/gazimba/pixelamia/blob/main/CREDITOS.md">Créditos</a></li>
+    <li><a href="https://github.com/gazimba/pixelamia/blob/main/CONTRIBUINDO.md">Participar</a></li>
+    <li><a href="https://github.com/gazimba/pixelamia/issues">Avisar um erro</a></li>
+  </ul>
+</footer>
+
+</body>
+</html>
