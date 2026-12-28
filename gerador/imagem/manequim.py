@@ -311,12 +311,13 @@ def arma_na_pose(nome, direcao):
 
 
 def sem_as_maos(em_pe, direcao):
-    """O desenho em pé sem as mãos: com o escudo na frente delas, o modelo as desenharia por cima dele."""
+    """O desenho em pé sem as mãos, que o modelo copiaria além das que estão na pose. De lado, some a faixa toda na altura
+    delas: a mão de trás aparece na frente da perna e muda de lugar de um desenho para outro."""
     a = np.array(em_pe)
     for lado in (0, 1):
         if onde_fica_a_mao(direcao, lado).any():
             y0, y1, x0, x1 = janela_da_mao(direcao, lado, CFG["folga_da_mao"])
-            a[y0:y1, x0:x1] = 255
+            a[y0:y1, slice(None) if direcao == "esquerda" else slice(x0, x1)] = 255
     return Image.fromarray(a)
 
 

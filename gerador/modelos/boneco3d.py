@@ -73,6 +73,10 @@ def _pedido(qual, ficha, direcao, **partes):
                               estilo=personagens.copia(ficha), texto=traduzir(ficha["texto"]))
 
 
+def _na_vista(textos, direcao):
+    return textos.get(direcao, textos["todas"])
+
+
 def poses_desenhadas(ficha, direcao, movimento):
     """O que desenhar em um movimento feito quadro a quadro: [(o guia do boneco 3D, o pedido)], na ordem das poses."""
     c, corpo = CFG["quadro_a_quadro"], personagens.CORPOS[ficha["corpo"]]
@@ -80,10 +84,10 @@ def poses_desenhadas(ficha, direcao, movimento):
     sempre = {"tipo": corpo["tipo"], "texto": traduzir(ficha["texto"]), "vista": c["vista"][direcao], "estilo": personagens.copia(ficha)}
     prontas = []
     for n, p in enumerate(este["poses"], 1):
-        outro_braco = este["com_escudo"][direcao] if guias.endswith("escudo") else p["outro_braco"].get(direcao, p["outro_braco"]["todas"])
+        outro_braco = este["com_escudo"][direcao] if guias.endswith("escudo") else _na_vista(p["outro_braco"], direcao)
         relogio = este["com_relogio"] if guias.endswith("relogio") else ""
         maos = personagens.montar(este["maos"], tipo=corpo["tipo"], outro_braco=outro_braco, relogio=relogio)
-        prontas.append((f"{guias}-{n}", personagens.montar(c["pedido"], faz=p["faz"], maos=maos, **sempre)))
+        prontas.append((f"{guias}-{n}", personagens.montar(c["pedido"], faz=_na_vista(p["faz"], direcao), maos=maos, **sempre)))
     return prontas
 
 

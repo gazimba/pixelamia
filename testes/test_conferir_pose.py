@@ -10,7 +10,7 @@ from gerador.imagem.cores import para_lab
 VERDE, CINZA, PELE = (47, 110, 100), (120, 120, 125), (240, 200, 175)
 PINTADO = (("tronco", VERDE), ("braco", VERDE), ("coxa", CINZA), ("mao", PELE))
 CORES = {parte: para_lab(np.array([cor], np.uint8))[0] for parte, cor in PINTADO}
-POSE = ("golpe-espada-escudo-4", "esquerda", CORES)
+POSE = ("golpe-espada-escudo-4", "baixo", CORES)
 
 
 def _com(caixa, cor):
@@ -28,9 +28,9 @@ def _sem_escudo(desenho):
 
 @pytest.mark.parametrize("mudar, certa", [
     (lambda desenho: desenho, True),
-    (_com((900, 450, 1200, 540), VERDE), False),  # um braço a mais
+    (_com((150, 450, 450, 540), VERDE), False),  # um braço a mais
     (_com((300, 1000, 1280, 1280), "white"), False),  # sem os pés
-    (_com((540, 750, 610, 820), PELE), False),  # a mão na frente do escudo
+    (_com((760, 740, 830, 810), PELE), False),  # a mão na frente do escudo
     (_sem_escudo, False)])
 def test_so_passa_o_desenho_que_segue_a_pose(mudar, certa):
     assert (nota(mudar(manequim.na_pose(*POSE)), *POSE) >= CFG["minimo"]) == certa

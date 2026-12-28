@@ -402,9 +402,10 @@ def _desenhar_movimento(_, proj, ident, direcao, movimento):
     ficha, brutos = boneco3d.para_mover(personagens.ler(proj, ident), movimento["id"]), personagens.brutos(proj, ident)
     folga, semente = movimento["folga"], semente_nova()
     cores = manequim.cores_da_roupa(manequim.em_pe(brutos[personagens.FRENTE], no_lugar=True))
+    parado = manequim.no_quadrado(manequim.sem_as_maos(manequim.em_pe(brutos[direcao]), direcao))
     sprites, ruins = [], []
     for n, (guia, pedido) in enumerate(boneco3d.poses_desenhadas(ficha, direcao, movimento), 1):
-        dado, certa = _melhor_pose(pedido, (guia, direcao, cores), brutos[direcao], folga, semente)
+        dado, certa = _melhor_pose(pedido, (guia, direcao, cores), parado, folga, semente)
         sprites.append(personagens.pose_no_lugar(proj, ident, direcao, dado, folga))
         ruins += [] if certa else [i for i, pose in enumerate(movimento["ordem"], 1) if pose == n]
     personagens.por_quadros(proj, ident, direcao, movimento, [sprites[n - 1] for n in movimento["ordem"]], sorted(ruins))
