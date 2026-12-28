@@ -244,3 +244,13 @@ def test_a_mao_clara_e_achada_ao_lado_da_manga_oliva_e_da_calca_marrom():
 def test_cada_mao_do_boneco_e_um_pedaco_so(direcao):
     y0, y1, x0, x1 = manequim.janela_da_mao(direcao, 1, [0, 0, 0])
     assert y1 - y0 < 130 and x1 - x0 < 90
+
+
+def test_a_barra_da_jaqueta_fica_na_mesma_altura_de_costas():
+    cores = {nome: para_lab(np.array(cor)) for nome, cor in CORES.items()}
+    frente = manequim.vestido("baixo", cores, barra=770)
+    assert abs(manequim.barra_da_roupa(frente, cores) - 770) < 10
+    assert manequim.barra_da_roupa(manequim.vestido("baixo", cores), cores) is None
+    costas = manequim.vestido("cima", cores, **manequim.medidas(frente, cores, "cima"))
+    r, _, b = np.asarray(costas)[740, 384].astype(int)
+    assert b - r > 40

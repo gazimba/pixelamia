@@ -127,6 +127,32 @@ def alto_da_bota(frente, cores):
     return int(linhas[0]) + c["curva"] // 2 if len(linhas) else None
 
 
+def barra_da_roupa(frente, cores):
+    """A linha em que a jaqueta ou o colete acaba, por cima da calça, ou None: ela acaba na cintura ou as duas têm a mesma cor."""
+    if not {"tronco", "coxa"} <= set(cores) or _mesmo_tom(cores["tronco"], cores["coxa"], CFG["sombra"]):
+        return None
+    c, partes, lab = CFG["barra"], _ler(f"corpo-{FRENTE}-partes", "L"), para_lab(np.asarray(frente))
+    # o meio pode ser a camisa por baixo, e nas beiras estão as mãos
+    longe = np.abs(np.arange(partes.shape[1]) - partes.shape[1] / 2)
+    lab = lab[:, (longe > c["de"]) & (longe < c["ate"])]
+
+    def quanto(nome):
+        return (_perto(lab, cores[nome]) & (np.abs(lab[..., 0] - cores[nome][0]) < c["claridade"])).mean(1)
+
+    cintura = np.nonzero((partes == PARTES["coxa"]).any(1))[0][0]
+    calca = np.nonzero(ndimage.uniform_filter1d(quanto("coxa") - quanto("tronco"), c["liso"])[cintura:] > 0)[0]
+    return int(cintura + calca[0]) if len(calca) and calca[0] > c["menor"] else None
+
+
+def medidas(frente, cores, direcao):
+    """O que `vestido` copia do desenho de frente, para as três vistas combinarem."""
+    pernas = largura_das_pernas(frente)
+    if pernas is None:  # debaixo de uma roupa comprida não dá para saber onde a bota começa
+        return {}
+    # de lado as pernas têm outra largura
+    return {"bota": alto_da_bota(frente, cores), "barra": barra_da_roupa(frente, cores), "pernas": pernas if direcao == "cima" else None}
+
+
 def pintar(cores, boneco, partes):
     """O boneco RGBA com a cor de cada parte e a luz e a sombra do 3D."""
     luz = boneco[..., :3].mean(-1, keepdims=True) / CINZA
@@ -173,10 +199,11 @@ def _engrossar(corpo, partes, larguras):
     return corpo, partes
 
 
-def vestido(direcao, cores, bota=None, pernas=None):
+def vestido(direcao, cores, bota=None, pernas=None, barra=None):
     """O boneco colorido nesta direção, em fundo branco.
 
-    `bota`: a linha onde o cano começa, de `alto_da_bota`. `pernas`: a largura delas, de `largura_das_pernas`.
+    `bota`: a linha onde o cano começa, de `alto_da_bota`. `pernas`: a largura delas, de `largura_das_pernas`. `barra`: a linha onde a
+    roupa de cima acaba, de `barra_da_roupa`.
     """
     boneco, partes = _ler(f"corpo-{direcao}", "RGBA"), _ler(f"corpo-{direcao}-partes", "L")
     if pernas is not None:
@@ -185,12 +212,18 @@ def vestido(direcao, cores, bota=None, pernas=None):
         cabeca = partes == PARTES["cabeca"]
         topo, base = np.nonzero(cabeca.any(1))[0][[0, -1]]
         partes = np.where(cabeca & (np.arange(len(partes))[:, None] > topo + (base - topo) * CFG["cabelo"]["nuca"]), PARTES["nuca"], partes)
+    linhas, riscos = np.arange(len(partes))[:, None], []
+    if barra:
+        quadril = partes == PARTES["coxa"]
+        partes = np.where(quadril & (linhas < barra), PARTES["tronco"], partes)
+        riscos.append((quadril, barra))
     if bota:
-        linhas, perna = np.arange(len(partes))[:, None], np.isin(partes, [PARTES[p] for p in ("canela", "cano")])
+        perna = np.isin(partes, [PARTES[p] for p in ("canela", "cano")])
         partes = np.where(perna, np.where(linhas < bota, PARTES["canela"], PARTES["pe"]), partes)
+        riscos.append((perna, bota))
     corpo = pintar(cores, boneco, partes)
-    if bota:
-        corpo[perna & (np.abs(linhas - bota) <= CFG["cano"]["traco"])] = (*CFG["cano"]["cor"], 255)
+    for parte, linha in riscos:
+        corpo[parte & (np.abs(linhas - linha) <= CFG["cano"]["traco"])] = (*CFG["cano"]["cor"], 255)
     return _no_branco(corpo)
 
 

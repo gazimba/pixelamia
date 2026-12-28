@@ -189,10 +189,7 @@ def _no_boneco_3d(ficha, direcao, base, estilo, como=None):
     else:
         inteira = manequim.em_pe(base, no_lugar=ficha.get("em_pe", False))
         cores = manequim.cores_da_roupa(inteira)
-        pernas = manequim.largura_das_pernas(inteira)
-        # debaixo de uma roupa comprida não dá para saber onde a bota começa, e de lado as pernas têm outra largura
-        bota = None if pernas is None else manequim.alto_da_bota(inteira, cores)
-        boneco = manequim.vestido(direcao, cores, bota, pernas if direcao == "cima" else None)
+        boneco = manequim.vestido(direcao, cores, **manequim.medidas(inteira, cores, direcao))
         imagens, tom = [boneco, manequim.so_a_roupa(inteira, direcao)], maos.cor(inteira)
     pedido = boneco3d.pedido_em_pe(ficha, direcao, "quem" if frente and base else "como" if frente and como else None)
     enviadas = _enviar(imagens)
