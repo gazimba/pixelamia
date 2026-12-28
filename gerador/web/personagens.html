@@ -6,7 +6,7 @@
     <title>Personagens · Pixelamia</title>
     <link rel="stylesheet" href="/web/estilo.css" />
   </head>
-  <body>
+  <body class="comExemplo">
     <header>
       <h1>Pixelamia</h1>
       <nav class="abas" id="menu" aria-label="Telas"></nav>
@@ -26,44 +26,49 @@
         <p class="dica">Diga as roupas e as cores. Isso ajuda a manter o personagem igual em todas as direções.</p>
       </div>
       <div>
-        <span class="rotulo" id="nome-corpos">Corpo</span>
-        <div class="opcoes" id="corpos" role="group" aria-labelledby="nome-corpos"></div>
-      </div>
-      <div>
         <label for="estilo">Estilo do desenho</label
         ><select id="estilo"></select>
       </div>
       <div>
-        <label for="intensidade">Cores</label
-        ><select id="intensidade"></select>
+        <span class="rotulo" id="nome-corpos">Corpo</span>
+        <div class="opcoes" id="corpos" role="group" aria-labelledby="nome-corpos"></div>
       </div>
-      <div>
-        <span class="rotulo">Tema</span>
-        <div class="toques" id="temas"></div>
-        <p class="dica" id="dicaTemas"></p>
-      </div>
-      <div>
-        <span class="rotulo">Partir de uma imagem</span>
-        <div class="linha"><button id="escolher">Escolher imagem</button><button id="tirar" hidden>Tirar</button></div>
-        <p class="dica" id="dicaImagem"></p>
-        <div id="usoDaImagem" class="opcoes" hidden>
-          <button type="button" data-uso="quem" aria-pressed="true">Copiar o personagem</button>
-          <button type="button" data-uso="como" aria-pressed="false">Só o estilo do desenho</button>
-        </div>
-        <div id="folha" hidden></div>
-        <input type="file" id="arquivo" accept="image/png,image/jpeg,image/webp" hidden />
-      </div>
-      <div class="linha">
-        <div style="flex: 1.6">
-          <label for="px">Tamanho</label
-          ><select id="px"></select>
+      <details id="mais">
+        <summary><strong>Mais opções</strong><span id="resumoMais"></span></summary>
+        <div>
+          <label for="intensidade">Cores</label
+          ><select id="intensidade"></select>
         </div>
         <div>
-          <label for="quantas">Tentativas</label
-          ><select id="quantas"></select>
+          <span class="rotulo">Tema</span>
+          <div class="toques" id="temas"></div>
+          <p class="dica" id="dicaTemas"></p>
         </div>
-      </div>
-      <p class="dica" id="dicaPx"></p>
+        <div>
+          <span class="rotulo">Partir de uma imagem</span>
+          <div class="linha">
+            <button id="escolher">Escolher imagem</button><button id="tirar" hidden>Tirar</button>
+          </div>
+          <p class="dica" id="dicaImagem"></p>
+          <div id="usoDaImagem" class="opcoes" hidden>
+            <button type="button" data-uso="quem" aria-pressed="true">Copiar o personagem</button>
+            <button type="button" data-uso="como" aria-pressed="false">Só o estilo do desenho</button>
+          </div>
+          <div id="folha" hidden></div>
+          <input type="file" id="arquivo" accept="image/png,image/jpeg,image/webp" hidden />
+        </div>
+        <div class="linha">
+          <div style="flex: 1.6">
+            <label for="px">Tamanho</label
+            ><select id="px"></select>
+          </div>
+          <div>
+            <label for="quantas">Tentativas</label
+            ><select id="quantas"></select>
+          </div>
+        </div>
+        <p class="dica" id="dicaPx"></p>
+      </details>
       <button class="principal" id="gerar">Criar personagem</button>
     </aside>
 
@@ -81,6 +86,14 @@
       </div>
       <div id="galeria"></div>
     </main>
+
+    <aside id="exemplo" aria-labelledby="tExemplo">
+      <h2 id="tExemplo">Exemplo do que sai</h2>
+      <div class="foto"><img id="xImagem" alt="" /></div>
+      <p id="xDe"></p>
+      <blockquote id="xTexto"></blockquote>
+      <button class="inteiro" id="usarExemplo">Usar este texto</button>
+    </aside>
 
     <div id="recado" role="status"><span></span><button hidden>Desfazer</button></div>
 

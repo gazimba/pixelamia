@@ -3,6 +3,7 @@ let cfg,
   proj = null,
   itens = [],
   corpo,
+  estilos = [],
   imagem = null, // o arquivo escolhido: {dado, nome}
   uso = 'quem', // o que copiar da imagem: quem é o personagem ou como é o desenho
   folha = [], // os desenhos achados na imagem, com a direção de cada um
@@ -95,10 +96,12 @@ function daImagem() {
   if (!imagem) return {}
   if (uso === 'como') return { como: imagem.dado }
   if (!eFolha()) return { imagem: imagem.dado }
-  const marcados = folha.filter(d => d.vista)
-  if (new Set(marcados.map(d => d.vista)).size < marcados.length)
-    throw Error('Dois desenhos da folha estão com a mesma direção.')
-  if (!marcados.some(d => d.vista === 'baixo')) throw Error('Marque qual dos desenhos é o de frente.')
+  const marcados = folha.filter(d => d.vista),
+    repetidos = new Set(marcados.map(d => d.vista)).size < marcados.length,
+    temFrente = marcados.some(d => d.vista === 'baixo')
+  if (repetidos || !temFrente) $('#mais').open = true // é lá que se conserta
+  if (repetidos) throw Error('Dois desenhos da folha estão com a mesma direção.')
+  if (!temFrente) throw Error('Marque qual dos desenhos é o de frente.')
   return { vistas: Object.fromEntries(marcados.map(d => [d.vista, d.imagem])) }
 }
 function dicaDaImagem() {
@@ -116,6 +119,22 @@ function mostrarImagem() {
     .querySelectorAll('button')
     .forEach(b => marcar(b, b.dataset.uso === uso))
   $('#folha').replaceChildren(...(eFolha() ? folha.map(umDaFolha) : []))
+  resumirMais()
+}
+// Um desenho que este programa fez, do corpo e do estilo escolhidos. Um estilo liso tem o seu, de um corpo só.
+function mostrarExemplo() {
+  const estilo = $('#estilo').value,
+    x = cfg.exemplos.find(e => e.estilo === estilo && e.liso) || cfg.exemplos.find(e => e.corpo === corpo && !e.liso)
+  $('#exemplo').classList.toggle('liso', x.liso)
+  $('#xImagem').onload = () => ampliar($('#xImagem'), 300)
+  $('#xImagem').src = `/web/exemplo-${x.id}.png`
+  $('#xDe').textContent = `Corpo ${nomeDe(cfg.corpos, x.corpo)}, estilo ${nomeDe(estilos, x.estilo)}`
+  $('#xTexto').textContent = x.texto
+}
+const nomeDe = (lista, id) => lista.find(i => i.id === id).nome
+$('#usarExemplo').onclick = () => {
+  $('#texto').value = $('#xTexto').textContent
+  $('#texto').focus()
 }
 function umDaFolha(desenho, n) {
   const direcao = el(
@@ -144,11 +163,13 @@ $('#pasta').onclick = tentar(async () =>
     location.href = '/'
     return
   }
-  montarEscolhas(geral, geral.estilos)
+  estilos = geral.estilos
+  montarEscolhas(geral, estilos)
   $('#estilo').onchange = () => {
-    const px = geral.estilos.find(e => e.id === $('#estilo').value)?.px
+    const px = estilos.find(e => e.id === $('#estilo').value)?.px
     $('#px').disabled = !!px
     $('#dicaPx').textContent = px ? `Este estilo sai sempre com ${px} px.` : ''
+    mostrarExemplo()
   }
   $('#px').append(...cfg.tamanhos.map(t => el('option', { value: t.px, textContent: `${t.nome}, ${t.px} px` })))
   $('#corpos').append(
@@ -158,6 +179,7 @@ $('#pasta').onclick = tentar(async () =>
         corpo = c.id
         $('#px').value = c.px
         $('#corpos').childNodes.forEach(x => marcar(x, x === b))
+        mostrarExemplo()
       }
       return b
     }),
@@ -170,6 +192,10 @@ $('#pasta').onclick = tentar(async () =>
   try {
     ultimo = localStorage.projeto
   } catch {}
+  montarMais(() => [
+    imagem ? `com ${imagem.nome}` : 'sem imagem',
+    `tamanho: ${$('#px').disabled ? 'o do estilo' : escolhido('#px').split(',')[0].toLowerCase()}`,
+  ])
   await abrirProjeto(ultimo)
   // a Oficina manda a linha no fim do endereço
   if (location.hash) verLinha(location.hash.slice(1))

@@ -98,7 +98,10 @@ def ver(filename: str):
         im = magia(0, 640, int(n)) if "cena" in g else magia(g["ruido"]["inputs"]["noise_seed"])
     else:
         tela = g.get("tela", {}).get("inputs")
-        im = andando(int(n)) if "cena" in g else desenho(g["ruido"]["inputs"]["noise_seed"], (tela["width"], tela["height"]))
+        if "cena" in g:
+            im = andando(int(n)).resize((g["cena"]["inputs"]["width"],) * 2, 0)
+        else:
+            im = desenho(g["ruido"]["inputs"]["noise_seed"], (tela["width"], tela["height"]))
     im.save(b, "PNG")
     return Response(b.getvalue(), media_type="image/png")
 

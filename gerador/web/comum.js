@@ -108,6 +108,32 @@ const escolhas = () => {
     estilos: v === 'todos' ? [...$('#estilo').options].map(o => o.value).filter(x => x && x !== 'todos') : v ? [v] : [],
   }
 }
+// As opções extras ficam fechadas, com um resumo do que está escolhido. `outras`: o que só aquela tela tem.
+const escolhido = id => $(id).selectedOptions[0]?.textContent
+let resumirMais = () => {}
+function montarMais(outras) {
+  const mais = $('#mais')
+  resumirMais = () => {
+    const doTema = [...$('#temas').querySelectorAll('[aria-pressed=true]')].map(b => b.textContent)
+    $('#resumoMais').textContent = [
+      `Cores: ${escolhido('#intensidade').toLowerCase()}`,
+      doTema.length ? `tema: ${doTema.join(' e ').toLowerCase()}` : 'sem tema',
+      ...outras(),
+      `${$('#quantas').value} ${$('#quantas').value > 1 ? 'tentativas' : 'tentativa'}`,
+    ].join(', ')
+  }
+  $('#form').addEventListener('click', resumirMais)
+  $('#form').addEventListener('change', resumirMais)
+  try {
+    mais.open = localStorage.maisOpcoes === 'sim'
+  } catch {}
+  mais.ontoggle = () => {
+    try {
+      localStorage.maisOpcoes = mais.open ? 'sim' : 'nao'
+    } catch {}
+  }
+  resumirMais()
+}
 // Os tipos de item do projeto, como a biblioteca mostra.
 const TIPOS = {
   objetos: { nome: 'Objetos', tela: '/objetos', imagem: i => `imagem/${i.id}.png` },

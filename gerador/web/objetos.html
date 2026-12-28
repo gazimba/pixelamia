@@ -26,34 +26,35 @@
         ><select id="estilo"></select>
       </div>
       <div>
-        <label for="intensidade">Cores</label
-        ><select id="intensidade"></select>
+        <label for="px">Tamanho</label
+        ><select id="px"></select>
       </div>
-      <div>
-        <span class="rotulo">Tema</span>
-        <div class="toques" id="temas"></div>
-        <p class="dica" id="dicaTemas"></p>
-      </div>
-      <div>
-        <span class="rotulo">Detalhes</span>
-        <div class="toques" id="toques"></div>
-      </div>
-      <div>
-        <span class="rotulo">Formato</span>
-        <div class="moldes" id="moldes"></div>
-        <p class="dica" id="dicaMolde"></p>
-        <input type="file" id="arquivo" accept="image/png,image/jpeg,image/webp" hidden />
-      </div>
-      <div class="linha">
-        <div style="flex: 2.4">
-          <label for="px">Tamanho</label
-          ><select id="px"></select>
+      <details id="mais">
+        <summary><strong>Mais opções</strong><span id="resumoMais"></span></summary>
+        <div>
+          <label for="intensidade">Cores</label
+          ><select id="intensidade"></select>
+        </div>
+        <div>
+          <span class="rotulo">Tema</span>
+          <div class="toques" id="temas"></div>
+          <p class="dica" id="dicaTemas"></p>
+        </div>
+        <div>
+          <span class="rotulo">Detalhes</span>
+          <div class="toques" id="toques"></div>
+        </div>
+        <div>
+          <span class="rotulo">Formato</span>
+          <div class="moldes" id="moldes"></div>
+          <p class="dica" id="dicaMolde"></p>
+          <input type="file" id="arquivo" accept="image/png,image/jpeg,image/webp" hidden />
         </div>
         <div>
           <label for="quantas">Tentativas</label
           ><select id="quantas"></select>
         </div>
-      </div>
+      </details>
       <button class="principal" id="gerar">Gerar</button>
     </aside>
 

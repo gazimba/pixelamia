@@ -1175,6 +1175,72 @@ a.principal {
 .oficina:has(#detalhe[hidden]) {
   grid-template-columns: minmax(0, 1fr);
 }
+#mais summary {
+  display: block;
+  background: var(--alto);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 11px 14px;
+}
+#mais summary strong::after {
+  content: ' ▾';
+}
+#mais[open] summary strong::after {
+  content: ' ▴';
+}
+#mais summary span {
+  display: block;
+  color: var(--fraco);
+  font-size: 13px;
+  font-weight: 400;
+}
+#mais > :not(summary) {
+  margin-top: 18px;
+}
+.comExemplo {
+  grid-template-columns: 350px minmax(0, 1fr) 290px;
+}
+#exemplo {
+  border-left: 1px solid var(--linha);
+}
+#exemplo h2 {
+  font-size: 18px;
+  margin: 0 0 14px;
+}
+#exemplo .foto {
+  display: grid;
+  place-items: center;
+  height: 340px;
+  background: var(--chao);
+  border-radius: 12px;
+}
+#exemplo img {
+  image-rendering: pixelated;
+}
+#exemplo.liso img {
+  image-rendering: auto;
+}
+#xDe {
+  color: var(--fraco);
+  margin: 10px 0 0;
+}
+#exemplo blockquote {
+  margin: 10px 0 16px;
+}
+#exemplo blockquote::before {
+  content: '“';
+}
+#exemplo blockquote::after {
+  content: '”';
+}
+@media (max-width: 1150px) {
+  .comExemplo {
+    grid-template-columns: 350px minmax(0, 1fr);
+  }
+  #exemplo {
+    display: none;
+  }
+}
 /* o botão de criar fica à vista, com o resto do formulário passando por trás */
 #gerar {
   position: sticky;

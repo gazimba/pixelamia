@@ -20,7 +20,7 @@ def opcoes():
     return {"tentativas_padrao": c["tentativas_padrao"], "tamanhos": c["tamanhos"], "movimentos": list(personagens.MOVIMENTOS.values()),
             "corpos": [{"id": x["id"], "nome": x["nome"], "px": x.get("px", c["px_padrao"])} for x in c["corpos"]],
             "direcoes": [{"id": x["id"], "nome": x["nome"], "espelho": x.get("espelho")} for x in c["direcoes"]],
-            "para_vestir": IDEIAS["para_vestir"], "video_pronto": geracao.video_pronto()}
+            "exemplos": c["exemplos"], "para_vestir": IDEIAS["para_vestir"], "video_pronto": geracao.video_pronto()}
 
 
 @rotas.get(RAIZ)

@@ -29,6 +29,7 @@ const pasta = process.argv[2] || '.'
   await p.click('#gerar')
   ok('avisa texto vazio', (await p.textContent('#recado')).includes('Escreva'))
   await p.fill('#texto', 'poste de cristal')
+  await p.click('#mais summary')
   await p.click('#toques >> text=Musgo')
   await p.click('#temas >> text=Medieval')
   await p.click('#temas >> text=Futurista')
@@ -71,6 +72,7 @@ const pasta = process.argv[2] || '.'
   await p.waitForFunction(() => document.querySelectorAll('.item').length >= 4)
   await p.click('#cancelar')
   await parado()
+  await p.waitForTimeout(1500) // a última imagem pode chegar à galeria logo depois
   const k = await n()
   ok('cancela com ' + k, k < 11)
   await p.click('#descartar')

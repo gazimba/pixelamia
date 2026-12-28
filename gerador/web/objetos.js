@@ -24,6 +24,7 @@ function escolherMolde(id) {
       : id === 'imagem'
         ? 'Sua imagem vira a base do desenho.'
         : 'O molde fixa a forma e o ângulo.'
+  resumirMais()
 }
 function abrirProjeto(id) {
   proj = projetos.find(p => p.id === id) || projetos[0]
@@ -51,6 +52,7 @@ function abrirProjeto(id) {
     proj.tamanhos.map(t => el('option', { value: t.px, textContent: `${t.nome}, ${t.px} px (${t.uso})` }))
   $('#px').replaceChildren(...ops())
   $('#dPx').replaceChildren(...ops())
+  resumirMais()
   $('#px').value = proj.tamanhos[Math.min(2, proj.tamanhos.length - 1)].px
   const comMolde = cfg.angulos.find(a => a.id === proj.angulo).moldes
   document
@@ -344,6 +346,10 @@ $('#projeto').onchange = tentar(() => abrirProjeto($('#projeto').value))
     ultimo = localStorage.projeto
   } catch {}
   await abrirProjeto(ultimo)
+  montarMais(() => [
+    ...[...toques].map(i => proj.toques[i].nome.toLowerCase()),
+    `formato: ${{ livre: 'livre', imagem: 'da sua imagem' }[molde] || cfg.moldes.find(m => m.id === molde).nome.toLowerCase()}`,
+  ])
   abrirDoEndereco()
   olhar()
 })().catch(e => {

@@ -348,6 +348,16 @@
     "tamanhos": [
       {"px": 32, "nome": "Pequeno"}, {"px": 48, "nome": "Médio"}, {"px": 64, "nome": "Grande"}, {"px": 96, "nome": "Enorme"}, {"px": 104, "nome": "Detalhado"}, {"px": 128, "nome": "Muito detalhado"}, {"px": 160, "nome": "Realista"}, {"px": 192, "nome": "Gigante"}
     ],
+    "exemplos": [
+      {"id": "aventura", "corpo": "aventura", "estilo": "rpg-16-bits", "liso": false, "texto": "maga jovem de cabelo branco comprido, vestido roxo com detalhes dourados e um cajado"},
+      {"id": "heroico", "corpo": "heroico", "estilo": "rpg-moderno", "liso": false, "texto": "guarda-florestal de cabelo ruivo curto, casaco verde, calça marrom e botas de couro"},
+      {"id": "detalhado", "corpo": "detalhado", "estilo": "rpg-16-bits", "liso": false, "texto": "guerreiro anão robusto de barba ruiva trançada, armadura de aço, um machado e um escudo de madeira"},
+      {"id": "cabecudo", "corpo": "cabecudo", "estilo": "rpg-16-bits", "liso": false, "texto": "aventureira de cabelo ruivo comprido, túnica bege, capa verde e botas marrons"},
+      {"id": "adulto", "corpo": "adulto", "estilo": "rpg-16-bits", "liso": false, "texto": "cavaleiro de cabelo loiro curto, armadura branca com detalhes dourados e capa azul"},
+      {"id": "quatro-patas", "corpo": "quatro-patas", "estilo": "rpg-16-bits", "liso": false, "texto": "lobo cinza com cicatriz no olho e coleira vermelha"},
+      {"id": "livre", "corpo": "livre", "estilo": "rpg-16-bits", "liso": false, "texto": "coruja marrom de asas azuis e olhos amarelos"},
+      {"id": "moderno", "corpo": "heroico", "estilo": "moderno", "liso": true, "texto": "jovem de cabelo castanho curto, jaqueta verde com capuz, calça cinza, botas marrons e relógio no pulso"}
+    ],
     "corpos": [
       {
         "id": "aventura",
