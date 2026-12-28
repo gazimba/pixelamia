@@ -91,12 +91,13 @@ def poses_desenhadas(ficha, direcao, movimento):
     sempre = {"tipo": corpo["tipo"], "texto": texto, "vista": c["vista"][direcao], "estilo": personagens.copia(ficha)}
     if "{arma}" in este["maos"]:
         sempre["arma"] = personagens.nome_da_arma(ficha)
-    relogio = este["com_relogio"] if guias.endswith("relogio") else ""
+    relogio = este["com_relogio"] if com_relogio(ficha) else ""
     prontas = []
     for n, p in enumerate(este["poses"], 1):
         outro_braco = este["com_escudo"][direcao] if guias.endswith("escudo") else _na_vista(p["outro_braco"], direcao)
         pedido = c["pedido"].replace("{maos}", este["maos"]).replace("{bracos}", _bracos(c, este, outro_braco))
-        prontas.append((f"{guias}-{n}", personagens.montar(pedido, faz=_na_vista(p["faz"], direcao), relogio=relogio, **sempre)))
+        pedido = pedido.replace("{faz}", _na_vista(p["faz"], direcao))
+        prontas.append((f"{guias}-{n}", personagens.montar(pedido, relogio=relogio, **sempre)))
     return prontas
 
 
