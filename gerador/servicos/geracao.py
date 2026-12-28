@@ -8,7 +8,7 @@ from PIL import Image
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
-from ..imagem import armas, capa, conferir, conferir_pose, empunhar, escudo_na_frente, folha, grade, manequim, maos, punho, remendo, vista
+from ..imagem import armas, capa, conferir, conferir_pose, empunhar, folha, grade, manequim, maos, punho, remendo, vista
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
 from ..modelos import boneco3d, objetos, personagens, projetos, vestiario
@@ -402,42 +402,29 @@ def _desenhar_movimento(_, proj, ident, direcao, movimento):
     ficha, brutos = boneco3d.para_mover(personagens.ler(proj, ident), movimento["id"]), personagens.brutos(proj, ident)
     folga, semente = movimento["folga"], semente_nova()
     cores = manequim.cores_da_roupa(manequim.em_pe(brutos[personagens.FRENTE], no_lugar=True))
-    parado = boneco3d.parado_para_as_poses(brutos[direcao], direcao, movimento)
-    escudo = _escudo_sozinho(ficha, direcao, movimento, semente)
     sprites, ruins = [], []
     for n, (guia, pedido) in enumerate(boneco3d.poses_desenhadas(ficha, direcao, movimento), 1):
-        dado, certa = _melhor_pose(pedido, (guia, direcao, cores), parado, folga, semente, escudo)
+        dado, certa = _melhor_pose(pedido, (guia, direcao, cores), brutos[direcao], folga, semente)
         sprites.append(personagens.pose_no_lugar(proj, ident, direcao, dado, folga))
         ruins += [] if certa else [i for i, pose in enumerate(movimento["ordem"], 1) if pose == n]
     personagens.por_quadros(proj, ident, direcao, movimento, [sprites[n - 1] for n in movimento["ordem"]], sorted(ruins))
 
 
-def _escudo_sozinho(ficha, direcao, movimento, semente):
-    """O escudo desenhado à parte, quando ele passa na frente da mão. None quando não passa."""
-    pedir = boneco3d.escudo_na_frente(ficha, direcao, movimento)
-    if not pedir:
-        return None
-    guia, pedido = pedir
-    molde = escudo_na_frente.molde(guia, direcao)
-    return _abrir(motor.gerar(pedido, semente, _enviar([molde]), molde.size))
-
-
-def _melhor_pose(pedido, pose, parado, folga, semente, escudo=None):
+def _melhor_pose(pedido, pose, parado, folga, semente):
     """Desenha a pose de novo enquanto ela fugir do boneco, até o limite: (o melhor desenho, se ele está certo).
 
-    pose: (o guia do boneco 3D, a direção, as cores da roupa). escudo: o que é posto por cima de cada desenho, se houver.
+    pose: (o guia do boneco 3D, a direção, as cores da roupa).
     Todas as poses começam da mesma semente, para a roupa mudar pouco de um quadro para o outro.
     """
     boneco, sementes = manequim.na_pose(*pose), count(semente)
     parado = manequim.no_quadro_da_pose(parado, folga, boneco.size)
-
-    def acabar(desenho):
-        return escudo_na_frente.por(desenho, escudo, *pose[:2]) if escudo else desenho
+    menor = (conferir_pose.CFG["lado_do_desenho"],) * 2  # o tempo cresce muito com o quadro, e o sprite é bem menor do que ele
+    enviadas = _enviar([im.resize(menor, Image.LANCZOS) for im in (boneco, parado)])
 
     melhor = None
     for _ in range(conferir_pose.CFG["tentativas"]):
-        dado = motor.gerar(pedido, next(sementes), _enviar([boneco, parado]), boneco.size)
-        desenho, nota = conferir_pose.ajustar(_abrir(dado), *pose, acabar)
+        desenho = _abrir(motor.gerar(pedido, next(sementes), enviadas, menor)).resize(boneco.size, Image.LANCZOS)
+        desenho, nota = conferir_pose.ajustar(desenho, *pose)
         if melhor is None or nota > melhor[1]:
             melhor = desenho, nota
         if nota >= conferir_pose.CFG["minimo"]:

@@ -19,10 +19,10 @@ def _pequena(imagem):
     return imagem.convert("RGB").resize((CFG["lado"], CFG["lado"]))
 
 
-def ajustar(desenho, guia, direcao, cores, acabar=lambda desenho: desenho):
-    """(o desenho, a nota): como veio ou posto no tamanho do boneco, o que for melhor. `acabar`: o que falta fazer nele."""
+def ajustar(desenho, guia, direcao, cores):
+    """(o desenho, a nota): como veio ou posto no tamanho do boneco, o que for melhor."""
     desenho = desenho.convert("RGB")
-    versoes = [acabar(versao) for versao in (desenho, *_no_tamanho(desenho, guia, direcao))]
+    versoes = [desenho, *_no_tamanho(desenho, guia, direcao)]
     notas = [nota(d, guia, direcao, cores) for d in versoes]
     return versoes[notas.index(max(notas))], max(notas)
 

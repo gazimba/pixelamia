@@ -143,8 +143,8 @@ def test_direcoes_e_golpe_no_programa(api, pedidos, monkeypatch):
         assert r.status_code == 200
     esperar(api)
     desenhos = [x for x in pedidos if x.startswith("Finish image 1")]
-    escudo, golpe, gesto, andar = desenhos[0], desenhos[1:6], desenhos[6], desenhos[7:]
-    assert "one single object" in escudo and all("Only the far hand" in x for x in golpe) and "smartwatch" in gesto
+    golpe, gesto, andar = desenhos[:5], desenhos[5], desenhos[6:]
+    assert all("weapon is held" in x for x in golpe) and "smartwatch" in gesto
     assert len(andar) == 8 and all("walks" in x and "sword" not in x for x in andar)
     feitos = personagens.ler(proj, p["id"])["movimentos"]
     assert feitos["atacar"]["quadros"] == len(feitos["atacar"]["tempos"]) == 6
@@ -167,17 +167,6 @@ def test_movimento_desenhado_pose_por_pose(ficha, nome, guias):
             poses = boneco3d.poses_desenhadas(ficha, direcao, movimento)
             assert len(poses) == max(movimento["ordem"]) and all("{" not in pedido for _, pedido in poses)
             assert len({manequim.na_pose(g, direcao, cores).size for g, _ in poses}) == 1
-
-
-def test_escudo_de_lado_tapa_a_mao():
-    ficha = GUERREIRA | {"em_pe": True, "texto": "guerreira, relógio de pulso preto, espada e escudo"}
-    movimento = boneco3d.ajustar(ficha, personagens.escolher_movimento(ficha, "atacar"))
-    pedidos = {d: boneco3d.poses_desenhadas(ficha, d, movimento)[0][1] for d in ("esquerda", "cima")}
-    assert "watch" not in pedidos["esquerda"] and "Only the far hand" in pedidos["esquerda"]
-    assert "watch" in pedidos["cima"] and "two arms" in pedidos["cima"]
-    desenho = Image.new("RGB", (1024, 1024), "red")
-    assert boneco3d.parado_para_as_poses(desenho, "cima", movimento) is desenho
-    assert boneco3d.parado_para_as_poses(desenho, "esquerda", movimento).getpixel((512, 560)) == (255, 255, 255)
 
 
 def test_gesto_so_para_quem_tem_as_maos_livres():
