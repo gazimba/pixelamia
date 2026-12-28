@@ -157,18 +157,19 @@
         "ms": 80,
         "ritmo": [1.2, 2, 0.6, 2.6, 1.2, 1],
         "maos": "The weapon, one {arma}, is held exactly like in image 1: same object, same place, same angle, same length, gripped by a closed fist, and it appears only once. {bracos}{relogio}",
-        "com_relogio": ". The smartwatch is on the wrist, between the end of the sleeve and the bare fist",
+        "com_relogio": {"todas": ". There is one single smartwatch, on the wrist of the empty hand. The wrist of the hand with the weapon is bare",
+                        "esquerda": ". There is one single smartwatch, on the wrist of the hand with the weapon, between the end of the sleeve and the bare fist"},
         "com_escudo": {
           "baixo": "strapped to the shield of image 1, which keeps the same place, size and side",
           "esquerda": "the far one, bent, its forearm strapped flat across the inner side of the only shield, the plain brown wooden disc of image 1",
           "cima": "strapped to the shield of image 1, seen from behind: only its plain brown wooden inner side is visible"
         },
         "poses": [
-          {"faz": {"todas": "stands ready with bent knees, the weapon held low", "esquerda": "stands ready, the near arm bent in front of the belly, one {arma} in its hand pointing at the upper left corner of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": null}},
+          {"faz": {"todas": "stands ready on both feet, the weapon held low at one side, pointing up and away from the body", "esquerda": "stands ready, the near arm bent in front of the belly, one {arma} in its hand pointing at the upper left corner of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": null}},
           {"faz": {"todas": "winds up for a strike, the fist beside the head and the weapon pointing up and away from the body, not across it", "esquerda": "winds up for a strike: the near arm reaches back and up toward the right edge of the picture, one {arma} in its hand pointing at the upper right corner"}, "outro_braco": {"todas": "reaching forward for balance", "esquerda": "the far one, stretched toward the left edge of the picture with an empty hand"}},
-          {"faz": {"todas": "starts the strike with a big step, the weapon swinging over the head", "esquerda": "starts the strike with a big step: the near arm bent across the side of the body, its elbow at the ribs and its fist in front of the chest, one {arma} in its hand pointing at the upper left corner of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": null}},
-          {"faz": {"todas": "lands the strike in a long low lunge, the weapon thrust forward and down", "esquerda": "lands the strike in a long low lunge: the near arm reaches forward, its fist gripping one {arma}, the whole long blade pointing straight ahead at the left edge of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": null}},
-          {"faz": {"todas": "stands up again after the strike, the weapon in front of the body", "esquerda": "stands up again after the strike, the near arm bent in front of the belly, one {arma} in its hand pointing at the upper left corner of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": null}}
+          {"faz": {"todas": "strikes: the arm bent out to the side, the fist at chest height, the weapon almost level, pointing away from the body", "esquerda": "starts the strike with a big step: the near arm bent across the side of the body, its elbow at the ribs and its fist in front of the chest, one {arma} in its hand pointing at the upper left corner of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": null}},
+          {"faz": {"todas": "ends the strike standing on both feet, the arm low beside the hip, the weapon pointing down and away from the body", "esquerda": "lands the strike in a long low lunge: the near arm reaches forward, its fist gripping one {arma}, the whole long blade pointing straight ahead at the left edge of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": null}},
+          {"faz": {"todas": "stands ready on both feet, the weapon held low at one side, pointing up and away from the body", "esquerda": "stands up again after the strike, the near arm bent in front of the belly, one {arma} in its hand pointing at the upper left corner of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": null}}
         ]
       },
       "andar": {
@@ -179,7 +180,7 @@
         "ms": 100,
         "ritmo": [],
         "maos": "{bracos}{relogio}",
-        "com_relogio": ". A smartwatch is on one wrist, exactly where image 1 shows it, over the end of the sleeve",
+        "com_relogio": {"todas": ". A smartwatch is on one wrist, exactly where image 1 shows it, over the end of the sleeve"},
         "poses": [
           {"faz": {"todas": "walks: one long step, the heel of the front boot touching the ground"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": "the near one swung back beside the hip and the far one swung forward"}},
           {"faz": {"todas": "walks: the front boot flat on the ground, the heel of the back boot lifted"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": "the near one swung back beside the hip and the far one swung forward"}},

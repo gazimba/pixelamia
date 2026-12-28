@@ -91,7 +91,7 @@ def poses_desenhadas(ficha, direcao, movimento):
     sempre = {"tipo": corpo["tipo"], "texto": texto, "vista": c["vista"][direcao], "estilo": personagens.copia(ficha)}
     if "{arma}" in este["maos"]:
         sempre["arma"] = personagens.nome_da_arma(ficha)
-    relogio = este["com_relogio"] if com_relogio(ficha) else ""
+    relogio = _na_vista(este["com_relogio"], direcao) if com_relogio(ficha) else ""
     prontas = []
     for n, p in enumerate(este["poses"], 1):
         outro_braco = este["com_escudo"][direcao] if guias.endswith("escudo") else _na_vista(p["outro_braco"], direcao)

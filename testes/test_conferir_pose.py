@@ -22,6 +22,11 @@ def _com(caixa, cor):
     return mudar
 
 
+def _mao_no_escudo(desenho):
+    y, x = ndimage.center_of_mass(ndimage.binary_erosion(np.asarray(manequim.arma_na_pose(*POSE[:2])) > 127, iterations=22))
+    return _com((x - 35, y - 35, x + 35, y + 35), PELE)(desenho)
+
+
 def _sem_escudo(desenho):
     onde = manequim.arma_na_pose(*POSE[:2]).point(lambda v: 255 * (v > 127))
     desenho.paste(Image.new("RGB", desenho.size, CINZA), mask=onde)
@@ -39,7 +44,7 @@ def _sem_espada(desenho):
     (lambda desenho: desenho, True),
     (_com((150, 450, 450, 540), VERDE), False),  # um braço a mais
     (_com((300, 1000, 1280, 1280), "white"), False),  # sem os pés
-    (_com((760, 740, 830, 810), PELE), False),  # a mão na frente do escudo
+    (_mao_no_escudo, False),
     (_sem_escudo, False),
     (_sem_espada, False)])
 def test_so_passa_o_desenho_que_segue_a_pose(mudar, certa):
