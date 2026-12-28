@@ -52,7 +52,8 @@ def ajustar(ficha, movimento):
     guia = _quadro_a_quadro(ficha, movimento["id"])
     if guia:
         c = CFG["quadro_a_quadro"]["movimentos"][movimento["id"]]
-        return movimento | {"guias": guia, "ordem": c["ordem"], "quadros": len(c["ordem"]), "ms": c["ms"], "ritmo": c["ritmo"]}
+        tempo = {k: c[k] for k in ("ordem", "ms", "ritmo", "folga")}
+        return movimento | tempo | {"guias": guia, "quadros": len(c["ordem"])}
     arma = _arma(ficha, movimento["id"]) or {}
     return movimento | ({"texto": arma["ataque"], "por_vista": {}} if "ataque" in arma else {})
 

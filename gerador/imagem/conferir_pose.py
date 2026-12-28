@@ -4,6 +4,7 @@ O modelo às vezes inventa um terceiro braço, estica o corpo até a altura de q
 sobra desenho longe do boneco; no último, aparece roupa onde devia estar a arma.
 """
 import numpy as np
+from PIL import Image
 from scipy import ndimage
 
 from ..configuracao import CONFIG
@@ -22,6 +23,20 @@ def nota(desenho, guia, direcao, cores):
     """De 0 a 1. `guia`: o nome da pose do boneco 3D. `cores`: as da roupa, por parte do corpo, com que ele foi pintado."""
     boneco = _pequena(manequim.na_pose(guia, direcao, cores))
     return min(_silhueta(_pequena(desenho), boneco), _arma(_pequena(desenho), boneco, manequim.arma_na_pose(guia, direcao), cores))
+
+
+def no_tamanho(desenho, guia, direcao, cores):
+    """O desenho do tamanho do boneco e no lugar dele. O modelo às vezes acerta a pose, mas aumenta tudo para encher o quadro."""
+    boneco = manequim.na_pose(guia, direcao, cores)
+    desenho = desenho.convert("RGB").resize(boneco.size)
+    (x0, y0, x1, y1), (bx0, by0, bx1, by1) = (Image.fromarray(recortar(im)[1]).getbbox() for im in (desenho, boneco))
+    vezes = (by1 - by0) / (y1 - y0)
+    if abs(vezes - 1) < CFG["mesmo_tamanho"]:
+        return desenho
+    quadro = Image.new("RGB", boneco.size, "white")
+    menor = desenho.crop((x0, y0, x1, y1)).resize((round((x1 - x0) * vezes), by1 - by0), Image.LANCZOS)
+    quadro.paste(menor, ((bx0 + bx1 - menor.width) // 2, by0))
+    return quadro
 
 
 def _silhueta(desenho, boneco):

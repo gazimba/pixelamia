@@ -166,7 +166,7 @@ def test_movimento_desenhado_pose_por_pose(ficha, nome, guias):
         for direcao in personagens.DESENHADAS:
             poses = boneco3d.poses_desenhadas(ficha, direcao, movimento)
             assert len(poses) == max(movimento["ordem"]) and all("{" not in pedido for _, pedido in poses)
-            assert all(manequim.na_pose(g, direcao, cores).size == manequim.TAMANHO_DA_POSE for g, _ in poses)
+            assert len({manequim.na_pose(g, direcao, cores).size for g, _ in poses}) == 1
 
 
 def test_gesto_so_para_quem_tem_as_maos_livres():

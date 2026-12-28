@@ -141,7 +141,6 @@
     }
   ],
   "quadro_a_quadro": {
-    "folga": [128, 195],
     "pedido": "Finish image 1 as a detailed drawing of the {tipo} of image 2: {texto}. {vista}, with the colors of the clothes: keep exactly its pose, both legs, both arms, the feet, the back, the size and the place of the head, but with loose, thick clothes and a slim build. The {tipo} {faz}. {maos}. No third arm. Image 2 is the same person standing still and only shows the head, the hair, the clothes, the colors and the way of drawing. {estilo}",
     "vista": {
       "baixo": "Image 1 is the body seen from the front, facing the viewer",
@@ -151,6 +150,7 @@
     "movimentos": {
       "atacar": {
         "guia": "golpe-",
+        "folga": [128, 195],
         "ordem": [1, 2, 3, 4, 5, 1],
         "ms": 80,
         "ritmo": [1.2, 2, 0.6, 2.6, 1.2, 1],
@@ -166,6 +166,7 @@
       },
       "andar": {
         "guia": "andar",
+        "folga": [0, 0],
         "ordem": [1, 2, 3, 4, 5, 6, 7, 8],
         "ms": 100,
         "ritmo": [],

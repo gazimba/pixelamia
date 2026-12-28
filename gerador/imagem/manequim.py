@@ -360,9 +360,9 @@ def no_quadrado(desenho):
     return quadro
 
 
-def no_quadro_da_pose(quadrado, folga):
-    """O desenho parado no quadro maior dos golpes, no mesmo lugar e tamanho em que o corpo está nas poses."""
-    quadro = Image.new("RGB", TAMANHO_DA_POSE, "white")
+def no_quadro_da_pose(quadrado, folga, tamanho):
+    """O desenho parado no quadro das poses, que nos golpes é maior, no mesmo lugar e tamanho em que o corpo está nelas."""
+    quadro = Image.new("RGB", tamanho, "white")
     quadro.paste(quadrado, tuple(folga))
     return quadro
 

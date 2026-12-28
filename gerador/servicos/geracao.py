@@ -400,30 +400,33 @@ def _na_pose_3d(proj, ficha, direcao, pose):
 def _desenhar_movimento(_, proj, ident, direcao, movimento):
     """Um movimento sem vídeo: cada pose do boneco 3D vira um desenho, e nenhum quadro sai borrado nem com o corpo virado."""
     ficha, brutos = boneco3d.para_mover(personagens.ler(proj, ident), movimento["id"]), personagens.brutos(proj, ident)
-    folga, semente = boneco3d.CFG["quadro_a_quadro"]["folga"], semente_nova()
+    folga, semente = movimento["folga"], semente_nova()
     cores = manequim.cores_da_roupa(manequim.em_pe(brutos[personagens.FRENTE], no_lugar=True))
-    parado = manequim.no_quadro_da_pose(brutos[direcao], folga)
     sprites, ruins = [], []
     for n, (guia, pedido) in enumerate(boneco3d.poses_desenhadas(ficha, direcao, movimento), 1):
-        dado, certa = _melhor_pose(pedido, (guia, direcao, cores), parado, semente)
+        dado, certa = _melhor_pose(pedido, (guia, direcao, cores), brutos[direcao], folga, semente)
         sprites.append(personagens.pose_no_lugar(proj, ident, direcao, dado, folga))
         ruins += [] if certa else [i for i, pose in enumerate(movimento["ordem"], 1) if pose == n]
     personagens.por_quadros(proj, ident, direcao, movimento, [sprites[n - 1] for n in movimento["ordem"]], sorted(ruins))
 
 
-def _melhor_pose(pedido, pose, parado, semente):
+def _melhor_pose(pedido, pose, parado, folga, semente):
     """Desenha a pose de novo enquanto ela fugir do boneco, até o limite: (o melhor desenho, se ele está certo).
 
     pose: (o guia do boneco 3D, a direção, as cores da roupa).
     Todas as poses começam da mesma semente, para a roupa mudar pouco de um quadro para o outro.
     """
     boneco, sementes = manequim.na_pose(*pose), count(semente)
+    parado = manequim.no_quadro_da_pose(parado, folga, boneco.size)
 
     def nota(desenho):
         return conferir_pose.nota(desenho, *pose)
 
-    dado = _repetir(lambda: motor.gerar(pedido, next(sementes), _enviar([boneco, parado]), manequim.TAMANHO_DA_POSE),
-                    nota, conferir_pose.CFG)
+    def desenhar():
+        dado = motor.gerar(pedido, next(sementes), _enviar([boneco, parado]), boneco.size)
+        return _em_png(conferir_pose.no_tamanho(_abrir(dado), *pose))
+
+    dado = _repetir(desenhar, nota, conferir_pose.CFG)
     return dado, nota(_abrir(dado)) >= conferir_pose.CFG["minimo"]
 
 
