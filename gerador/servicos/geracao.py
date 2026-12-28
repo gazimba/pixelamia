@@ -424,7 +424,7 @@ def _melhor_pose(pedido, pose, parado, folga, semente):
 
     def desenhar():
         dado = motor.gerar(pedido, next(sementes), _enviar([boneco, parado]), boneco.size)
-        return _em_png(conferir_pose.no_tamanho(_abrir(dado), *pose))
+        return _em_png(conferir_pose.ajustar(_abrir(dado), *pose)[0])
 
     dado = _repetir(desenhar, nota, conferir_pose.CFG)
     return dado, nota(_abrir(dado)) >= conferir_pose.CFG["minimo"]

@@ -19,6 +19,14 @@ def _pequena(imagem):
     return imagem.convert("RGB").resize((CFG["lado"], CFG["lado"]))
 
 
+def ajustar(desenho, guia, direcao, cores):
+    """(o desenho, a nota): como veio ou posto no tamanho do boneco, o que for melhor."""
+    desenho = desenho.convert("RGB")
+    versoes = [desenho] if (outro := no_tamanho(desenho, guia, direcao, cores)) is desenho else [desenho, outro]
+    notas = [nota(d, guia, direcao, cores) for d in versoes]
+    return versoes[notas.index(max(notas))], max(notas)
+
+
 def nota(desenho, guia, direcao, cores):
     """De 0 a 1. `guia`: o nome da pose do boneco 3D. `cores`: as da roupa, por parte do corpo, com que ele foi pintado."""
     boneco = _pequena(manequim.na_pose(guia, direcao, cores))
@@ -28,7 +36,8 @@ def nota(desenho, guia, direcao, cores):
 def no_tamanho(desenho, guia, direcao, cores):
     """O desenho do tamanho do boneco e no lugar dele. O modelo às vezes acerta a pose, mas aumenta tudo para encher o quadro."""
     boneco = manequim.na_pose(guia, direcao, cores)
-    desenho = desenho.convert("RGB").resize(boneco.size)
+    if desenho.size != boneco.size:
+        desenho = desenho.resize(boneco.size)
     (x0, y0, x1, y1), (bx0, by0, bx1, by1) = (Image.fromarray(recortar(im)[1]).getbbox() for im in (desenho, boneco))
     vezes = (by1 - by0) / (y1 - y0)
     if abs(vezes - 1) < CFG["mesmo_tamanho"]:
