@@ -155,7 +155,7 @@
         "ms": 80,
         "ritmo": [1.2, 2, 0.6, 2.6, 1.2, 1],
         "maos": "The weapon is held exactly like in image 1: same object, same place, same angle, same length, gripped by a closed fist, and it appears only once. The {tipo} has exactly two arms: one hand holds the weapon, and the other arm is {outro_braco}",
-        "com_escudo": "carrying the shield on the forearm",
+        "com_escudo": "strapped to the big shield of image 1, which keeps the same place, size and side facing the viewer and hides what is behind it",
         "poses": [
           {"faz": "stands ready with bent knees, the weapon held low", "outro_braco": "hanging bent beside the hip"},
           {"faz": "winds up for a strike, the weapon raised behind the head", "outro_braco": "reaching forward for balance"},

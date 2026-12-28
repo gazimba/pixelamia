@@ -299,6 +299,12 @@ def na_pose(nome, direcao, cores):
     return _no_branco(pintar(cores, _ler(f"{nome}-{direcao}", "RGBA"), _ler(f"{nome}-{direcao}-partes", "L")))
 
 
+def arma_na_pose(nome, direcao):
+    """Onde fica o que o boneco segura: o que aparece na foto e não é parte do corpo."""
+    corpo = _ler(f"{nome}-{direcao}-partes", "L") > 0
+    return Image.fromarray(np.where(corpo, 0, _ler(f"{nome}-{direcao}", "RGBA")[..., 3]))
+
+
 def _cabelo_no_peito(frente):
     """Trança, mecha ou barba que cai na frente da roupa: o que tem a cor do cabelo e sai da cabeça, abaixo do queixo."""
     rgb, figura = recortar(frente)

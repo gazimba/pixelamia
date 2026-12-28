@@ -405,18 +405,23 @@ def _desenhar_movimento(_, proj, ident, direcao, movimento):
     parado = manequim.no_quadro_da_pose(brutos[direcao], folga)
     sprites, ruins = [], []
     for n, (guia, pedido) in enumerate(boneco3d.poses_desenhadas(ficha, direcao, movimento), 1):
-        dado, certa = _melhor_pose(pedido, manequim.na_pose(guia, direcao, cores), parado, semente)
+        dado, certa = _melhor_pose(pedido, (guia, direcao, cores), parado, semente)
         sprites.append(personagens.pose_no_lugar(proj, ident, direcao, dado, folga))
         ruins += [] if certa else [i for i, pose in enumerate(movimento["ordem"], 1) if pose == n]
     personagens.por_quadros(proj, ident, direcao, movimento, [sprites[n - 1] for n in movimento["ordem"]], sorted(ruins))
 
 
-def _melhor_pose(pedido, boneco, parado, semente):
+def _melhor_pose(pedido, pose, parado, semente):
     """Desenha a pose de novo enquanto ela fugir do boneco, até o limite: (o melhor desenho, se ele está certo).
 
+    pose: (o guia do boneco 3D, a direção, as cores da roupa).
     Todas as poses começam da mesma semente, para a roupa mudar pouco de um quadro para o outro.
     """
-    nota, sementes = partial(conferir_pose.nota, boneco=boneco), count(semente)
+    boneco, sementes = manequim.na_pose(*pose), count(semente)
+
+    def nota(desenho):
+        return conferir_pose.nota(desenho, *pose)
+
     dado = _repetir(lambda: motor.gerar(pedido, next(sementes), _enviar([boneco, parado]), manequim.TAMANHO_DA_POSE),
                     nota, conferir_pose.CFG)
     return dado, nota(_abrir(dado)) >= conferir_pose.CFG["minimo"]
