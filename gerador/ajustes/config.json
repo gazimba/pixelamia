@@ -35,6 +35,14 @@
     "de_costas": "Improve this pixel art game sprite seen from behind. Keep the same pixel grid, big square pixels, same pose, same size and same colors. Back of the head only, no face, no eyes. Sharper details, richer shading and contrast. Crisp 16-bit pixel art, dark outline, plain solid flat white background, no floor, no shadow",
     "objeto": "Improve this pixel art game object. Keep the same pixel grid, big square pixels, same shape, same size and same colors. Sharper details, clear materials, richer shading and contrast. Crisp 16-bit pixel art, dark outline, plain solid flat white background, no floor, no shadow"
   },
+  "remendo": {
+    "lado": 512,
+    "folga": 2.35,
+    "menor": 192,
+    "borda": 12,
+    "tampa": [255, 0, 255],
+    "pedido": "Fill in the solid magenta area of the drawing in image 1. In that area: {texto}. Continue the drawing naturally from its edges, with the same art style, line thickness, colors and light, at the same size. The rest of the picture stays the same. Image 2 shows the whole character: use the same skin color as in image 2."
+  },
   "acabamento": "single object, centered, plain solid white background, no shadow",
   "angulos": [
     {"id": "frente", "nome": "De frente, visto de cima", "moldes": true, "texto": "seen straight from the front with the front face parallel to the screen, slightly from above, orthographic, not isometric, not rotated, no diagonal edges at the base"},

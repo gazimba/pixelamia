@@ -7,7 +7,7 @@ from PIL import Image
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
-from ..imagem import armas, capa, empunhar, folha, grade, manequim, maos, punho, vista
+from ..imagem import armas, capa, empunhar, folha, grade, manequim, maos, punho, remendo, vista
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
 from ..modelos import boneco3d, objetos, personagens, projetos, vestiario
@@ -326,6 +326,18 @@ def _desenhar_direcao(_, proj, ident, direcao):
     personagens.por_direcao(proj, ident, direcao, *_desenhar(proj, ficha, direcao, base))
 
 
+def _corrigir(_, proj, ident, direcao, desenho, circulos, pedido):
+    """Redesenha só a parte marcada. `desenho` é o que a pessoa via quando marcou."""
+    if personagens.brutos(proj, ident).get(direcao) != desenho:
+        raise ValueError("O desenho mudou enquanto o pedido esperava. Marque a parte de novo.")
+    marca = remendo.pintar_marca(desenho.size, circulos)
+    caixa = remendo.em_volta(marca)
+    para_olhar, dentro = remendo.preparar(desenho, marca, caixa)
+    dado = motor.gerar(pedido, semente_nova(), _enviar(para_olhar), dentro[0].size,
+                       [motor.enviar(im, f"pixelamia-{nome}.png") for im, nome in zip(dentro, ("inteiro", "onde"))])
+    personagens.corrigir(proj, ident, direcao, _em_png(remendo.juntar(desenho, _abrir(dado), marca, caixa)), circulos)
+
+
 def _vestir(proj, ficha, frente, roupa, pecas):
     """A frente da pessoa com a roupa e as peças. Sem nada para pôr, é a própria frente."""
     if not roupa and not pecas:
@@ -474,6 +486,18 @@ def pedir_direcoes(proj, ident, direcoes):
     if not quais:
         raise ErroDePedido("A frente é o desenho original. Para mudar, crie outro personagem.")
     fila.por(Trabalho(proj, ficha["texto"], [partial(_desenhar_direcao, proj=proj, ident=ident, direcao=d) for d in quais]))
+
+
+def pedir_correcao(proj, ident, direcao, circulos, texto):
+    """`circulos`: a parte pintada na tela, em (x, y, raio), com o lado da tela valendo 1."""
+    ficha = personagens.ler(proj, ident)
+    base, no_desenho = personagens.marca_no_desenho(proj, ident, direcao, circulos)
+    desenho = personagens.brutos(proj, ident)[base]
+    if not remendo.pintar_marca(desenho.size, no_desenho).getbbox():
+        raise ErroDePedido("Pinte por cima da parte que quer mudar.")
+    pedido = personagens.montar(remendo.CFG["pedido"], texto=traduzir(texto))
+    fila.por(Trabalho(proj, "Corrigir: " + ficha["texto"], [partial(
+        _corrigir, proj=proj, ident=ident, direcao=base, desenho=desenho, circulos=no_desenho, pedido=pedido)]))
 
 
 def video_pronto():

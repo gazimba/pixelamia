@@ -6,6 +6,7 @@ Cada personagem é uma pasta em dados/projetos/<projeto>/personagens/<id>/:
   <direção>-pequeno.png   desenho reduzido e retocado, antes de escolher as cores
   <direção>.png           sprite parado, em uma tela quadrada comum a todas as direções
   <movimento>-<direção>.png   quadros lado a lado, na mesma tela
+  antes/                  tudo como era antes da última correção de um pedaço, para dar para desfazer
 """
 import io
 import random
@@ -18,7 +19,7 @@ from PIL import Image, ImageOps
 
 from ..configuracao import BONECO_3D, CONFIG, IDEIAS, VESTIARIO
 from ..erros import AgoraNao, ErroDePedido, NaoExiste
-from ..imagem import armas, bonecos, capa, empunhar, liso
+from ..imagem import armas, bonecos, capa, empunhar, liso, remendo
 from ..imagem.animar import folha, gif
 from ..imagem.basico import cor_do_contorno, ponta_da_frente
 from ..imagem.ciclo import cambalhota, com_as_cores_de, cores_de, rolamento, sprites_do_filme
@@ -32,6 +33,7 @@ from . import projetos
 
 CFG = CONFIG["personagens"]
 LANCANDO = "esquerda"  # a magia também voa para a esquerda
+ANTES = "antes"  # a pasta com o personagem como era antes da última correção
 FRENTE = "baixo"  # a primeira direção desenhada; as outras copiam o personagem dela
 CORPOS = {c["id"]: c for c in CFG["corpos"]}
 IGUAIS_NA_LINHA = ("corpo", "px", "estilo", "temas", "intensidade")
@@ -39,6 +41,7 @@ DIRECOES = {d["id"]: d for d in CFG["direcoes"]}
 ESPELHOS = {d: v["espelho"] for d, v in DIRECOES.items() if "espelho" in v}
 DESENHADAS = [d for d, v in DIRECOES.items() if "espelho" not in v]
 COSTAS_VISTAS = {"baixo": "de_frente", "esquerda": "de_lado", "cima": "texto"}  # o que dizer da capa e da mochila
+DA_FRENTE = ("maos-vazias", "arma", "escudo")  # os apoios que o programa desenha a partir da frente
 MOVIMENTOS = {m["id"]: m for m in (*CFG["movimentos"], *BONECO_3D["gestos"])}
 
 
@@ -568,6 +571,7 @@ def ideias(proj, ident, sorte=random):
 def _para_a_tela(ficha):
     """A ficha com o que a tela precisa saber e não fica gravado."""
     return ficha | {"linha": linha_de(ficha), "gente": e_gente(ficha), "liso": e_liso(ficha),
+                    "desfaz": ficha.get("corrigido") == ficha["versao"],
                     "cortam": [m for m in ficha["movimentos"] if corta(ficha, m)]}
 
 
@@ -645,6 +649,13 @@ def _pintados(proj, ficha, pequenos):
     return pintar(pequenos, projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))["cores"], tom)
 
 
+def _guardar_parado(d, direcao, sprite):
+    sprite.save(d / f"{direcao}.png")
+    for outra, v in DIRECOES.items():
+        if v.get("espelho") == direcao:
+            ImageOps.mirror(sprite).save(d / f"{outra}.png")
+
+
 def _refazer_sprites(proj, ficha):
     """Pinta todas as direções juntas, para terem as mesmas cores."""
     d = raiz(proj) / ficha["id"]
@@ -652,11 +663,7 @@ def _refazer_sprites(proj, ficha):
     _completar_pequenos(proj, ficha, d, tem)
     pequenos = [Image.open(d / f"{x}-pequeno.png") for x in tem]
     for x, s in zip(tem, _pintados(proj, ficha, pequenos)):
-        s = _na_tela(s, ficha["tela"])
-        s.save(d / f"{x}.png")
-        for outra, v in DIRECOES.items():
-            if v.get("espelho") == x:
-                ImageOps.mirror(s).save(d / f"{outra}.png")
+        _guardar_parado(d, x, _na_tela(s, ficha["tela"]))
     ficha["direcoes"] = [x for x, v in DIRECOES.items() if v.get("espelho", x) in tem]
 
 
@@ -695,6 +702,70 @@ def por_direcao(proj, ident, direcao, dado, sprite):
     ficha["movimentos"] = {k: m for k, m in ficha["movimentos"].items() if m["direcoes"]}
     ficha.update(versao=ficha["versao"] + 1, salvo=None)
     gravar(proj, ficha)
+
+
+def marca_no_desenho(proj, ident, direcao, circulos):
+    """A direção que foi desenhada e os círculos pintados na tela no lugar certo do desenho grande dela."""
+    ficha, d = ler(proj, ident), pasta(proj, ident)
+    if direcao not in ficha["direcoes"]:
+        raise ErroDePedido("Crie essa direção antes de corrigir.")
+    if "passo" not in ficha:  # de uma versão antiga
+        _completar_pequenos(proj, ficha, d, [x for x in DESENHADAS if x in ficha["direcoes"]])
+        gravar(proj, ficha)
+    base = ESPELHOS.get(direcao, direcao)
+    if base != direcao:
+        circulos = [(1 - x, y, raio) for x, y, raio in circulos]
+    canto, corpo = _canto(brutos(proj, ident)[base]), Image.open(d / f"{base}.png").convert("RGBA").getbbox()
+    n, passo = ficha["tela"], ficha["passo"]
+    return base, [tuple(float(v) for v in (canto[0] + (x * n - corpo[0]) * passo, canto[1] + (y * n - corpo[1]) * passo, raio * n * passo))
+                  for x, y, raio in circulos]
+
+
+def _so_o_pedaco(proj, ficha, direcao, dado, circulos):
+    """O sprite reduzido e o pintado, com só o pedaço novo. Refazer a escolha das cores mudaria pixels longe da marca."""
+    d, passo = pasta(proj, ficha["id"]), ficha["passo"]
+    antes, tela = (Image.open(d / f"{direcao}{x}.png").convert("RGBA") for x in ("-pequeno", ""))
+    depois = pequeno(proj, ficha, direcao, dado)
+    outras = [Image.open(d / f"{x}-pequeno.png") for x in DESENHADAS if x != direcao and (d / f"{x}-pequeno.png").exists()]
+    caixa, canto = antes.getbbox(), _canto(brutos(proj, ficha["id"])[direcao])
+    pintado = Image.new("RGBA", antes.size)
+    pintado.paste(tela.crop(tela.getbbox()), caixa[:2])
+    no_sprite = [((x - canto[0]) / passo + caixa[0], (y - canto[1]) / passo + caixa[1], raio / passo + 1) for x, y, raio in circulos]
+    andou = np.round((_canto(Image.open(io.BytesIO(dado))) - canto) / passo)
+    return [remendo.juntar_sprites(era, novo_, no_sprite, andou)
+            for era, novo_ in ((antes, depois), (pintado, _pintados(proj, ficha, [*outras, depois])[-1]))]
+
+
+def corrigir(proj, ident, direcao, dado, circulos):
+    """Troca o desenho de uma direção pelo que teve um pedaço corrigido e guarda tudo como era, para dar para desfazer."""
+    ficha, d = ler(proj, ident), pasta(proj, ident)
+    antes, pixels = d / ANTES, not e_liso(ficha)
+    sprite, pintado = _so_o_pedaco(proj, ficha, direcao, dado, circulos) if pixels else (pequeno(proj, ficha, direcao, dado), None)
+    shutil.rmtree(antes, ignore_errors=True)
+    shutil.copytree(d, antes, ignore=shutil.ignore_patterns(ANTES, "*.tmp"))
+    por_direcao(proj, ident, direcao, dado, sprite)
+    ficha = ler(proj, ident)
+    if pixels:
+        for x in ficha["direcoes"]:
+            shutil.copyfile(antes / f"{x}.png", d / f"{x}.png")
+        _guardar_parado(d, direcao, _na_tela(pintado, ficha["tela"]))
+    if direcao == FRENTE:
+        for nome in DA_FRENTE:
+            (d / f"{nome}.png").unlink(missing_ok=True)
+    gravar(proj, ficha | {"corrigido": ficha["versao"]})
+
+
+def desfazer_correcao(proj, ident):
+    """Volta tudo, com os movimentos, ao que era antes da última correção."""
+    ficha, d = ler(proj, ident), pasta(proj, ident)
+    if ficha.get("corrigido") != ficha["versao"]:
+        raise ErroDePedido("Não dá mais para desfazer: o personagem mudou depois da correção.")
+    velha = projetos.ler_json(d / ANTES / "ficha.json")
+    for f in d.glob("*.png"):
+        f.unlink()
+    for f in (d / ANTES).glob("*.png"):
+        shutil.copyfile(f, d / f.name)
+    gravar(proj, velha | {"versao": ficha["versao"] + 1})
 
 
 def gesto_certo(proj, ident, direcao, mov, quadros, comeco=None):

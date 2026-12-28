@@ -8,7 +8,7 @@ from ..configuracao import IDEIAS
 from ..imagem.basico import em_png
 from ..modelos import personagens
 from ..servicos import geracao
-from .formatos import Cores, Direcoes, Enviada, Linha, Movimento, Nome, NovoPersonagem, Rastro
+from .formatos import Cores, Correcao, Direcoes, Enviada, Linha, Movimento, Nome, NovoPersonagem, Rastro
 
 rotas = APIRouter()
 RAIZ = "/api/p/{proj}/personagens"
@@ -49,6 +49,18 @@ def imagem(proj: str, ident: str, arquivo: str):
 @rotas.post(RAIZ + "/{ident}/direcoes")
 def desenhar_direcoes(proj: str, ident: str, p: Direcoes):
     geracao.pedir_direcoes(proj, ident, p.direcoes)
+    return {"ok": True}
+
+
+@rotas.post(RAIZ + "/{ident}/correcao")
+def corrigir(proj: str, ident: str, p: Correcao):
+    geracao.pedir_correcao(proj, ident, p.direcao, p.marca, p.texto)
+    return {"ok": True}
+
+
+@rotas.post(RAIZ + "/{ident}/correcao/desfazer")
+def desfazer_correcao(proj: str, ident: str):
+    personagens.desfazer_correcao(proj, ident)
     return {"ok": True}
 
 
