@@ -174,6 +174,12 @@ function montarMenu() {
   $('#form').prepend(tipos)
 }
 montarMenu()
+// A poção da logo aparece enquanto o motor abre, que é a espera mais longa.
+function mostrarPocao(sim) {
+  const aqui = $('#andamento .pocao')
+  if (sim && !aqui) $('#andamento').prepend(el('i', { className: 'pocao' }))
+  if (!sim) aqui?.remove()
+}
 // Barra do motor e andamento. Usa proj e carregar() de cada tela.
 async function olhar() {
   try {
@@ -190,6 +196,7 @@ async function olhar() {
     $('#aviso').style.display = s.erro ? 'block' : 'none'
     $('#aviso').textContent = s.erro || ''
     $('#andamento').style.display = t || s.na_fila ? 'flex' : 'none'
+    mostrarPocao(s.motor === 'ligando')
     if (t) {
       const mais = s.na_fila ? ` Mais ${s.na_fila} na fila.` : '',
         n = `${Math.min(t.feitas + 1, t.total)} de ${t.total}`
