@@ -276,6 +276,7 @@
     }
   },
   "manequim": {
+    "pulseira": {"cor": [24, 26, 32], "tela": [70, 170, 235], "largura": 32, "beira": 9},
     "tamanho": [768, 1536],
     "tamanho_da_pose": [1280, 1280],
     "topo": 66,

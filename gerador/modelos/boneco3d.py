@@ -103,6 +103,11 @@ def poses_desenhadas(ficha, direcao, movimento):
     return prontas
 
 
+def precisa_da_pulseira(ficha, movimento):
+    """Se o relógio dele tem de ser pintado no boneco: alguns guias já vêm com um."""
+    return com_relogio(ficha) and not movimento["guias"].endswith("relogio")
+
+
 def com_relogio(ficha):
     return cita(ficha["texto"], CFG["relogio"])
 

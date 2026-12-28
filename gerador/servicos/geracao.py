@@ -405,19 +405,22 @@ def _desenhar_movimento(_, proj, ident, direcao, movimento):
     parado = manequim.no_quadrado(manequim.sem_as_maos(manequim.em_pe(brutos[direcao]), direcao))
     sprites, ruins = [], []
     for n, (guia, pedido) in enumerate(boneco3d.poses_desenhadas(ficha, direcao, movimento), 1):
-        dado, certa = _melhor_pose(pedido, (guia, direcao, cores), parado, folga, semente)
+        boneco = manequim.na_pose(guia, direcao, cores)
+        if boneco3d.precisa_da_pulseira(ficha, movimento):
+            boneco = manequim.com_pulseira(boneco, guia, direcao)
+        dado, certa = _melhor_pose(pedido, boneco, (guia, direcao, cores), parado, folga, semente)
         sprites.append(personagens.pose_no_lugar(proj, ident, direcao, dado, folga))
         ruins += [] if certa else [i for i, pose in enumerate(movimento["ordem"], 1) if pose == n]
     personagens.por_quadros(proj, ident, direcao, movimento, [sprites[n - 1] for n in movimento["ordem"]], sorted(ruins))
 
 
-def _melhor_pose(pedido, pose, parado, folga, semente):
+def _melhor_pose(pedido, boneco, pose, parado, folga, semente):
     """Desenha a pose de novo enquanto ela fugir do boneco, até o limite: (o melhor desenho, se ele está certo).
 
-    pose: (o guia do boneco 3D, a direção, as cores da roupa).
+    pose: (o guia do boneco 3D, a direção, as cores da roupa), com que o desenho é conferido. boneco: o que o modelo vê.
     Todas as poses começam da mesma semente, para a roupa mudar pouco de um quadro para o outro.
     """
-    boneco, sementes = manequim.na_pose(*pose), count(semente)
+    sementes = count(semente)
     parado = manequim.no_quadro_da_pose(parado, folga, boneco.size)
     menor = (conferir_pose.CFG["lado_do_desenho"],) * 2  # o tempo cresce muito com o quadro, e o sprite é bem menor do que ele
     enviadas = _enviar([im.resize(menor, Image.LANCZOS) for im in (boneco, parado)])

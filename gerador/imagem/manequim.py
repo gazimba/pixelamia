@@ -299,6 +299,26 @@ def na_pose(nome, direcao, cores):
     return _no_branco(pintar(cores, _ler(f"{nome}-{direcao}", "RGBA"), _ler(f"{nome}-{direcao}-partes", "L")))
 
 
+def com_pulseira(boneco, nome, direcao):
+    """O mesmo boneco com um relógio num pulso só: o da mão livre ou, de lado, o da arma, que é o que aparece inteiro.
+
+    Dito só no texto, o relógio sai nos dois pulsos.
+    """
+    pulsos, quantos = ndimage.label(parte_na_pose(nome, direcao, "pulso"))
+    if not quantos:
+        return boneco
+    da_arma = ndimage.distance_transform_edt(np.asarray(arma_na_pose(nome, direcao)) < 128)
+    maiores = sorted(range(1, quantos + 1), key=lambda n: (pulsos == n).sum())[-2:]
+    perto, *longe = sorted(maiores, key=lambda n: da_arma[pulsos == n].min())
+    a, c = np.array(boneco), CFG["pulseira"]
+    ate_a_mao = ndimage.distance_transform_edt(~parte_na_pose(nome, direcao, "mao"))
+    pulso = pulsos == (perto if direcao == "esquerda" or not longe else longe[0])
+    pulso &= ate_a_mao < ate_a_mao[pulso].min() + c["largura"]
+    a[pulso] = c["cor"]
+    a[ndimage.binary_erosion(pulso, iterations=c["beira"])] = c["tela"]
+    return Image.fromarray(a)
+
+
 def parte_na_pose(nome, direcao, parte):
     """Onde aparece uma parte do corpo do boneco, pelo nome dela."""
     return _ler(f"{nome}-{direcao}-partes", "L") == PARTES[parte]

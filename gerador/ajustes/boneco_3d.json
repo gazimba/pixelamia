@@ -157,7 +157,7 @@
         "ms": 80,
         "ritmo": [1.2, 2, 0.6, 2.6, 1.2, 1],
         "maos": "The weapon, one {arma}, is held exactly like in image 1: same object, same place, same angle, same length, gripped by a closed fist, and it appears only once. {bracos}{relogio}",
-        "com_relogio": {"todas": ". There is one single watch, a {qual_relogio}, on the wrist of the empty hand. The wrist of the hand with the weapon is bare",
+        "com_relogio": {"todas": ". There is one single watch, a {qual_relogio}, on the wrist of the empty hand, exactly where image 1 shows it. The sleeve of the arm with the weapon reaches down to the fist",
                         "esquerda": ". There is one single watch, a {qual_relogio}, on the wrist of the hand with the weapon, between the end of the sleeve and the bare fist"},
         "com_escudo": {
           "baixo": "strapped to the shield of image 1, which keeps the same place, size and side",
