@@ -41,11 +41,25 @@ async function carregar() {
   $('#mesa').hidden = $('#detalhe').hidden = !achado
   if (!achado) atual = null
   else if (achado.id !== atual?.id || achado.versao !== atual.versao || achado.salvo !== atual.salvo) abrir(achado)
-  listarOutros()
+  if ($('#dlgEscolher').open) mostrarEscolha()
 }
-function listarOutros() {
-  $('#qual').replaceChildren(...itens.map(i => el('option', { value: i.id, textContent: i.texto })))
-  if (atual) $('#qual').value = atual.id
+// A janela com todos os personagens do projeto, dos mais novos para os mais velhos.
+function mostrarEscolha() {
+  const busca = semAcento($('#eBusca').value.trim()),
+    achados = itens.filter(i => semAcento(i.texto).includes(busca))
+  $('#escolha').replaceChildren(
+    ...(achados.length
+      ? achados.map(i => {
+          const b = cartao({ ...i, tipo: 'personagens', animado: Object.keys(i.movimentos).length > 0 })
+          marcar(b, i.id === atual?.id)
+          b.onclick = () => {
+            $('#dlgEscolher').close()
+            abrir(i)
+          }
+          return b
+        })
+      : [el('p', { textContent: 'Nenhum personagem com esse nome.' })]),
+  )
 }
 function abrir(i) {
   const outro = atual?.id !== i.id
@@ -275,7 +289,7 @@ $('#formRoupa').onsubmit = tentar(async e => {
   const texto = $('#roupa').value.trim()
   if (!texto) throw Error('Escreva como é a roupa nova.')
   await api(`p/${proj.id}/vestiario/roupa`, { personagens: [atual.id], texto, pecas: [] })
-  recado('Pedido na fila. A cópia aparece na lista de personagens.')
+  recado('Pedido na fila. A cópia aparece em Trocar de personagem.')
 })
 $('#formSalvar').onsubmit = tentar(async e => {
   e.preventDefault()
@@ -299,7 +313,6 @@ $('#descartar').onclick = tentar(async () => {
       await api(P(`/${id}/descartar?voltar=true`), {})
       await carregar()
       abrir(itens.find(i => i.id === id))
-      listarOutros()
     }),
   )
 })
@@ -337,7 +350,13 @@ $('#dlgLinha form').onsubmit = tentar(async e => {
 })
 const verLinha = () => (location.href = `${TIPOS.personagens.tela}#${atual.linha}`)
 $('#verLinha').onclick = verLinha
-$('#qual').onchange = () => abrir(itens.find(i => i.id === $('#qual').value))
+$('#trocar').onclick = () => {
+  $('#eBusca').value = ''
+  mostrarEscolha()
+  $('#dlgEscolher').showModal()
+}
+$('#eBusca').oninput = mostrarEscolha
+$('#eFechar').onclick = () => $('#dlgEscolher').close()
 $('#projeto').onchange = tentar(() => {
   history.replaceState(null, '', location.pathname)
   return abrirProjeto($('#projeto').value)

@@ -31,10 +31,8 @@
       </div>
       <div id="mesa" hidden>
         <div class="filtro">
-          <h1 id="dNome" class="oculto"></h1>
-          <label for="qual" class="oculto">Trocar de personagem</label
-          ><select id="qual"></select
-          ><button id="refazer"></button>
+          <h1 id="dNome"></h1>
+          <button id="trocar">Trocar de personagem</button><button id="refazer"></button>
         </div>
         <div class="bancada">
           <div class="miudas" id="vistas" role="group" aria-label="Direções"></div>
@@ -81,7 +79,7 @@
           <label for="roupa">Trocar a roupa</label>
           <input type="text" id="roupa" maxlength="300" placeholder="Ex.: armadura de aço com detalhes azuis" />
           <p class="dica">Faz uma cópia com o mesmo rosto. Este continua guardado como está.</p>
-          <button class="principal inteiro" id="trocar">Criar a cópia</button>
+          <button class="principal inteiro" id="copiar">Criar a cópia</button>
         </form>
         <p id="semRoupa"></p>
         <div id="armas">
@@ -106,6 +104,15 @@
         <button class="inteiro" id="descartar">Descartar personagem</button>
       </section>
     </aside>
+    <dialog id="dlgEscolher" class="larga" aria-labelledby="tEscolher">
+      <div class="topo">
+        <h2 id="tEscolher">Escolha um personagem</h2>
+        <button id="eFechar" aria-label="Fechar">✕</button>
+      </div>
+      <label for="eBusca" class="oculto">Buscar pelo nome</label>
+      <input type="text" id="eBusca" placeholder="Buscar pelo nome" />
+      <div class="escolha" id="escolha"></div>
+    </dialog>
     <dialog id="dlgLinha">
       <form method="dialog">
         <h2>Outros da mesma linha</h2>
