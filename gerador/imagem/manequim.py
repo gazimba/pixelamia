@@ -324,15 +324,24 @@ def parte_na_pose(nome, direcao, parte):
     return _ler(f"{nome}-{direcao}-partes", "L") == PARTES[parte]
 
 
+def meio_da_cabeca(nome, direcao):
+    """A coluna em que fica o meio da cabeça do boneco."""
+    return float(np.nonzero(parte_na_pose(nome, direcao, "cabeca").any(0))[0].mean())
+
+
 def silhueta_da_pose(nome, direcao):
     """Onde há boneco, com o que ele segura."""
     return Image.fromarray(_ler(f"{nome}-{direcao}", "RGBA")[..., 3])
 
 
+def corpo_na_pose(nome, direcao):
+    """Onde há corpo do boneco, sem o que ele segura."""
+    return _ler(f"{nome}-{direcao}-partes", "L") > 0
+
+
 def arma_na_pose(nome, direcao):
     """Onde fica o que o boneco segura: o que aparece na foto e não é parte do corpo."""
-    corpo = _ler(f"{nome}-{direcao}-partes", "L") > 0
-    return Image.fromarray(np.where(corpo, 0, np.asarray(silhueta_da_pose(nome, direcao))))
+    return Image.fromarray(np.where(corpo_na_pose(nome, direcao), 0, np.asarray(silhueta_da_pose(nome, direcao))))
 
 
 def sem_as_maos(em_pe, direcao):

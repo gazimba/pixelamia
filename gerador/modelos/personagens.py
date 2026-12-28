@@ -599,7 +599,7 @@ def _na_tela(sprite, n):
 def pequeno(proj, ficha, direcao, dado):
     """Reduz o desenho de uma direção. Todas usam a escala da frente, guardada na ficha."""
     j = projetos.com_estilo(projetos.ler(proj), ficha.get("estilo"))
-    bruto = _para_reduzir(ficha, direcao, Image.open(io.BytesIO(dado)).convert("RGB"))
+    bruto = para_reduzir(ficha, direcao, Image.open(io.BytesIO(dado)))
     ficha["passo"] = ficha.get("passo") or passo_para(bruto, ficha["px"])
     if e_liso(ficha):
         return liso.encolher(bruto, ficha["passo"])
@@ -607,7 +607,7 @@ def pequeno(proj, ficha, direcao, dado):
     return reduzir(bruto, ficha["px"], j["cores"], cor_do_contorno(j), CFG["peso_do_traco"], ficha["passo"], vista, "cabeca" in ficha)
 
 
-def _para_reduzir(ficha, direcao, bruto):
+def para_reduzir(ficha, direcao, bruto):
     """O desenho grande como ele vira sprite: no adulto em pixel art, com a cabeça maior."""
     return cabeca.aumentar(bruto, ficha["cabeca"], DIRECOES[direcao]["rosto"]) if "cabeca" in ficha else bruto
 
@@ -620,7 +620,7 @@ def com_cabeca_no_pixel(ficha):
 
 def _canto(ficha, direcao, bruto):
     """Coluna e linha em que o personagem começa no desenho que é reduzido."""
-    figura = recortar(_para_reduzir(ficha, direcao, bruto))[1]
+    figura = recortar(para_reduzir(ficha, direcao, bruto))[1]
     return np.array([np.nonzero(figura.sum(eixo) > 3)[0][0] for eixo in (0, 1)])
 
 
@@ -639,7 +639,7 @@ def pose_no_lugar(proj, ident, direcao, dado, folga):
     """
     ficha = ler(proj, ident)
     como_veio = {k: v for k, v in ficha.items() if k != "cabeca"}
-    canto = _canto(como_veio, direcao, Image.open(io.BytesIO(dado)).convert("RGB")) - folga
+    canto = _canto(como_veio, direcao, Image.open(io.BytesIO(dado))) - folga
     canto[1] += cabeca.subida(ficha["cabeca"]) if "cabeca" in ficha else 0
     return _por_no_lugar(proj, ficha, direcao, pequeno(proj, como_veio, direcao, dado), canto)
 

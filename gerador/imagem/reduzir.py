@@ -70,9 +70,19 @@ def _vaos(dist, tol, traco, fundo):
 
 
 def recortar(img, tol=42):
-    """Fundo claro e liso ligado à borda vira transparente, sem comer cor clara de dentro. Devolve as cores e o mapa da figura."""
+    """Fundo claro e liso ligado à borda vira transparente, sem comer cor clara de dentro. Devolve as cores e o mapa da figura.
+
+    O que já vier transparente também é fundo.
+    """
     rgb = img.convert("RGB")
-    return _recortar(rgb.tobytes(), (rgb.height, rgb.width, 3), tol)
+    cores, figura = _recortar(rgb.tobytes(), (rgb.height, rgb.width, 3), tol)
+    return cores, figura & (np.asarray(img.getchannel("A")) > 127) if img.mode == "RGBA" else figura
+
+
+def figura_por_alto(img):
+    """Onde há desenho, medido numa cópia pequena: bem mais rápido do que recortar, e basta quando a borda não importa."""
+    lado = tintas.CFG["lado_por_alto"]
+    return np.asarray(Image.fromarray(recortar(img.resize((lado, lado)))[1]).resize(img.size))
 
 
 @lru_cache(maxsize=4)

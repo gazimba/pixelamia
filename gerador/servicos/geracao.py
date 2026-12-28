@@ -8,7 +8,7 @@ from PIL import Image
 
 from ..configuracao import ANGULOS, CONFIG, MOLDES
 from ..erros import AgoraNao, ErroDePedido
-from ..imagem import armas, capa, conferir, conferir_pose, empunhar, folha, grade, manequim, maos, punho, remendo, vista
+from ..imagem import armas, capa, conferir, conferir_pose, empunhar, folha, grade, manequim, maos, punho, remendo, tamanho, vaos, vista
 from ..imagem.basico import abrir_enviada, centralizar, desenhar_molde, encolher
 from ..imagem.cores import intensidade
 from ..modelos import boneco3d, objetos, personagens, projetos, vestiario
@@ -403,13 +403,17 @@ def _desenhar_movimento(_, proj, ident, direcao, movimento):
     folga, semente = movimento["folga"], semente_nova()
     cores = manequim.cores_da_roupa(manequim.em_pe(brutos[personagens.FRENTE], no_lugar=True))
     parado = manequim.no_quadrado(manequim.sem_as_maos(manequim.em_pe(brutos[direcao]), direcao))
+    com_a_cabeca = personagens.para_reduzir(ficha, direcao, manequim.no_quadrado(manequim.em_pe(brutos[direcao])))
     sprites, ruins = [], []
     for n, (guia, pedido) in enumerate(boneco3d.poses_desenhadas(ficha, direcao, movimento), 1):
         boneco = manequim.na_pose(guia, direcao, cores)
         if boneco3d.precisa_da_pulseira(ficha, movimento):
             boneco = manequim.com_pulseira(boneco, guia, direcao)
-        dado, certa = _melhor_pose(pedido, boneco, (guia, direcao, cores), parado, folga, semente)
-        sprites.append(personagens.pose_no_lugar(proj, ident, direcao, dado, folga))
+        desenho, certa = _melhor_pose(pedido, boneco, (guia, direcao, cores), parado, folga, semente)
+        # o vão se abre antes de mudar o tamanho, com o desenho ainda no lugar do boneco
+        aberto = vaos.abrir(desenho, manequim.corpo_na_pose(guia, direcao))
+        igual = tamanho.igualar(aberto, com_a_cabeca, manequim.meio_da_cabeca(guia, direcao))
+        sprites.append(personagens.pose_no_lugar(proj, ident, direcao, _em_png(igual), folga))
         ruins += [] if certa else [i for i, pose in enumerate(movimento["ordem"], 1) if pose == n]
     personagens.por_quadros(proj, ident, direcao, movimento, [sprites[n - 1] for n in movimento["ordem"]], sorted(ruins))
 
@@ -433,7 +437,7 @@ def _melhor_pose(pedido, boneco, pose, parado, folga, semente):
             melhor = desenho, nota
         if nota >= conferir_pose.CFG["minimo"]:
             break
-    return _em_png(melhor[0]), melhor[1] >= conferir_pose.CFG["minimo"]
+    return melhor[0], melhor[1] >= conferir_pose.CFG["minimo"]
 
 
 def _filmar_direcao(_, proj, ident, direcao, movimento):

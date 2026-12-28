@@ -79,6 +79,7 @@ Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho p
 | Andar e golpe quadro a quadro: poses, ordem, tempos e pedidos | `ajustes/boneco_3d.json`, em `quadro_a_quadro`; os guias são `golpe-<arma>-<pose>-<direção>.png` e `andar-<pose>-<direção>.png` (com `cabeca-` na frente, para a pixel art) |
 | Braço escondido nas poses de lado | `outro_braco` nulo usa a frase `um_braco` e o guia sem esse braço; falar em dois braços cria mão a mais. O parado vai de modelo sem as mãos (`manequim.sem_as_maos`) |
 | Golpe de quem tem escudo | Por enquanto só a espada aparece (`guia_no_golpe` em `ajustes/boneco_3d.json`): com os dois juntos o modelo ainda erra. Os guias `golpe-espada-escudo-*` já existem |
+| Mesmo tamanho em todas as poses e fundo preso entre o braço e o corpo | `ajustes/config.json`, em `tamanho_da_pose` e `vaos_da_pose`; as contas ficam em `imagem/tamanho.py`, que compara a cabeça com a do parado, e em `imagem/vaos.py` |
 | Conferir os movimentos | `ajustes/config.json`: `conferir_pose` compara o desenho com o boneco, e `conferir_movimento` procura a cabeça do parado em cada quadro do vídeo. O que sobra de errado vira "Olhe de novo" na Oficina |
 | Cabeça maior no pixel art, para o rosto caber | `cabeca_no_pixel` do corpo e `cabeca`, em `ajustes/config.json`; a conta fica em `imagem/cabeca.py` |
 | Friso da roupa (punho, tornozelo e bota) no boneco 3D | `ajustes/config.json`, em `manequim.friso`; a busca fica em `imagem/manequim.py` |

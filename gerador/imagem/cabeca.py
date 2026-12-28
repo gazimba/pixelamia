@@ -32,10 +32,10 @@ def _de_onde(x, y, vezes, meio):
 
 def aumentar(desenho, vezes, vista):
     """`desenho`: um personagem no quadrado de `manequim.no_quadrado`. `vista`: "frente", "lado" ou "costas"."""
-    a, sobe = np.asarray(desenho.convert("RGB")), subida(vezes)
+    a, sobe = np.asarray(desenho if desenho.mode == "RGBA" else desenho.convert("RGB")), subida(vezes)
     y, x = np.mgrid[-sobe:a.shape[0], :a.shape[1]]
     de_x, de_y = _de_onde(x, y, vezes, CFG["meio"][vista])
-    return Image.fromarray(np.dstack([ndimage.map_coordinates(a[..., c], [de_y, de_x], order=1, cval=255) for c in range(3)]))
+    return Image.fromarray(np.dstack([ndimage.map_coordinates(a[..., c], [de_y, de_x], order=1, cval=255) for c in range(a.shape[2])]))
 
 
 def no_original(circulos, vezes, vista):
