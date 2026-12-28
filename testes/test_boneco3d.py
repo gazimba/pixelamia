@@ -144,7 +144,7 @@ def test_direcoes_e_golpe_no_programa(api, pedidos, monkeypatch):
     esperar(api)
     desenhos = [x for x in pedidos if x.startswith("Finish image 1")]
     golpe, gesto, andar = desenhos[:5], desenhos[5], desenhos[6:]
-    assert all("weapon is held" in x for x in golpe) and "smartwatch" in gesto
+    assert all("The weapon, one sword, is held" in x for x in golpe) and "smartwatch" in gesto
     assert len(andar) == 8 and all("walks" in x and "sword" not in x for x in andar)
     feitos = personagens.ler(proj, p["id"])["movimentos"]
     assert feitos["atacar"]["quadros"] == len(feitos["atacar"]["tempos"]) == 6
@@ -152,7 +152,7 @@ def test_direcoes_e_golpe_no_programa(api, pedidos, monkeypatch):
 
 
 @pytest.mark.parametrize("ficha, nome, guias", [
-    ({}, "atacar", "golpe-espada-escudo"), ({"cabeca": 1.45}, "atacar", "cabeca-golpe-espada-escudo"),
+    ({}, "atacar", "golpe-espada"), ({"cabeca": 1.45}, "atacar", "cabeca-golpe-espada"),
     ({"texto": "anão, machado"}, "atacar", "golpe-machado"), ({"texto": "guarda com lança"}, "atacar", None),
     ({"texto": "rei de capa vermelha, espada"}, "atacar", None), ({"em_pe": False}, "atacar", None),
     ({}, "andar", "andar"), ({"texto": "menino, relógio de pulso", "cabeca": 1.45}, "andar", "cabeca-andar-relogio"),

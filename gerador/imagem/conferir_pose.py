@@ -31,8 +31,9 @@ def nota(desenho, guia, direcao, cores):
     """De 0 a 1. `guia`: o nome da pose do boneco 3D. `cores`: as da roupa, por parte do corpo, com que ele foi pintado."""
     pequeno, arma = _pequena(desenho), np.asarray(_pequena(manequim.arma_na_pose(guia, direcao)))[..., 0] > 127
     escudo = ndimage.binary_erosion(arma, iterations=CFG["tapada"]["beira"])  # o miolo dele: a arma, que é fina, some
-    return min(_silhueta(pequeno, _do_boneco(guia, direcao)), _tapada(pequeno, escudo, cores),
-               *(_visivel(pequeno, onde, guia, direcao, cores) for onde in (arma, escudo)))
+    fina = arma & ~ndimage.binary_dilation(escudo, iterations=2 * CFG["tapada"]["beira"])  # e só a arma: o escudo é bem maior do que ela
+    return min(_silhueta(pequeno, _do_boneco(guia, direcao)), _tapada(pequeno, escudo, cores), _cabeca(pequeno, guia, direcao, cores),
+               *(_visivel(pequeno, onde, guia, direcao, cores) for onde in (arma, escudo, fina)))
 
 
 def _do_boneco(guia, direcao):
@@ -91,3 +92,14 @@ def _tapada(desenho, miolo, cores):
         return 1.0
     pele = np.linalg.norm(para_lab(np.asarray(desenho)[miolo]) - cores["mao"], axis=-1) < c["perto"]
     return max(0.0, 1 - float(pele.mean()) / c["maximo"])
+
+
+def _cabeca(desenho, guia, direcao, cores):
+    """1 quando a cabeça está no lugar dela e nada da roupa passa na frente: um braço erguido demais tapa o rosto."""
+    c = CFG["cabeca"]
+    if "braco" not in cores or np.linalg.norm(cores["cabeca"] - cores["braco"]) < 2 * c["perto"]:  # capuz ou elmo da cor da roupa
+        return 1.0
+    onde = Image.fromarray(manequim.parte_na_pose(guia, direcao, "cabeca")).resize(desenho.size)
+    onde = ndimage.binary_erosion(np.asarray(onde), iterations=c["beira"])
+    da_roupa = np.linalg.norm(para_lab(np.asarray(desenho)[onde]) - cores["braco"], axis=-1) < c["perto"]
+    return 1 - float((da_roupa | ~recortar(desenho)[1][onde]).mean())

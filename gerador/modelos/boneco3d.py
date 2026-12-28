@@ -43,7 +43,7 @@ def _quadro_a_quadro(ficha, nome):
     cfg, arma = CFG["quadro_a_quadro"]["movimentos"].get(nome), _arma(ficha, nome)
     if not cfg or not usa(ficha) or not ficha.get("em_pe") or (nome == "atacar" and not (arma and arma.get("golpe"))):
         return None
-    com = arma["guia"] if arma else "-relogio" if com_relogio(ficha) else ""
+    com = arma.get("guia_no_golpe", arma["guia"]) if arma else "-relogio" if com_relogio(ficha) else ""
     return ("cabeca-" if "cabeca" in ficha else "") + cfg["guia"] + com
 
 
@@ -77,17 +77,26 @@ def _na_vista(textos, direcao):
     return textos.get(direcao, textos["todas"])
 
 
+def _bracos(c, este, outro_braco):
+    """Quantos braços aparecem e o que faz o que não segura a arma. `outro_braco` é None quando o corpo o esconde: falar em
+    dois braços ou em mão escondida faz o modelo desenhar a segunda."""
+    return este["dois_bracos"].replace("{outro_braco}", outro_braco) if outro_braco else c["um_braco"]
+
+
 def poses_desenhadas(ficha, direcao, movimento):
     """O que desenhar em um movimento feito quadro a quadro: [(o guia do boneco 3D, o pedido)], na ordem das poses."""
     c, corpo = CFG["quadro_a_quadro"], personagens.CORPOS[ficha["corpo"]]
     este, guias = c["movimentos"][movimento["id"]], movimento["guias"]
-    sempre = {"tipo": corpo["tipo"], "texto": traduzir(ficha["texto"]), "vista": c["vista"][direcao], "estilo": personagens.copia(ficha)}
+    texto = traduzir(para_desenhar(ficha)["texto"])  # a arma e o escudo entram só em `maos`: repetidos, saem em dobro
+    sempre = {"tipo": corpo["tipo"], "texto": texto, "vista": c["vista"][direcao], "estilo": personagens.copia(ficha)}
+    if "{arma}" in este["maos"]:
+        sempre["arma"] = personagens.nome_da_arma(ficha)
+    relogio = este["com_relogio"] if guias.endswith("relogio") else ""
     prontas = []
     for n, p in enumerate(este["poses"], 1):
         outro_braco = este["com_escudo"][direcao] if guias.endswith("escudo") else _na_vista(p["outro_braco"], direcao)
-        relogio = este["com_relogio"] if guias.endswith("relogio") else ""
-        maos = personagens.montar(este["maos"], tipo=corpo["tipo"], outro_braco=outro_braco, relogio=relogio)
-        prontas.append((f"{guias}-{n}", personagens.montar(c["pedido"], faz=_na_vista(p["faz"], direcao), maos=maos, **sempre)))
+        pedido = c["pedido"].replace("{maos}", este["maos"]).replace("{bracos}", _bracos(c, este, outro_braco))
+        prontas.append((f"{guias}-{n}", personagens.montar(pedido, faz=_na_vista(p["faz"], direcao), relogio=relogio, **sempre)))
     return prontas
 
 

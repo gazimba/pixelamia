@@ -299,6 +299,11 @@ def na_pose(nome, direcao, cores):
     return _no_branco(pintar(cores, _ler(f"{nome}-{direcao}", "RGBA"), _ler(f"{nome}-{direcao}-partes", "L")))
 
 
+def parte_na_pose(nome, direcao, parte):
+    """Onde aparece uma parte do corpo do boneco, pelo nome dela."""
+    return _ler(f"{nome}-{direcao}-partes", "L") == PARTES[parte]
+
+
 def silhueta_da_pose(nome, direcao):
     """Onde há boneco, com o que ele segura."""
     return Image.fromarray(_ler(f"{nome}-{direcao}", "RGBA")[..., 3])

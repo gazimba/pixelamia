@@ -2,13 +2,14 @@
 import numpy as np
 import pytest
 from PIL import Image, ImageDraw
+from scipy import ndimage
 
 from gerador.imagem import manequim
 from gerador.imagem.conferir_pose import CFG, nota
 from gerador.imagem.cores import para_lab
 
 VERDE, CINZA, PELE = (47, 110, 100), (120, 120, 125), (240, 200, 175)
-PINTADO = (("tronco", VERDE), ("braco", VERDE), ("coxa", CINZA), ("mao", PELE))
+PINTADO = (("cabeca", (120, 70, 40)), ("tronco", VERDE), ("braco", VERDE), ("coxa", CINZA), ("mao", PELE))
 CORES = {parte: para_lab(np.array([cor], np.uint8))[0] for parte, cor in PINTADO}
 POSE = ("golpe-espada-escudo-4", "baixo", CORES)
 
@@ -26,11 +27,19 @@ def _sem_escudo(desenho):
     return desenho
 
 
+def _sem_espada(desenho):
+    onde = np.asarray(manequim.arma_na_pose(*POSE[:2])) > 127
+    onde &= ~ndimage.binary_dilation(ndimage.binary_erosion(onde, iterations=22), iterations=30)
+    desenho.paste("white", mask=Image.fromarray(onde))
+    return desenho
+
+
 @pytest.mark.parametrize("mudar, certa", [
     (lambda desenho: desenho, True),
     (_com((150, 450, 450, 540), VERDE), False),  # um braço a mais
     (_com((300, 1000, 1280, 1280), "white"), False),  # sem os pés
     (_com((760, 740, 830, 810), PELE), False),  # a mão na frente do escudo
-    (_sem_escudo, False)])
+    (_sem_escudo, False),
+    (_sem_espada, False)])
 def test_so_passa_o_desenho_que_segue_a_pose(mudar, certa):
     assert (nota(mudar(manequim.na_pose(*POSE)), *POSE) >= CFG["minimo"]) == certa

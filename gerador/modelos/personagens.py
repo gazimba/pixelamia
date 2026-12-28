@@ -418,6 +418,10 @@ def _nome_no_texto(ficha, coisa):
     return traduzir(re.sub(r"^(?:uma?|[oa])\s", "", dela.strip())).replace(" com ", " with ")
 
 
+def nome_da_arma(ficha):
+    return _nome_no_texto(ficha, _arma(ficha))
+
+
 def pecas_sozinhas(ficha):
     """O que desenhar à parte para as costas: {nome do arquivo: (pedido, largura e altura aceitas)}."""
     return {("escudo" if x.get("no_braco") else "arma"): (montar(CFG["pedidos"]["sozinha"], tipo=CORPOS[ficha["corpo"]]["tipo"],
