@@ -1,4 +1,9 @@
-# Pixelamia
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-escuro.png">
+    <img src="docs/logo-claro.png" alt="Pixelamia" width="480">
+  </picture>
+</h1>
 
 Crie objetos e personagens animados em pixel art para o seu jogo descrevendo o que quer, em português. Roda no seu computador, sem assinatura, sem créditos e sem enviar nada para fora.
 

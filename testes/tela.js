@@ -109,6 +109,13 @@ const pasta = process.argv[2] || '.'
   await p.reload()
   await p.waitForSelector('.vazio')
   ok('lembra o projeto', (await p.inputValue('#projeto')) === 'outro')
+  let motor = 'ligando'
+  const trabalho = { texto: 'baú', feitas: 0, total: 1, inicio: 1 }
+  await p.route('**/api/estado', r => r.fulfill({ json: { motor, trabalho, na_fila: 0 } }))
+  await p.waitForSelector('#andamento .pocao')
+  motor = 'ligado'
+  await p.waitForSelector('#andamento .pocao', { state: 'detached' })
+  ok('mostra a poção só enquanto o motor abre', true)
   ok('sem erros na página ' + erros.join(' | '), !erros.length)
   await b.close()
 })().catch(e => {

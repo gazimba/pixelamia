@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Pixelamia</title>
+    <link rel="stylesheet" href="/web/estilo.css" />
+  </head>
+  <body class="abertura">
+    <i class="pocao"></i>
+    <h1><img src="/web/nome.png" alt="Pixelamia" /></h1>
+    <p role="status">Abrindo a Pixelamia…</p>
+    <script>
+      // Pergunta se o programa já abriu e, assim que ele responde, troca para a tela pedida.
+      const DESISTIR = 20000 // ms sem nenhuma resposta
+      let ultima = Date.now()
+      async function olhar() {
+        const p = document.querySelector('p')
+        try {
+          const s = await (await fetch('/api/estado')).json()
+          if (s.motor !== 'abrindo') return location.reload()
+          ultima = Date.now()
+          p.textContent = s.etapa
+        } catch {
+          if (Date.now() - ultima > DESISTIR)
+            p.textContent = 'O programa não abriu. Veja o motivo na janela preta e abra de novo pelo arquivo "Abrir".'
+        }
+        setTimeout(olhar, 200)
+      }
+      olhar()
+    </script>
+  </body>
+</html>

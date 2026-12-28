@@ -15,7 +15,9 @@ gerador/
 ├── imagem/        Transformar o desenho grande em pixel art e em animação
 ├── textos/        Temas e tradução das palavras difíceis
 ├── ajustes/       Tudo o que dá para mudar sem programar (JSON)
-├── servidor.py    Junta as partes e abre o programa
+├── __main__.py    Abre o programa
+├── abertura.py    A tela de abertura, enquanto o resto carrega
+├── servidor.py    Junta as partes e atende as telas
 ├── configuracao.py    Lê os ajustes
 └── erros.py       Erros com mensagem pronta para a pessoa
 ```
@@ -86,6 +88,7 @@ Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho p
 | Montar cena: tamanho, margem e onde cada peça nova aparece | `ajustes/cenas.json`; a conta fica em `modelos/cenas.py` |
 | Um efeito de luz | `imagem/animar.py` e `ajustes/config.json`, em `animacao.efeitos` |
 | Trocar o modelo que desenha | `servicos/motor.py` e `ajustes/config.json`; o download fica em `instalar.py` |
+| A tela de abertura | `web/abertura.html`; quando ela aparece e some fica em `abertura.py` |
 | Um botão ou campo na tela | `web/`, o formato em `rotas/formatos.py` e a rota do assunto em `rotas/` |
 
 ## Padrões usados

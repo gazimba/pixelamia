@@ -59,6 +59,12 @@ def pagina_da_biblioteca():
     return FileResponse(WEB / "biblioteca.html")
 
 
+@rotas.get("/favicon.ico")
+def icone():
+    """O navegador pede este endereço sozinho, em todas as telas."""
+    return FileResponse(WEB / "pixelamia.ico")
+
+
 @rotas.get("/web/{arquivo}")
 def arquivo_da_tela(arquivo: str):
     if arquivo not in ARQUIVOS:

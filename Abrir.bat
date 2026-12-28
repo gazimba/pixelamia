@@ -7,5 +7,6 @@ if not exist .venv\Scripts\python.exe (
   if not exist .venv\Scripts\python.exe exit /b 1
 )
 call Componentes.bat
+if not exist Pixelamia.lnk call Atalho.bat
 .venv\Scripts\python.exe -m gerador
 if errorlevel 1 pause
