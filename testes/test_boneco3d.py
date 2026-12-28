@@ -64,6 +64,22 @@ def test_a_frente_que_serve_de_modelo_nao_tem_maos_e_para_as_costas_nem_pes():
     assert roupa[meio].mean() < 230 and (np.asarray(manequim.so_a_roupa(frente, "cima"))[meio] == 255).all()
 
 
+def test_a_tranca_que_cai_no_peito_nao_vai_para_as_costas():
+    """O modelo copiava as tranças para as costas; o adorno da cor do cabelo, longe da cabeça, continua."""
+    cores = {nome: para_lab(np.array(cor)) for nome, cor in (CORES | {"cabeca": (200, 40, 30)}).items()}
+    frente, escala = manequim.vestido("baixo", cores), manequim.CFG["escala_da_roupa"]
+    caneta = ImageDraw.Draw(frente)
+    caneta.ellipse((345, 180, 423, 330), fill=(240, 190, 160))  # o rosto
+    caneta.rectangle((272, 200, 340, 230), fill=(200, 40, 30))
+    for y in range(230, 640, 40):  # as voltas da trança, separadas pelo traço
+        caneta.ellipse((272, y, 302, y + 36), fill=(200, 40, 30))
+    caneta.rectangle((250, 760, 290, 790), fill=(200, 40, 30))
+    vermelho = np.asarray(manequim.so_a_roupa(frente, "cima")).astype(int)
+    vermelho = vermelho[..., 0] - vermelho[..., 1] > 100
+    assert not vermelho[int(300 * escala):int(700 * escala)].any()
+    assert vermelho[int(765 * escala):int(785 * escala)].any()
+
+
 def test_personagem_antigo_fica_do_tamanho_do_boneco():
     antigo = Image.new("RGB", (1024, 1024), "white")
     ImageDraw.Draw(antigo).rectangle((450, 300, 570, 800), fill=(60, 90, 140))

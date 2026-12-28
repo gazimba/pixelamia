@@ -245,8 +245,27 @@ def na_pose(nome, direcao, cores):
     return _no_branco(pintar(cores, _ler(f"{nome}-{direcao}", "RGBA"), _ler(f"{nome}-{direcao}-partes", "L")))
 
 
+def _cabelo_no_peito(frente):
+    """Trança, mecha ou barba que cai na frente da roupa: o que tem a cor do cabelo e sai da cabeça, abaixo do queixo."""
+    rgb, figura = recortar(frente)
+    cabelo = cores_da_roupa(frente).get("cabeca")
+    if cabelo is None:
+        return np.zeros(figura.shape, bool)
+    lab, cabeca = para_lab(rgb), _ler(f"corpo-{FRENTE}-partes", "L") == PARTES["cabeca"]
+    igual = figura & _perto(lab, cabelo) & (np.abs(lab[..., 0] - cabelo[0]) < CFG["cabelo"]["claridade"])
+    igual = ndimage.binary_opening(igual, iterations=2)  # a beira do desenho fica cinza e se confunde com cabelo branco
+    # o traço e o laço separam as voltas da trança: engrossar junta de novo, e o adorno da mesma cor longe da cabeça fica de fora
+    regioes, _ = ndimage.label(ndimage.binary_dilation(igual, iterations=CFG["cabelo"]["juntar"]))
+    na_cabeca = np.unique(regioes[cabeca & igual])
+    solto = np.isin(regioes, na_cabeca[na_cabeca > 0])
+    linhas = np.nonzero(cabeca.any(1))[0]
+    solto[: round(linhas[0] + CFG["cabelo"]["nuca"] * np.ptp(linhas))] = False
+    return solto
+
+
 def so_a_roupa(frente, direcao):
-    """A frente sem o que o modelo copiaria virado para o lado errado: as mãos e, para as costas, os pés, o rosto e o meio do peito."""
+    """A frente sem o que o modelo copiaria virado para o lado errado: as mãos e, para as costas, os pés, o rosto, o meio do
+    corpo (gola, zíper, pontas do cinto) e o cabelo que cai no peito."""
     partes = _ler(f"corpo-{FRENTE}-partes", "L")
     a, meio = np.array(frente), partes.shape[1] // 2
     for lado in (0, 1):
@@ -262,6 +281,7 @@ def so_a_roupa(frente, direcao):
         for linhas, faixa in ((np.s_[round(cabeca[0] + testa * np.ptp(cabeca)):cintura], no_peito), (np.s_[cintura:], embaixo)):
             largura = round(faixa * partes.shape[1])
             a[linhas, meio - largura:meio + largura] = 255
+        a[_cabelo_no_peito(frente)] = 255
         fim = np.nonzero((partes == PARTES["pe"]).any(1))[0][0] - CFG["folga_do_pe"]
     roupa = Image.fromarray(a[:fim])
     # menor que o boneco, ela mostra os tecidos sem servir de molde para a pose, e o desenho sai mais rápido
