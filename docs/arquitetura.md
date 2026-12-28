@@ -77,6 +77,7 @@ Depois do primeiro desenho há um **retoque**: o programa reduz para o tamanho p
 | Folha com frente, lado e costas: como é separada e quando o desenho é refeito | `ajustes/config.json`, em `folha` e em `personagens.pedidos.seguir`; a conta fica em `imagem/folha.py` |
 | Conferir as vistas do boneco 3D: limites, avisos e quantas vezes desenhar de novo | `ajustes/config.json`, em `conferir`; cada medida é uma função em `imagem/conferir.py` |
 | Andar e golpe quadro a quadro: poses, ordem, tempos e pedidos | `ajustes/boneco_3d.json`, em `quadro_a_quadro`; os guias são `golpe-<arma>-<pose>-<direção>.png` e `andar-<pose>-<direção>.png` (com `cabeca-` na frente, para a pixel art) |
+| Escudo na frente da mão | De lado, o escudo é desenhado à parte e posto por cima da pose, no lugar do boneco 3D (`imagem/escudo_na_frente.py`; pedido em `ajustes/boneco_3d.json`, `escudo_sozinho`) |
 | Conferir os movimentos | `ajustes/config.json`: `conferir_pose` compara o desenho com o boneco, e `conferir_movimento` procura a cabeça do parado em cada quadro do vídeo. O que sobra de errado vira "Olhe de novo" na Oficina |
 | Cabeça maior no pixel art, para o rosto caber | `cabeca_no_pixel` do corpo e `cabeca`, em `ajustes/config.json`; a conta fica em `imagem/cabeca.py` |
 | Friso da roupa (punho, tornozelo e bota) no boneco 3D | `ajustes/config.json`, em `manequim.friso`; a busca fica em `imagem/manequim.py` |

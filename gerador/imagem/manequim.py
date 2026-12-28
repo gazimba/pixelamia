@@ -310,6 +310,16 @@ def arma_na_pose(nome, direcao):
     return Image.fromarray(np.where(corpo, 0, np.asarray(silhueta_da_pose(nome, direcao))))
 
 
+def sem_as_maos(em_pe, direcao):
+    """O desenho em pé sem as mãos: com o escudo na frente delas, o modelo as desenharia por cima dele."""
+    a = np.array(em_pe)
+    for lado in (0, 1):
+        if onde_fica_a_mao(direcao, lado).any():
+            y0, y1, x0, x1 = janela_da_mao(direcao, lado, CFG["folga_da_mao"])
+            a[y0:y1, x0:x1] = 255
+    return Image.fromarray(a)
+
+
 def _cabelo_no_peito(frente):
     """Trança, mecha ou barba que cai na frente da roupa: o que tem a cor do cabelo e sai da cabeça, abaixo do queixo."""
     rgb, figura = recortar(frente)
@@ -332,10 +342,7 @@ def so_a_roupa(frente, direcao):
     """A frente sem o que o modelo copiaria virado para o lado errado: as mãos e, para as costas, os pés, o rosto, o meio do
     corpo (gola, zíper, pontas do cinto) e o cabelo que cai no peito."""
     partes = _ler(f"corpo-{FRENTE}-partes", "L")
-    a, meio = np.array(frente), partes.shape[1] // 2
-    for lado in (0, 1):
-        y0, y1, x0, x1 = janela_da_mao(FRENTE, lado, CFG["folga_da_mao"])
-        a[y0:y1, x0:x1] = 255
+    a, meio = np.array(sem_as_maos(frente, FRENTE)), partes.shape[1] // 2
     fim = len(a)
     if direcao == "cima":  # gola, zíper e fivela ficam nesta faixa; o cabelo em volta do rosto continua
         cabeca = np.nonzero((partes == PARTES["cabeca"]).any(1))[0]

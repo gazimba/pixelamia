@@ -19,17 +19,18 @@ def _pequena(imagem):
     return imagem.convert("RGB").resize((CFG["lado"], CFG["lado"]))
 
 
-def ajustar(desenho, guia, direcao, cores):
-    """(o desenho, a nota): como veio ou posto no tamanho do boneco, o que for melhor."""
+def ajustar(desenho, guia, direcao, cores, acabar=lambda desenho: desenho):
+    """(o desenho, a nota): como veio ou posto no tamanho do boneco, o que for melhor. `acabar`: o que falta fazer nele."""
     desenho = desenho.convert("RGB")
-    versoes = [desenho, *_no_tamanho(desenho, guia, direcao)]
+    versoes = [acabar(versao) for versao in (desenho, *_no_tamanho(desenho, guia, direcao))]
     notas = [nota(d, guia, direcao, cores) for d in versoes]
     return versoes[notas.index(max(notas))], max(notas)
 
 
 def nota(desenho, guia, direcao, cores):
     """De 0 a 1. `guia`: o nome da pose do boneco 3D. `cores`: as da roupa, por parte do corpo, com que ele foi pintado."""
-    return min(_silhueta(_pequena(desenho), _do_boneco(guia, direcao)), _arma(_pequena(desenho), guia, direcao, cores))
+    pequeno, arma = _pequena(desenho), np.asarray(_pequena(manequim.arma_na_pose(guia, direcao)))[..., 0] > 127
+    return min(_silhueta(pequeno, _do_boneco(guia, direcao)), _arma(pequeno, arma, guia, direcao, cores), _tapada(pequeno, arma, cores))
 
 
 def _do_boneco(guia, direcao):
@@ -67,10 +68,9 @@ def _silhueta(desenho, pedido):
     return max(0.0, 1 - float((sobra + falta) / pedido.sum()))
 
 
-def _arma(desenho, guia, direcao, cores):
+def _arma(desenho, onde, guia, direcao, cores):
     """1 quando a arma e o escudo aparecem no lugar deles: com as cores do boneco, ou pelo menos com cores que não são da roupa."""
     c = CFG["arma"]
-    onde = np.asarray(manequim.arma_na_pose(guia, direcao).resize(desenho.size)) > 127
     if onde.mean() < c["pouco"]:
         return 1.0
     boneco = _pequena(manequim.na_pose(guia, direcao, cores))
@@ -80,3 +80,13 @@ def _arma(desenho, guia, direcao, cores):
     igual = np.linalg.norm((aqui - no_boneco) * peso, axis=-1) < c["perto"]
     diferente = np.min([np.linalg.norm((aqui - cor) * peso, axis=-1) for cor in roupa], axis=0) > c["perto"]
     return min(1.0, float(max(igual.mean(), diferente.mean())) / c["visivel"])
+
+
+def _tapada(desenho, onde, cores):
+    """1 quando a mão fica atrás do escudo. Na frente dele, a pele aparece no meio do escudo."""
+    c = CFG["tapada"]
+    miolo = ndimage.binary_erosion(onde, iterations=c["beira"])  # a arma fina some, e a mão pode mesmo encostar no cabo dela
+    if not miolo.any() or np.linalg.norm(cores["mao"][1:]) < c["cinza"]:  # a luva de aço tem a cor da beira do escudo
+        return 1.0
+    pele = np.linalg.norm(para_lab(np.asarray(desenho)[miolo]) - cores["mao"], axis=-1) < c["perto"]
+    return max(0.0, 1 - float(pele.mean()) / c["maximo"])

@@ -39,7 +39,7 @@ def test_dicionario():
     from gerador.textos.dicionario import traduzir
     bau = "treasure chest with a curved lid"
     assert traduzir("Baú de madeira, com BAU velho") == f"{bau} de madeira, with {bau} velho"
-    assert traduzir("poste de luz e postes") == "street lamp post e postes"
+    assert traduzir("poste de luz e postes") == "street lamp post and postes"
     assert traduzir("lampia\u0303o") == "old oil lantern"
 
 

@@ -262,7 +262,8 @@
     "virar": {"limite": {"cima": 1, "esquerda": 0.87}, "aviso": "o corpo não virou de lado"},
     "mancha": {"limite": {"cima": 75, "esquerda": 75}, "aviso": "há uma mancha de uma cor que não existe na frente", "passo": 2, "tom": 0.02, "cinza": 0.06, "raro": 12}
   },
-  "conferir_pose": {"mesmo_tamanho": 0.06, "lado": 512, "folga": 18, "falta": 8, "minimo": 0.92, "tentativas": 3, "arma": {"perto": 0.1, "claridade": 0.4, "visivel": 0.5, "pouco": 0.0003}},
+  "escudo_na_frente": {"lado": 512, "folga": 48, "mais_largo_que_a_arma": 12, "maior": 1.04, "beira": 2, "traco": {"cor": "#17141c", "largura": 5}},
+  "conferir_pose": {"mesmo_tamanho": 0.06, "lado": 512, "folga": 18, "falta": 8, "minimo": 0.92, "tentativas": 3, "arma": {"perto": 0.1, "claridade": 0.4, "visivel": 0.5, "pouco": 0.0003}, "tapada": {"beira": 9, "cinza": 0.03, "perto": 0.05, "maximo": 0.1}},
   "conferir_movimento": {"cabeca": 0.135, "altura": 28, "folga": 4, "limite": 25},
   "cabeca": {
     "topo": 80,

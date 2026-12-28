@@ -141,12 +141,13 @@
     }
   ],
   "quadro_a_quadro": {
-    "pedido": "Finish image 1 as a detailed drawing of the {tipo} of image 2: {texto}. {vista}, with the colors of the clothes: keep exactly its pose, both legs, both arms, the feet, the back, the size and the place of the head, but with loose, thick clothes and a slim build. The {tipo} {faz}. {maos}. No third arm. Image 2 is the same person standing still and only shows the head, the hair, the clothes, the colors and the way of drawing. {estilo}",
+    "pedido": "Finish image 1 as a detailed drawing of the {tipo} of image 2: {texto}. {vista}, with the colors of the clothes: keep exactly its pose, both legs, the arms, the feet, the back, the size and the place of the head, but with loose, thick clothes and a slim build. The {tipo} {faz}. {maos}. Image 2 is the same person standing still and only shows the head, the hair, the clothes, the colors and the way of drawing. {estilo}",
     "vista": {
       "baixo": "Image 1 is the body seen from the front, facing the viewer",
       "esquerda": "Image 1 is the body seen strictly from the side, facing the left edge of the picture",
       "cima": "Image 1 is the body seen from behind: only the back, no face"
     },
+    "escudo_sozinho": "Finish image 1 as a detailed drawing: one single object, {nome}. It is a flat round shield seen exactly from the front, a complete circle, in the same place, with the same size and the same colors as in image 1: a flat painted face, a steel rim with a few rivets, a round steel boss in the middle, a thick dark outline. Nothing else in the picture. {estilo}",
     "movimentos": {
       "atacar": {
         "guia": "golpe-",
@@ -154,10 +155,12 @@
         "ordem": [1, 2, 3, 4, 5, 1],
         "ms": 80,
         "ritmo": [1.2, 2, 0.6, 2.6, 1.2, 1],
-        "maos": "The weapon is held exactly like in image 1: same object, same place, same angle, same length, gripped by a closed fist, and it appears only once. The {tipo} has exactly two arms: one hand holds the weapon, and the other arm is {outro_braco}",
+        "maos": "The weapon is held exactly like in image 1: same object, same place, same angle, same length, gripped by a closed fist, and it appears only once. The {tipo} has exactly two arms: one hand holds the weapon, and the other arm is {outro_braco}. No third arm",
+        "mao_tapada": {
+          "esquerda": "The big round shield is the closest thing to the viewer: a complete painted disc with a steel boss in the middle, in the same place and with the same size as in image 1, and nothing is drawn over it. Of the near arm only the shoulder shows, above the shield. Only the far hand is visible: its closed fist grips the weapon exactly like in image 1, same object, same place, same angle, same length, and the weapon appears only once"
+        },
         "com_escudo": {
           "baixo": "strapped to the shield of image 1, which keeps the same place, size and side",
-          "esquerda": "strapped to the big shield of image 1, which keeps the same place and size, shows its round front to the viewer and hides what is behind it",
           "cima": "strapped to the shield of image 1, seen from behind: only its plain brown wooden inner side is visible"
         },
         "poses": [
@@ -174,7 +177,7 @@
         "ordem": [1, 2, 3, 4, 5, 6, 7, 8],
         "ms": 100,
         "ritmo": [],
-        "maos": "Both hands are empty and relaxed. The {tipo} has exactly two arms, swinging with the steps like in image 1{relogio}",
+        "maos": "Both hands are empty and relaxed. The {tipo} has exactly two arms, swinging with the steps like in image 1{relogio}. No third arm",
         "com_relogio": ". A smartwatch is on one wrist, exactly where image 1 shows it, over the end of the sleeve",
         "poses": [
           {"faz": "walks: one long step, the heel of the front boot touching the ground"},
