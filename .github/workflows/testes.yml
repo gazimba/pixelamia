@@ -27,3 +27,5 @@ jobs:
           if not exist .venv\requisitos.txt exit /b 1
           call Componentes.bat || exit /b 1
           .venv\Scripts\python.exe -c "import gerador.servidor" || exit /b 1
+          call Atalho.bat
+          if not exist Pixelamia.lnk exit /b 1

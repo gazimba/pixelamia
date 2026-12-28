@@ -1,9 +1,4 @@
-"""Junta as rotas em um programa que atende só este computador (127.0.0.1) e abre a tela."""
-import sys
-import threading
-import webbrowser
-
-import requests
+"""Junta as rotas em um programa que atende só este computador (127.0.0.1)."""
 import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -38,23 +33,13 @@ async def so_daqui(req: Request, seguir):
     return r
 
 
-def ja_aberta(url):
-    try:
-        return requests.get(url + "/api/estado", timeout=2).ok
-    except requests.RequestException:
-        return False
-
-
-def main():
-    url = f"http://127.0.0.1:{CONFIG['porta']}"
-    if ja_aberta(url):
-        webbrowser.open(url)
-        return
+def atender(escuta, url):
+    """Atende na porta já aberta pela tela de abertura, até a janela ser fechada."""
     fila.iniciar()
-    if "--sem-navegador" not in sys.argv:
-        threading.Timer(1.5, webbrowser.open, [url]).start()
     print(f"\n  Pixelamia aberta em {url}\n  Feche esta janela para encerrar tudo.\n", flush=True)
     try:
-        uvicorn.run(app, host="127.0.0.1", port=CONFIG["porta"], log_level="warning")
+        uvicorn.Server(uvicorn.Config(app, log_level="warning")).run(sockets=[escuta])
+    except KeyboardInterrupt:
+        pass
     finally:
         motor.desligar()

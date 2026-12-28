@@ -1274,3 +1274,56 @@ dialog.larga {
   -webkit-box-orient: vertical;
   white-space: normal;
 }
+
+/* A poção da logo: 16 quadros de 48 x 64 em pocao.png. --vezes amplia sem borrar. */
+.pocao {
+  --vezes: 2;
+  flex: none;
+  display: block;
+  width: calc(48px * var(--vezes));
+  height: calc(64px * var(--vezes));
+  background: url(/web/pocao.png) 0 0 / auto 100% no-repeat;
+  image-rendering: pixelated;
+  animation: borbulhar 1.9s steps(16) infinite;
+}
+@keyframes borbulhar {
+  to {
+    background-position-x: calc(-768px * var(--vezes));
+  }
+}
+.oficina #andamento:not([style*='none']):has(.pocao) ~ #mesa {
+  height: calc(100% - 168px);
+}
+.abertura {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+.abertura .pocao {
+  --vezes: 5;
+}
+.abertura h1 img {
+  display: block;
+  width: 456px;
+  max-width: 80vw;
+  image-rendering: pixelated;
+}
+.abertura p {
+  margin: 0;
+  padding: 0 20px;
+  min-height: 1.5em;
+  color: var(--fraco);
+  text-align: center;
+}
+@media (max-height: 560px) {
+  .abertura .pocao {
+    --vezes: 3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pocao {
+    animation: none;
+  }
+}
