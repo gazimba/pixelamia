@@ -419,12 +419,12 @@ def _desenhar_movimento(_, proj, ident, direcao, movimento):
     cores = manequim.cores_da_roupa(manequim.em_pe(brutos[personagens.FRENTE], no_lugar=True))
     com_a_cabeca = personagens.para_reduzir(ficha, direcao, manequim.no_quadrado(manequim.em_pe(brutos[direcao])))
     modelo = manequim.no_quadrado(manequim.sem_as_maos(manequim.em_pe(brutos[direcao]), direcao))
-    fundo, ancora = fundo_colorido.escolher(modelo), None
+    fundo, ancora, com_tela = fundo_colorido.escolher(modelo), None, False
     with Image.open(personagens.pasta(proj, ident) / f"{direcao}.png") as im:
         sprites, ruins = [im.convert("RGBA")], []  # na ordem dos quadros, o 0 é o desenho parado
     for n, (guia, pedido) in enumerate(boneco3d.poses_desenhadas(ficha, direcao, movimento), 1):
         boneco = manequim.na_pose(guia, direcao, cores)
-        relogio = manequim.pulso_do_relogio(guia, direcao) if boneco3d.mostra_relogio(ficha, movimento) else None
+        relogio = (manequim.pulso_do_relogio(guia, direcao), cores, com_tela) if boneco3d.mostra_relogio(ficha, movimento) else None
         if boneco3d.precisa_da_pulseira(ficha, movimento):
             boneco = manequim.com_pulseira(boneco, guia, direcao)
         boneco = fundo_colorido.por(boneco, fundo, manequim.silhueta_da_pose(guia, direcao))
@@ -434,6 +434,8 @@ def _desenhar_movimento(_, proj, ident, direcao, movimento):
         igual = tamanho.igualar(desenho, com_a_cabeca, manequim.meio_da_cabeca(guia, direcao))
         if certa and not ancora:  # o primeiro quadro certo mostra a roupa aos outros: com o parado, a bolsa e a bota mudam
             ancora = fundo_colorido.por(igual, fundo)
+            # de frente e de costas, só a beira da tela aparece, e ela pode sumir num quadro certo
+            com_tela = direcao == "esquerda" and len(conferir_pose.telas(ancora)) == 1
         sprites.append(personagens.pose_no_lugar(proj, ident, direcao, _em_png(igual), folga))
         ruins += [] if certa else [i for i, pose in enumerate(movimento["ordem"], 1) if pose == n]
     personagens.por_quadros(proj, ident, direcao, movimento, [sprites[n] for n in movimento["ordem"]], sorted(ruins))
@@ -444,7 +446,7 @@ def _melhor_pose(pedido, imagens, pose, semente, relogio=None):
 
     pose: (o guia do boneco 3D, a direção, as cores da roupa), com que o desenho é conferido. imagens: o que o modelo vê, em fundo
     colorido: o boneco, o parado e o primeiro quadro certo, se já houver um. Este mantém a roupa igual, mas puxa a pose para a dele; por
-    isso, nas últimas tentativas, quem aparece é o parado. relogio: o pulso do boneco que leva o relógio, se ele usa um.
+    isso, nas últimas tentativas, quem aparece é o parado. relogio: o que um_relogio_so pede, se ele usa um.
     Todas as poses começam da mesma semente, para a roupa mudar pouco de um quadro para o outro.
     """
     sementes, inteiro = count(semente), imagens[0].size
@@ -456,7 +458,7 @@ def _melhor_pose(pedido, imagens, pose, semente, relogio=None):
         enviadas = [boneco, quem[-1] if n < conferir_pose.CFG["com_a_mesma_roupa"] else quem[0]]
         desenho = _abrir(motor.gerar(pedido, next(sementes), enviadas, menor)).resize(inteiro, Image.LANCZOS)
         desenho, nota = conferir_pose.ajustar(fundo_colorido.tirar(desenho), *pose)
-        if relogio is not None and not conferir_pose.um_relogio_so(desenho, relogio, pose[2]):
+        if relogio is not None and not conferir_pose.um_relogio_so(desenho, *relogio):
             nota *= conferir_pose.CFG["relogio"]["desconto"]
         if melhor is None or nota > melhor[1]:
             melhor = desenho, nota

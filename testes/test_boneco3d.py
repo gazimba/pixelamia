@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 from apoio import esperar
 from PIL import Image, ImageDraw
+from scipy import ndimage
 
 from gerador.configuracao import BONECO_3D
 from gerador.erros import ErroDePedido
@@ -343,3 +344,6 @@ def test_poses_do_golpe_olham_para_o_lado_certo_e_o_relogio_fica_no_pulso_esquer
         assert (ponta > cabeca["esquerda"]) == (n == 2), f"{nome}: só no preparo a arma vai para trás"
         assert meio(manequim.pulso_do_relogio(nome, "baixo")) > cabeca["baixo"], nome
         assert meio(manequim.pulso_do_relogio(nome, "cima")) < cabeca["cima"], nome
+        # de lado, a arma fica na mão de lá: o relógio, no pulso de cá, está longe dela
+        da_arma = ndimage.distance_transform_edt(np.asarray(manequim.arma_na_pose(nome, "esquerda")) <= 127)
+        assert da_arma[manequim.pulso_do_relogio(nome, "esquerda")].min() > 60, nome

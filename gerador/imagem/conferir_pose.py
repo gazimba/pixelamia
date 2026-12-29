@@ -119,18 +119,24 @@ def _tapada(desenho, miolo, cores):
     return max(0.0, 1 - float(pele.mean()) / c["maximo"])
 
 
-def um_relogio_so(desenho, onde, cores):
-    """Falso quando há duas telas acesas ou quando a única está longe de `onde`, o pulso do boneco que leva o relógio."""
+def um_relogio_so(desenho, onde, cores, obrigatorio=False):
+    """Falso quando há duas telas acesas, quando a única está longe de `onde`, o pulso do boneco que leva o relógio, ou quando
+    falta a que é obrigatória."""
     c = CFG["relogio"]
     if min(cor[2] for cor in cores.values()) < c["roupa_azul"] or not onde.any():  # em roupa azul, a tela não se distingue
         return True
-    grande = desenho.resize((c["lado"],) * 2, Image.LANCZOS)
-    lab = para_lab(np.asarray(no_branco(grande)))
+    acesas = telas(desenho)
+    longe = ndimage.distance_transform_edt(~np.asarray(Image.fromarray(onde).resize((c["lado"],) * 2)))
+    return obrigatorio <= len(acesas) < 2 and all(np.median(longe[t]) < c["longe"] for t in acesas)
+
+
+def telas(desenho):
+    """Onde há telas acesas, uma por mapa."""
+    c = CFG["relogio"]
+    lab = para_lab(np.asarray(no_branco(desenho.resize((c["lado"],) * 2, Image.LANCZOS))))
     tela = (lab[..., 0] > c["clara"]) & (lab[..., 1] < c["vermelha"]) & (lab[..., 2] < c["azul"])
     manchas, quantas = ndimage.label(ndimage.binary_dilation(tela, iterations=c["junta"]))
-    telas = [t for t in (tela & (manchas == n) for n in range(1, quantas + 1)) if t.sum() > c["menor"]]
-    longe = ndimage.distance_transform_edt(~np.asarray(Image.fromarray(onde).resize(grande.size)))
-    return len(telas) < 2 and all(np.median(longe[t]) < c["longe"] for t in telas)
+    return [t for t in (tela & (manchas == n) for n in range(1, quantas + 1)) if t.sum() > c["menor"]]
 
 
 def _maos(desenho, guia, direcao, cores):

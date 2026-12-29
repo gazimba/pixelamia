@@ -300,7 +300,7 @@ def na_pose(nome, direcao, cores):
 
 
 def pulso_do_relogio(nome, direcao):
-    """Onde vai o relógio: no pulso da mão livre ou, de lado, no da arma, que é o que aparece inteiro. Vazio se nenhum aparece."""
+    """Onde vai o relógio: no pulso da mão livre. Vazio se nenhum aparece."""
     if "relogio" in nome:  # o guia já vem com ele
         return np.asarray(arma_na_pose(nome, direcao)) > 127
     pulsos, quantos = ndimage.label(parte_na_pose(nome, direcao, "pulso"))
@@ -312,7 +312,7 @@ def pulso_do_relogio(nome, direcao):
     maiores = sorted(range(1, quantos + 1), key=lambda n: (pulsos == n).sum())[-2:]
     perto, *longe = sorted(maiores, key=lambda n: da_arma[pulsos == n].min())
     ate_a_mao = ndimage.distance_transform_edt(~parte_na_pose(nome, direcao, "mao"))
-    pulso = pulsos == (perto if direcao == "esquerda" or not longe else longe[0])
+    pulso = pulsos == (longe[0] if longe else perto)
     return pulso & (ate_a_mao < ate_a_mao[pulso].min() + CFG["pulseira"]["largura"])
 
 

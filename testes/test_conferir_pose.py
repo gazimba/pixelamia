@@ -67,8 +67,8 @@ def test_a_segunda_mao_encostada_na_arma_e_vista():
     guia = "golpe-espada-4", "esquerda"
     desenho = manequim.na_pose(*guia, CORES)
     assert _maos(_pequena(desenho), *guia, CORES) == 1
-    y, x = (int(v.mean()) for v in np.nonzero(manequim.parte_na_pose(*guia, "mao")))
-    na_lamina = _com((x - 110, y - 130, x - 50, y - 70), PELE)
+    y, x = min(np.argwhere(manequim.parte_na_pose(*guia, "mao")), key=lambda ponto: ponto[1])  # a mão da arma, a mais à esquerda
+    na_lamina = _com((x - 100, y - 120, x - 40, y - 60), PELE)
     assert _maos(_pequena(na_lamina(desenho)), *guia, CORES) == 0
 
 
@@ -76,6 +76,7 @@ def test_so_um_relogio_e_no_pulso_certo():
     guia = "golpe-espada-1", "baixo"
     pulso, desenho = manequim.pulso_do_relogio(*guia), manequim.na_pose(*guia, CORES)
     certo = manequim.com_pulseira(desenho, *guia)
+    assert um_relogio_so(certo, pulso, CORES, obrigatorio=True) and not um_relogio_so(desenho, pulso, CORES, obrigatorio=True)
     outro = _com((400, 700, 430, 730), (70, 170, 235))
     assert um_relogio_so(certo, pulso, CORES) and um_relogio_so(desenho, pulso, CORES)
     assert not um_relogio_so(outro(certo.copy()), pulso, CORES) and not um_relogio_so(outro(desenho.copy()), pulso, CORES)
