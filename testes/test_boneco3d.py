@@ -339,9 +339,9 @@ def test_poses_do_golpe_olham_para_o_lado_certo_e_o_relogio_fica_no_pulso_esquer
     meio = lambda onde: np.nonzero(onde.any(0))[0].mean()  # noqa: E731
     for n in range(1, 5):
         nome = f"{comeco}golpe-{arma}-{n}"
-        cabeca = {d: manequim.meio_da_cabeca(nome, d) for d in ("baixo", "esquerda", "cima")}
-        ponta = meio(np.asarray(manequim.arma_na_pose(nome, "esquerda")) > 127)
-        assert (ponta > cabeca["esquerda"]) == (n == 2), f"{nome}: só no preparo a arma vai para trás"
+        cabeca = {d: manequim.meio_da_cabeca(nome, d) for d in ("baixo", "cima")}
+        arma_dela = np.argwhere(np.asarray(manequim.arma_na_pose(nome, "esquerda")) > 127)  # de cima para baixo
+        assert (arma_dela[0][1] > arma_dela[-1][1]) == (n == 2), f"{nome}: só no preparo a arma se inclina para trás"
         assert meio(manequim.pulso_do_relogio(nome, "baixo")) > cabeca["baixo"], nome
         assert meio(manequim.pulso_do_relogio(nome, "cima")) < cabeca["cima"], nome
         # de lado, a arma fica na mão de lá: o relógio, no pulso de cá, está longe dela
