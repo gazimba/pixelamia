@@ -306,7 +306,9 @@ def pulso_do_relogio(nome, direcao):
     pulsos, quantos = ndimage.label(parte_na_pose(nome, direcao, "pulso"))
     if not quantos:
         return pulsos > 0
-    da_arma = ndimage.distance_transform_edt(np.asarray(arma_na_pose(nome, direcao)) < 128)
+    pedacos, _ = ndimage.label(np.asarray(arma_na_pose(nome, direcao)) > 127)
+    maior = np.bincount(pedacos.ravel())[1:].argmax() + 1  # a borda do corpo também deixa lascas fora das partes
+    da_arma = ndimage.distance_transform_edt(pedacos != maior)
     maiores = sorted(range(1, quantos + 1), key=lambda n: (pulsos == n).sum())[-2:]
     perto, *longe = sorted(maiores, key=lambda n: da_arma[pulsos == n].min())
     ate_a_mao = ndimage.distance_transform_edt(~parte_na_pose(nome, direcao, "mao"))

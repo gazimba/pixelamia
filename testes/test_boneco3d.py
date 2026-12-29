@@ -330,3 +330,16 @@ def test_a_barra_da_jaqueta_fica_na_mesma_altura_de_costas():
     costas = manequim.vestido("cima", cores, **manequim.medidas(frente, cores, "cima"))
     r, _, b = np.asarray(costas)[740, 384].astype(int)
     assert b - r > 40
+
+
+@pytest.mark.parametrize("arma", ["espada", "machado", "espada-longa", "machado-grande"])
+@pytest.mark.parametrize("comeco", ["", "cabeca-"])
+def test_poses_do_golpe_olham_para_o_lado_certo_e_o_relogio_fica_no_pulso_esquerdo(arma, comeco):
+    meio = lambda onde: np.nonzero(onde.any(0))[0].mean()  # noqa: E731
+    for n in range(1, 5):
+        nome = f"{comeco}golpe-{arma}-{n}"
+        cabeca = {d: manequim.meio_da_cabeca(nome, d) for d in ("baixo", "esquerda", "cima")}
+        ponta = meio(np.asarray(manequim.arma_na_pose(nome, "esquerda")) > 127)
+        assert (ponta > cabeca["esquerda"]) == (n == 2), f"{nome}: só no preparo a arma vai para trás"
+        assert meio(manequim.pulso_do_relogio(nome, "baixo")) > cabeca["baixo"], nome
+        assert meio(manequim.pulso_do_relogio(nome, "cima")) < cabeca["cima"], nome
