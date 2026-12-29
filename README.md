@@ -33,7 +33,7 @@ Crie personagens, objetos e magias animados para o seu jogo descrevendo o que qu
 - **Desenha as quatro direções** a partir de uma frase ou de uma imagem sua. A direita é a esquerda espelhada.
 - **Segue uma folha de personagem:** envie um arquivo com frente, lado e costas, e cada direção copia o desenho dela.
 - **Copia só o estilo:** use uma imagem como exemplo de traço e cores para criar outro personagem.
-- **Faz andar, correr, respirar, atacar, pular, rolar e lançar magia**, ou um movimento que você descrever.
+- **Faz andar, correr, respirar, atacar, pular, rolar e lançar magia**, ou um movimento que você descrever. O ataque ainda não está disponível no corpo Realista.
 - **Cria vários da mesma linha**: escreva um por linha ou peça ideias, e todos saem com o mesmo corpo, tamanho, estilo e cores.
 - **Aponta o relógio ou o celular**, para jogos em que o personagem usa um aparelho.
 - **Fecha o ciclo sozinho**, sem salto entre o último quadro e o primeiro, com as mesmas cores do desenho parado.

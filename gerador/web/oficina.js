@@ -116,7 +116,8 @@ function mostrarDirecoes() {
   $('#dCores').hidden = Object.keys(i.movimentos).length > 0
 }
 function movimentosDe(i) {
-  const m = cfg.movimentos.filter(x => !x.guia || i.maos_livres)
+  // o golpe do corpo Realista ainda erra os braços: até acertar, só aparece em quem já tem um pronto
+  const m = cfg.movimentos.filter(x => (!x.guia || i.maos_livres) && !x.fora_da_tela?.includes(i.corpo))
   for (const [id, x] of Object.entries(i.movimentos)) if (!m.some(y => y.id === id)) m.push({ id, ...x })
   return m
 }
