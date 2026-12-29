@@ -158,7 +158,8 @@ def test_direcoes_e_golpe_no_programa(api, pedidos, monkeypatch):
     ({"texto": "rei de capa vermelha, espada"}, "atacar", None), ({"em_pe": False}, "atacar", None),
     ({}, "andar", "andar"), ({"texto": "menino, relógio de pulso", "cabeca": 1.45}, "andar", "cabeca-andar-relogio"),
     ({}, "apontar-relogio", "aponta-relogio"), ({"cabeca": 1.45}, "apontar-celular", "cabeca-aponta-celular"),
-    ({}, "correr", None)])
+    ({}, "correr", "correr"), ({"texto": "menino, relógio de pulso", "cabeca": 1.45}, "correr", "cabeca-correr-relogio"),
+    ({}, "pular", None)])
 def test_movimento_desenhado_pose_por_pose(ficha, nome, guias):
     ficha = GUERREIRA | {"em_pe": True} | ficha
     movimento = boneco3d.ajustar(ficha, personagens.escolher_movimento(ficha, nome))
@@ -171,7 +172,7 @@ def test_movimento_desenhado_pose_por_pose(ficha, nome, guias):
             assert len({manequim.na_pose(g, direcao, cores).size for g, _ in poses}) == 1
 
 
-@pytest.mark.parametrize("nome", ["atacar", "andar", "apontar-relogio", "apontar-celular"])
+@pytest.mark.parametrize("nome", ["atacar", "andar", "correr", "apontar-relogio", "apontar-celular"])
 def test_o_relogio_e_citado_uma_vez_so(nome):
     ficha = GUERREIRA | {"em_pe": True, "texto": "menino, relógio de pulso preto, espada"}
     movimento = boneco3d.ajustar(ficha, personagens.escolher_movimento(ficha, nome))

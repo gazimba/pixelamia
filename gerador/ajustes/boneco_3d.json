@@ -173,6 +173,7 @@
       },
       "andar": {
         "guia": "andar",
+        "guia_com_relogio": true,
         "dois_bracos": "The {tipo} has exactly two arms with empty, relaxed hands, {outro_braco}, like in image 1. No third arm",
         "folga": [0, 0],
         "ordem": [1, 2, 3, 4, 5, 6, 7, 8],
@@ -189,6 +190,25 @@
           {"faz": {"todas": "walks: the front boot flat on the ground, the heel of the back boot lifted"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": null}},
           {"faz": {"todas": "walks: the body over one straight leg, the other boot lifted behind"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": null}},
           {"faz": {"todas": "walks: one knee lifted in front, the back boot pushing off the ground"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": "the near one swung back beside the hip and the far one swung forward"}}
+        ]
+      },
+      "correr": {
+        "guia": "correr",
+        "guia_com_relogio": true,
+        "dois_bracos": "The {tipo} has exactly two arms with empty, closed hands: {outro_braco}, like in image 1. No third arm",
+        "folga": [0, 0],
+        "ordem": [1, 2, 3, 4, 5, 6],
+        "ms": 90,
+        "ritmo": [],
+        "maos": "{bracos}{relogio}",
+        "com_relogio": {"todas": ". One single watch, a {qual_relogio}, is on one wrist, exactly where image 1 shows it, over the end of the sleeve"},
+        "poses": [
+          {"faz": {"todas": "runs: a long leap, one leg stretched far ahead with the heel about to land, the other leg bent behind"}, "outro_braco": {"todas": "pumping with the run", "esquerda": "the near one, bent, its elbow behind the back, and the far one, bent, its fist in front of the chest"}},
+          {"faz": {"todas": "runs: lands on one bent leg under the body, the other foot folded up behind it"}, "outro_braco": {"todas": "pumping with the run", "esquerda": "the near one, bent, its elbow behind the back, and the far one, bent, its fist in front of the chest"}},
+          {"faz": {"todas": "runs: pushes off the ground, one knee raised high in front, the other leg stretched back"}, "outro_braco": {"todas": "pumping with the run", "esquerda": null}},
+          {"faz": {"todas": "runs: a long leap, one leg stretched far ahead with the heel about to land, the other leg bent behind"}, "outro_braco": {"todas": "pumping with the run", "esquerda": null}},
+          {"faz": {"todas": "runs: lands on one bent leg under the body, the other foot folded up behind it"}, "outro_braco": {"todas": "pumping with the run", "esquerda": null}},
+          {"faz": {"todas": "runs: pushes off the ground, one knee raised high in front, the other leg stretched back"}, "outro_braco": {"todas": "pumping with the run", "esquerda": "the near one, bent, its elbow behind the back, and the far one, bent, its fist in front of the chest"}}
         ]
       },
       "apontar-relogio": {

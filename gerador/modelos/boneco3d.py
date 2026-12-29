@@ -43,7 +43,7 @@ def _quadro_a_quadro(ficha, nome):
     cfg, arma = CFG["quadro_a_quadro"]["movimentos"].get(nome), _arma(ficha, nome)
     if not cfg or not usa(ficha) or not ficha.get("em_pe") or (nome == "atacar" and not (arma and arma.get("golpe"))):
         return None
-    com = arma.get("guia_no_golpe", arma["guia"]) if arma else "-relogio" if nome == "andar" and com_relogio(ficha) else ""
+    com = arma.get("guia_no_golpe", arma["guia"]) if arma else "-relogio" if cfg.get("guia_com_relogio") and com_relogio(ficha) else ""
     return ("cabeca-" if "cabeca" in ficha else "") + cfg["guia"] + com
 
 
