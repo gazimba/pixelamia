@@ -330,11 +330,3 @@ def test_a_barra_da_jaqueta_fica_na_mesma_altura_de_costas():
     costas = manequim.vestido("cima", cores, **manequim.medidas(frente, cores, "cima"))
     r, _, b = np.asarray(costas)[740, 384].astype(int)
     assert b - r > 40
-
-
-def test_quem_mostra_a_roupa_fica_da_altura_da_pose():
-    figura = Image.new("RGBA", (1280, 1280))
-    ImageDraw.Draw(figura).rectangle((500, 100, 700, 1100), fill=(60, 90, 140, 255))
-    alto = manequim.corpo_na_pose("golpe-espada-4", "esquerda").any(1).sum()
-    caixa = manequim.na_altura_da_pose(figura, "golpe-espada-4", "esquerda").getbbox()
-    assert figura.getbbox()[3] - figura.getbbox()[1] > caixa[3] - caixa[1] == pytest.approx(alto, abs=2)

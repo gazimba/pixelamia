@@ -61,3 +61,12 @@ def test_chapeu_muito_largo_nao_atrapalha():
     parado = _pessoa()
     ImageDraw.Draw(parado).rectangle((40, 90, 600, 112), fill=(90, 50, 30))
     assert _altura(tamanho.igualar(parado, parado, 320)) == pytest.approx(_altura(parado), rel=0.04)
+
+
+def test_fundo_que_veio_branco_nao_quebra_e_o_verde_sai_da_borda():
+    desenho = _pessoa()
+    assert fundo_colorido.tirar(desenho).mode == "RGBA"
+    verde = {"cor": [0, 200, 80], "texto": ""}
+    pintado = fundo_colorido.por(desenho, verde).resize((LADO // 2, LADO // 2)).resize((LADO, LADO))
+    r, g, b, a = np.moveaxis(np.asarray(fundo_colorido.tirar(pintado)).astype(int), -1, 0)
+    assert (g - np.maximum(r, b))[a > 0].max() <= 1

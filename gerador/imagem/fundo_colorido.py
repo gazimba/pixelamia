@@ -12,7 +12,7 @@ from .ciclo import cores_de
 from .liso import sem_fundo
 from .reduzir import recortar
 
-FUNDOS, BORDA = CONFIG["fundos_da_pose"], CONFIG["borda_do_fundo"]
+FUNDOS, BORDA, CINZA = (CONFIG[k] for k in ("fundos_da_pose", "borda_do_fundo", "fundo_sem_cor"))
 
 
 def _recortado(desenho):
@@ -46,6 +46,8 @@ def tirar(desenho):
     a = np.asarray(sem_fundo(desenho)).astype(np.float32)
     fundo = np.asarray(desenho.convert("RGB"))[:4, :4].reshape(-1, 3).mean(0)
     perto = ndimage.distance_transform_edt(a[..., 3] > 0) < BORDA
+    if np.ptp(fundo) < CINZA:  # o modelo não pintou o fundo pedido: não há cor para tirar
+        return Image.fromarray(a.astype(np.uint8))
     do_fundo = fundo > fundo.mean()  # no verde, só o verde; no magenta, o vermelho e o azul
     passa = np.maximum(a[..., :3][..., do_fundo].min(-1) - a[..., :3][..., ~do_fundo].max(-1), 0) * perto
     a[..., :3] -= passa[..., None] * do_fundo

@@ -342,17 +342,6 @@ def corpo_na_pose(nome, direcao):
     return _ler(f"{nome}-{direcao}-partes", "L") > 0
 
 
-def na_altura_da_pose(figura, nome, direcao):
-    """O personagem recortado, da altura e no lugar do boneco: mostrado mais alto, o modelo não abaixa o corpo nas poses baixas."""
-    x0, y0, x1, y1 = Image.fromarray(corpo_na_pose(nome, direcao)).getbbox()
-    recorte = figura.crop(figura.getchannel("A").point(lambda v: 255 * (v > 127)).getbbox())
-    vezes = (y1 - y0) / recorte.height
-    recorte = recorte.resize((round(recorte.width * vezes), y1 - y0), Image.LANCZOS)
-    quadro = Image.new("RGBA", figura.size)
-    quadro.paste(recorte, ((x0 + x1 - recorte.width) // 2, y0))
-    return quadro
-
-
 def arma_na_pose(nome, direcao):
     """Onde fica o que o boneco segura: o que aparece na foto e não é parte do corpo."""
     return Image.fromarray(np.where(corpo_na_pose(nome, direcao), 0, np.asarray(silhueta_da_pose(nome, direcao))))
