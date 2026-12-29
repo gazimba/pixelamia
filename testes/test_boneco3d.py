@@ -143,11 +143,11 @@ def test_direcoes_e_golpe_no_programa(api, pedidos, monkeypatch):
         assert r.status_code == 200
     esperar(api)
     desenhos = [x for x in pedidos if x.startswith("Finish image 1")]
-    golpe, gesto, andar = desenhos[:5], desenhos[5], desenhos[6:]
-    assert all("The weapon, one sword, is held" in x for x in golpe) and "smartwatch" in gesto
+    golpe, gesto, andar = desenhos[:4], desenhos[4:6], desenhos[6:]
+    assert all("The weapon, one sword, is held" in x for x in golpe) and all("smartwatch" in x and "sword" not in x for x in gesto)
     assert len(andar) == 8 and all("walks" in x and "sword" not in x for x in andar)
     feitos = personagens.ler(proj, p["id"])["movimentos"]
-    assert feitos["atacar"]["quadros"] == len(feitos["atacar"]["tempos"]) == 6
+    assert feitos["atacar"]["quadros"] == len(feitos["atacar"]["tempos"]) == 5
     assert set(feitos) == {"atacar", "apontar-relogio", "andar"} and feitos["apontar-relogio"]["direcoes"] == ["esquerda", "direita"]
 
 
@@ -156,6 +156,7 @@ def test_direcoes_e_golpe_no_programa(api, pedidos, monkeypatch):
     ({"texto": "anão, machado"}, "atacar", "golpe-machado"), ({"texto": "guarda com lança"}, "atacar", None),
     ({"texto": "rei de capa vermelha, espada"}, "atacar", None), ({"em_pe": False}, "atacar", None),
     ({}, "andar", "andar"), ({"texto": "menino, relógio de pulso", "cabeca": 1.45}, "andar", "cabeca-andar-relogio"),
+    ({}, "apontar-relogio", "aponta-relogio"), ({"cabeca": 1.45}, "apontar-celular", "cabeca-aponta-celular"),
     ({}, "correr", None)])
 def test_movimento_desenhado_pose_por_pose(ficha, nome, guias):
     ficha = GUERREIRA | {"em_pe": True} | ficha
@@ -169,7 +170,7 @@ def test_movimento_desenhado_pose_por_pose(ficha, nome, guias):
             assert len({manequim.na_pose(g, direcao, cores).size for g, _ in poses}) == 1
 
 
-@pytest.mark.parametrize("nome", ["atacar", "andar"])
+@pytest.mark.parametrize("nome", ["atacar", "andar", "apontar-relogio", "apontar-celular"])
 def test_o_relogio_e_citado_uma_vez_so(nome):
     ficha = GUERREIRA | {"em_pe": True, "texto": "menino, relógio de pulso preto, espada"}
     movimento = boneco3d.ajustar(ficha, personagens.escolher_movimento(ficha, nome))
@@ -329,3 +330,11 @@ def test_a_barra_da_jaqueta_fica_na_mesma_altura_de_costas():
     costas = manequim.vestido("cima", cores, **manequim.medidas(frente, cores, "cima"))
     r, _, b = np.asarray(costas)[740, 384].astype(int)
     assert b - r > 40
+
+
+def test_quem_mostra_a_roupa_fica_da_altura_da_pose():
+    figura = Image.new("RGBA", (1280, 1280))
+    ImageDraw.Draw(figura).rectangle((500, 100, 700, 1100), fill=(60, 90, 140, 255))
+    alto = manequim.corpo_na_pose("golpe-espada-4", "esquerda").any(1).sum()
+    caixa = manequim.na_altura_da_pose(figura, "golpe-espada-4", "esquerda").getbbox()
+    assert figura.getbbox()[3] - figura.getbbox()[1] > caixa[3] - caixa[1] == pytest.approx(alto, abs=2)

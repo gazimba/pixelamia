@@ -43,7 +43,7 @@ def _quadro_a_quadro(ficha, nome):
     cfg, arma = CFG["quadro_a_quadro"]["movimentos"].get(nome), _arma(ficha, nome)
     if not cfg or not usa(ficha) or not ficha.get("em_pe") or (nome == "atacar" and not (arma and arma.get("golpe"))):
         return None
-    com = arma.get("guia_no_golpe", arma["guia"]) if arma else "-relogio" if com_relogio(ficha) else ""
+    com = arma.get("guia_no_golpe", arma["guia"]) if arma else "-relogio" if nome == "andar" and com_relogio(ficha) else ""
     return ("cabeca-" if "cabeca" in ficha else "") + cfg["guia"] + com
 
 
@@ -92,8 +92,8 @@ def poses_desenhadas(ficha, direcao, movimento):
     sempre = {"tipo": corpo["tipo"], "texto": texto, "vista": c["vista"][direcao], "estilo": personagens.copia(ficha)}
     if "{arma}" in este["maos"]:
         sempre["arma"] = personagens.nome_da_arma(ficha)
-    qual = traduzir(trecho(ficha["texto"], CFG["relogio"]).strip())
-    relogio = _na_vista(este["com_relogio"], direcao).replace("{qual_relogio}", qual) if com_relogio(ficha) else ""
+    sempre["qual_relogio"] = traduzir(trecho(ficha["texto"], CFG["relogio"]).strip()) or c["relogio_comum"]
+    relogio = _na_vista(este["com_relogio"], direcao) if com_relogio(ficha) and "com_relogio" in este else ""
     prontas = []
     for n, p in enumerate(este["poses"], 1):
         outro_braco = este["com_escudo"][direcao] if guias.endswith("escudo") else _na_vista(p["outro_braco"], direcao)
@@ -101,6 +101,11 @@ def poses_desenhadas(ficha, direcao, movimento):
         pedido = pedido.replace("{faz}", _na_vista(p["faz"], direcao))
         prontas.append((f"{guias}-{n}", personagens.montar(pedido, relogio=relogio, **sempre)))
     return prontas
+
+
+def mostra_relogio(ficha, movimento):
+    """Se há um relógio nas poses deste movimento, do texto dele ou do próprio gesto."""
+    return com_relogio(ficha) or movimento["guias"].endswith("relogio")
 
 
 def precisa_da_pulseira(ficha, movimento):

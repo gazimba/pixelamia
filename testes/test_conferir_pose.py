@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 from gerador.imagem import manequim
-from gerador.imagem.conferir_pose import CFG, _maos, _pequena, nota
+from gerador.imagem.conferir_pose import CFG, _maos, _pequena, nota, um_relogio_so
 from gerador.imagem.cores import para_lab
 
 VERDE, CINZA, PELE = (47, 110, 100), (120, 120, 125), (240, 200, 175)
@@ -61,3 +61,12 @@ def test_a_mao_a_mais_e_vista_pela_pele():
     desenho = manequim.na_pose(*POSE)
     assert _maos(_pequena(desenho), *POSE) == 1
     assert _maos(_pequena(_mao_a_mais(desenho)), *POSE) == 0
+
+
+def test_so_um_relogio_e_no_pulso_certo():
+    guia = "golpe-espada-1", "baixo"
+    pulso, desenho = manequim.pulso_do_relogio(*guia), manequim.na_pose(*guia, CORES)
+    certo = manequim.com_pulseira(desenho, *guia)
+    outro = _com((400, 700, 430, 730), (70, 170, 235))
+    assert um_relogio_so(certo, pulso, CORES) and um_relogio_so(desenho, pulso, CORES)
+    assert not um_relogio_so(outro(certo.copy()), pulso, CORES) and not um_relogio_so(outro(desenho.copy()), pulso, CORES)

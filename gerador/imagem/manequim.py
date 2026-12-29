@@ -299,21 +299,24 @@ def na_pose(nome, direcao, cores):
     return _no_branco(pintar(cores, _ler(f"{nome}-{direcao}", "RGBA"), _ler(f"{nome}-{direcao}-partes", "L")))
 
 
-def com_pulseira(boneco, nome, direcao):
-    """O mesmo boneco com um relógio num pulso só: o da mão livre ou, de lado, o da arma, que é o que aparece inteiro.
-
-    Dito só no texto, o relógio sai nos dois pulsos.
-    """
+def pulso_do_relogio(nome, direcao):
+    """Onde vai o relógio: no pulso da mão livre ou, de lado, no da arma, que é o que aparece inteiro. Vazio se nenhum aparece."""
+    if "relogio" in nome:  # o guia já vem com ele
+        return np.asarray(arma_na_pose(nome, direcao)) > 127
     pulsos, quantos = ndimage.label(parte_na_pose(nome, direcao, "pulso"))
     if not quantos:
-        return boneco
+        return pulsos > 0
     da_arma = ndimage.distance_transform_edt(np.asarray(arma_na_pose(nome, direcao)) < 128)
     maiores = sorted(range(1, quantos + 1), key=lambda n: (pulsos == n).sum())[-2:]
     perto, *longe = sorted(maiores, key=lambda n: da_arma[pulsos == n].min())
-    a, c = np.array(boneco), CFG["pulseira"]
     ate_a_mao = ndimage.distance_transform_edt(~parte_na_pose(nome, direcao, "mao"))
     pulso = pulsos == (perto if direcao == "esquerda" or not longe else longe[0])
-    pulso &= ate_a_mao < ate_a_mao[pulso].min() + c["largura"]
+    return pulso & (ate_a_mao < ate_a_mao[pulso].min() + CFG["pulseira"]["largura"])
+
+
+def com_pulseira(boneco, nome, direcao):
+    """O mesmo boneco com um relógio pintado num pulso só. Dito só no texto, o relógio sai nos dois pulsos."""
+    a, c, pulso = np.array(boneco), CFG["pulseira"], pulso_do_relogio(nome, direcao)
     a[pulso] = c["cor"]
     a[ndimage.binary_erosion(pulso, iterations=c["beira"])] = c["tela"]
     return Image.fromarray(a)
@@ -337,6 +340,17 @@ def silhueta_da_pose(nome, direcao):
 def corpo_na_pose(nome, direcao):
     """Onde há corpo do boneco, sem o que ele segura."""
     return _ler(f"{nome}-{direcao}-partes", "L") > 0
+
+
+def na_altura_da_pose(figura, nome, direcao):
+    """O personagem recortado, da altura e no lugar do boneco: mostrado mais alto, o modelo não abaixa o corpo nas poses baixas."""
+    x0, y0, x1, y1 = Image.fromarray(corpo_na_pose(nome, direcao)).getbbox()
+    recorte = figura.crop(figura.getchannel("A").point(lambda v: 255 * (v > 127)).getbbox())
+    vezes = (y1 - y0) / recorte.height
+    recorte = recorte.resize((round(recorte.width * vezes), y1 - y0), Image.LANCZOS)
+    quadro = Image.new("RGBA", figura.size)
+    quadro.paste(recorte, ((x0 + x1 - recorte.width) // 2, y0))
+    return quadro
 
 
 def arma_na_pose(nome, direcao):

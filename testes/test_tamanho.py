@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from gerador.imagem import tamanho, vaos
+from gerador.imagem import fundo_colorido, tamanho
 from gerador.imagem.reduzir import recortar
 
 LADO = 640
@@ -39,15 +39,22 @@ def test_volta_ao_tamanho_do_parado_sem_tirar_os_pes_do_lugar(vezes):
     assert np.nonzero(recortar(igual)[1].any(1))[0][-1] == pytest.approx(600, abs=6)
 
 
-def test_o_vao_do_braco_abre_e_a_camiseta_branca_fica():
+def test_em_fundo_colorido_o_vao_abre_e_o_branco_do_personagem_fica():
     desenho = _pessoa(camiseta=(255, 255, 255))
-    assert recortar(desenho)[1][280, 375]  # o fundo está preso ali
-    corpo = np.asarray(desenho.convert("L")) < 200
-    corpo[185:325, 300:340] = True
-    corpo[350:372, 352:392] = False  # no boneco o punho não encosta na perna
-    figura = recortar(vaos.abrir(desenho, corpo))[1]
+    assert recortar(desenho)[1][280, 375]  # em fundo branco, o que está preso no braço parece roupa
+    fundo = fundo_colorido.escolher(desenho)
+    onde = Image.fromarray(np.uint8(255 * (np.asarray(desenho).min(-1) < 250)))
+    ImageDraw.Draw(onde).rectangle((305, 190, 335, 320), fill=255)
+    figura = recortar(fundo_colorido.tirar(fundo_colorido.por(desenho, fundo, onde)))[1]
     assert not figura[280, 375]
     assert figura[250, 320]
+
+
+def test_o_fundo_colorido_foge_das_cores_do_personagem():
+    de_verde = Image.new("RGB", (LADO, LADO), "white")
+    ImageDraw.Draw(de_verde).rectangle((200, 100, 440, 600), fill=(20, 190, 90))
+    fundo = fundo_colorido.escolher(de_verde)
+    assert "green" not in fundo["texto"] and fundo["texto"] in fundo_colorido.no_pedido("flat white background", fundo)
 
 
 def test_chapeu_muito_largo_nao_atrapalha():

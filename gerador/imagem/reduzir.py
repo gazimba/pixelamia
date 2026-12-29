@@ -72,17 +72,27 @@ def _vaos(dist, tol, traco, fundo):
 def recortar(img, tol=42):
     """Fundo claro e liso ligado à borda vira transparente, sem comer cor clara de dentro. Devolve as cores e o mapa da figura.
 
-    O que já vier transparente também é fundo.
+    Se o desenho já vier com transparência, é ela que diz onde fica o fundo.
     """
     rgb = img.convert("RGB")
-    cores, figura = _recortar(rgb.tobytes(), (rgb.height, rgb.width, 3), tol)
-    return cores, figura & (np.asarray(img.getchannel("A")) > 127) if img.mode == "RGBA" else figura
+    if img.mode == "RGBA" and img.getchannel("A").getextrema()[0] < 128:
+        return np.asarray(rgb), np.asarray(img.getchannel("A")) > 127
+    return _recortar(rgb.tobytes(), (rgb.height, rgb.width, 3), tol)
 
 
 def figura_por_alto(img):
     """Onde há desenho, medido numa cópia pequena: bem mais rápido do que recortar, e basta quando a borda não importa."""
     lado = tintas.CFG["lado_por_alto"]
     return np.asarray(Image.fromarray(recortar(img.resize((lado, lado)))[1]).resize(img.size))
+
+
+def no_branco(img):
+    """O desenho sobre fundo branco, que é como as contas o esperam."""
+    if img.mode != "RGBA":
+        return img.convert("RGB")
+    quadro = Image.new("RGB", img.size, "white")
+    quadro.paste(img, mask=img.getchannel("A"))
+    return quadro
 
 
 @lru_cache(maxsize=4)

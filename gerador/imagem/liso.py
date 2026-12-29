@@ -34,7 +34,7 @@ def encolher(desenho, passo):
     return inteiro.convert("RGBa").resize(tamanho, Image.LANCZOS).convert("RGBA")
 
 
-def _sem_fundo(quadro):
+def sem_fundo(quadro):
     """Um quadro do vídeo com o fundo de cor lisa transparente e a borda sem a cor dele."""
     a = np.asarray(quadro.convert("RGB")).astype(np.float32)
     fundo = np.median(np.concatenate([a[:4, :4], a[:4, -4:]]).reshape(-1, 3), axis=0)
@@ -95,7 +95,7 @@ def _mais_limpo(escolhidos, sujeira):
 def do_filme(quadros, parado, quantos=8, repete=True, tambem=None):
     """Como `ciclo.sprites_do_filme`, sem grade nem paleta. A escolha dos quadros é feita em miniaturas, para ser rápida."""
     tons = _tons_de([parado, tambem] if tambem else [parado])
-    inteiros, sujeira = zip(*(_nos_tons(_sem_fundo(q).resize(parado.size, Image.LANCZOS), tons) for q in quadros))
+    inteiros, sujeira = zip(*(_nos_tons(sem_fundo(q).resize(parado.size, Image.LANCZOS), tons) for q in quadros))
     lado = CFG["miniatura"]
     pequenos = [np.asarray(q.resize((lado, lado), Image.BILINEAR)) for q in inteiros]
     if not all((p[..., 3] > 127).any() for p in pequenos):

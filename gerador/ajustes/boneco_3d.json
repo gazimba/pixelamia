@@ -141,6 +141,7 @@
     }
   ],
   "quadro_a_quadro": {
+    "relogio_comum": "black smartwatch",
     "um_braco": "Only one arm and only one hand are visible in the whole picture, the near ones, exactly like in image 1. The other arm is completely hidden behind the body",
     "pedido": "Finish image 1 as a detailed drawing of the {tipo} of image 2: {texto}. {vista}, with the colors of the clothes: keep exactly its pose, both legs, the arms, the feet, the back, the size and the place of the head, but with loose, thick clothes and a slim build. The {tipo} {faz}. {maos}. Image 2 is the same person standing still and only shows the head, the hair, the clothes, the colors and the way of drawing. {estilo}",
     "vista": {
@@ -153,9 +154,9 @@
         "guia": "golpe-",
         "dois_bracos": "The {tipo} has exactly two arms: one hand holds the weapon, and the other arm is {outro_braco}. No third arm",
         "folga": [128, 195],
-        "ordem": [1, 2, 3, 4, 5, 1],
+        "ordem": [1, 2, 3, 4, 1],
         "ms": 80,
-        "ritmo": [1.2, 2, 0.6, 2.6, 1.2, 1],
+        "ritmo": [1.2, 2, 0.6, 2.6, 1.6],
         "maos": "The weapon, one {arma}, is held exactly like in image 1: same object, same place, same angle, same length, gripped by a closed fist, and it appears only once. {bracos}{relogio}",
         "com_relogio": {"todas": ". There is one single watch, a {qual_relogio}, on the wrist of the empty hand, exactly where image 1 shows it. The sleeve of the arm with the weapon reaches down to the fist",
                         "esquerda": ". There is one single watch, a {qual_relogio}, on the wrist of the hand with the weapon, between the end of the sleeve and the bare fist"},
@@ -168,8 +169,7 @@
           {"faz": {"todas": "stands ready on both feet, the fist low at one side gripping one {arma}, its whole long blade pointing up and away from the body", "esquerda": "stands ready, the near arm bent in front of the belly, one {arma} in its hand pointing at the upper left corner of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": null}},
           {"faz": {"todas": "winds up for a strike, the fist beside the head gripping one {arma}, its whole long blade pointing up and away from the body", "esquerda": "winds up for a strike: the near arm reaches back and up toward the right edge of the picture, one {arma} in its hand pointing at the upper right corner"}, "outro_braco": {"todas": "reaching forward for balance", "esquerda": "the far one, stretched toward the left edge of the picture with an empty hand"}},
           {"faz": {"todas": "strikes: the arm bent out to the side, the fist at chest height gripping one {arma}, its whole long blade almost level, pointing away from the body", "esquerda": "starts the strike with a big step: the near arm bent across the side of the body, its elbow at the ribs and its fist in front of the chest, one {arma} in its hand pointing at the upper left corner of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": null}},
-          {"faz": {"todas": "ends the strike standing on both feet, the fist low beside the hip gripping one {arma}, its whole long blade pointing down and away from the body", "esquerda": "lands the strike in a long low lunge: the near arm reaches forward, its fist gripping one {arma}, the whole long blade pointing straight ahead at the left edge of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": "the far one, swung back behind the body for balance, its hand empty"}},
-          {"faz": {"todas": "stands ready on both feet, the fist low at one side gripping one {arma}, its whole long blade pointing up and away from the body", "esquerda": "stands up again after the strike, the near arm bent in front of the belly, one {arma} in its hand pointing at the upper left corner of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": null}}
+          {"faz": {"todas": "ends the strike standing on both feet, the fist low beside the hip gripping one {arma}, its whole long blade pointing down and away from the body", "esquerda": "lands the strike in a long low lunge: the near arm reaches forward across the side of the jacket, its fist gripping one {arma}, the whole long blade pointing ahead and a little down at the left edge of the picture"}, "outro_braco": {"todas": "hanging bent beside the hip", "esquerda": null}}
         ]
       },
       "andar": {
@@ -190,6 +190,33 @@
           {"faz": {"todas": "walks: the front boot flat on the ground, the heel of the back boot lifted"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": null}},
           {"faz": {"todas": "walks: the body over one straight leg, the other boot lifted behind"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": null}},
           {"faz": {"todas": "walks: one knee lifted in front, the back boot pushing off the ground"}, "outro_braco": {"todas": "swinging with the steps", "esquerda": "the near one swung back beside the hip and the far one swung forward"}}
+        ]
+      },
+      "apontar-relogio": {
+        "guia": "aponta-relogio",
+        "dois_bracos": "The {tipo} has exactly two arms: one is raised, and the other is {outro_braco}. No third arm",
+        "folga": [0, 0],
+        "ordem": [0, 1, 2, 1, 0],
+        "ms": 90,
+        "ritmo": [1.2, 0.8, 7, 0.8, 1.2],
+        "maos": "One single watch, a {qual_relogio}, is on the wrist of the raised arm, exactly where image 1 shows it, over the end of the sleeve. {bracos}. No light, no beam, no hologram",
+        "poses": [
+          {"faz": {"todas": "starts to raise one arm: the elbow bent, the closed fist at the height of the waist", "esquerda": "starts to raise the near arm: the elbow bent, the forearm level, the closed fist in front of the belly"}, "outro_braco": {"todas": "hanging straight down beside the hip, its hand empty", "esquerda": null}},
+          {"faz": {"todas": "aims the watch: one arm stretched away from the body at chest height, the fist closed", "esquerda": "aims the watch: the near arm stretched straight ahead at shoulder height toward the left edge of the picture, the fist closed"}, "outro_braco": {"todas": "hanging straight down beside the hip, its hand empty", "esquerda": null}}
+        ]
+      },
+      "apontar-celular": {
+        "guia": "aponta-celular",
+        "dois_bracos": "The {tipo} has exactly two arms: one is raised, and the other is {outro_braco}. No third arm",
+        "folga": [0, 0],
+        "ordem": [0, 1, 2, 1, 0],
+        "ms": 90,
+        "ritmo": [1.2, 0.8, 7, 0.8, 1.2],
+        "maos": "One single thin black smartphone is held upright in the raised hand, exactly like in image 1: same place, same angle, same size. {bracos}{relogio}. No light, no beam, no hologram",
+        "com_relogio": {"todas": ". There is one single watch, a {qual_relogio}, on the wrist of the empty hand, exactly where image 1 shows it"},
+        "poses": [
+          {"faz": {"todas": "starts to raise a smartphone: the elbow bent, the hand at the height of the waist"}, "outro_braco": {"todas": "hanging straight down beside the hip, its hand empty"}},
+          {"faz": {"todas": "aims a smartphone: the hand raised in front of the shoulder"}, "outro_braco": {"todas": "hanging straight down beside the hip, its hand empty"}}
         ]
       }
     }

@@ -10,18 +10,17 @@ from scipy import ndimage
 from ..configuracao import CONFIG
 from . import manequim
 from .cores import para_lab
-from .reduzir import recortar
+from .reduzir import no_branco, recortar
 
 CFG = CONFIG["conferir_pose"]
 
 
 def _pequena(imagem):
-    return imagem.convert("RGB").resize((CFG["lado"], CFG["lado"]))
+    return no_branco(imagem).resize((CFG["lado"], CFG["lado"]))
 
 
 def ajustar(desenho, guia, direcao, cores):
     """(o desenho, a nota): como veio ou posto no tamanho do boneco, o que for melhor."""
-    desenho = desenho.convert("RGB")
     versoes = [desenho, *_no_tamanho(desenho, guia, direcao)]
     notas = [nota(d, guia, direcao, cores) for d in versoes]
     return versoes[notas.index(max(notas))], max(notas)
@@ -54,7 +53,7 @@ def _no_tamanho(desenho, guia, direcao):
     O modelo às vezes acerta a pose, mas aumenta tudo para encher o quadro.
     """
     vezes = desenho.width / CFG["lado"]
-    x0, y0, x1, y1 = _caixa(recortar(_pequena(desenho))[1], vezes)
+    x0, y0, x1, y1 = _caixa(recortar(desenho.resize((CFG["lado"],) * 2))[1], vezes)
     bx0, by0, bx1, by1 = _caixa(_do_boneco(guia, direcao), vezes)
     escala = (by1 - by0) / (y1 - y0)
     if abs(escala - 1) < CFG["mesmo_tamanho"]:
@@ -62,7 +61,7 @@ def _no_tamanho(desenho, guia, direcao):
     menor = desenho.crop((x0, y0, x1, y1)).resize((round((x1 - x0) * escala), by1 - by0), Image.LANCZOS)
     novos = []
     for lado in CFG["para_os_lados"]:
-        novos.append(Image.new("RGB", desenho.size, "white"))
+        novos.append(Image.new(desenho.mode, desenho.size, (255, 255, 255, 0)[:len(desenho.getbands())]))
         novos[-1].paste(menor, ((bx0 + bx1 - menor.width) // 2 + round(lado * desenho.width), by0))
     return novos
 
@@ -105,6 +104,20 @@ def _tapada(desenho, miolo, cores):
         return 1.0
     pele = np.linalg.norm(para_lab(np.asarray(desenho)[miolo]) - cores["mao"], axis=-1) < c["perto"]
     return max(0.0, 1 - float(pele.mean()) / c["maximo"])
+
+
+def um_relogio_so(desenho, onde, cores):
+    """Falso quando há duas telas acesas ou quando a única está longe de `onde`, o pulso do boneco que leva o relógio."""
+    c = CFG["relogio"]
+    if min(cor[2] for cor in cores.values()) < c["roupa_azul"] or not onde.any():  # em roupa azul, a tela não se distingue
+        return True
+    grande = desenho.resize((c["lado"],) * 2, Image.LANCZOS)
+    lab = para_lab(np.asarray(no_branco(grande)))
+    tela = (lab[..., 0] > c["clara"]) & (lab[..., 1] < c["vermelha"]) & (lab[..., 2] < c["azul"])
+    manchas, quantas = ndimage.label(ndimage.binary_dilation(tela, iterations=c["junta"]))
+    telas = [t for t in (tela & (manchas == n) for n in range(1, quantas + 1)) if t.sum() > c["menor"]]
+    longe = ndimage.distance_transform_edt(~np.asarray(Image.fromarray(onde).resize(grande.size)))
+    return len(telas) < 2 and all(np.median(longe[t]) < c["longe"] for t in telas)
 
 
 def _maos(desenho, guia, direcao, cores):

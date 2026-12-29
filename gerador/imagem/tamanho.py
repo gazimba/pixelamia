@@ -8,14 +8,14 @@ from PIL import Image
 from scipy.signal import fftconvolve
 
 from ..configuracao import CONFIG
-from .reduzir import figura_por_alto
+from .reduzir import figura_por_alto, no_branco
 
 CFG = CONFIG["tamanho_da_pose"]
 
 
 def _cabeca(parado):
     """A cabeça do parado, reduzida para uma altura fixa, onde há cabeça nela, a escala usada e a coluna do meio."""
-    parado = parado.convert("RGB")
+    parado = no_branco(parado)
     figura = figura_por_alto(parado)
     linhas = np.nonzero(figura.any(1))[0]
     alto = round(np.ptp(linhas) * CFG["cabeca"])
@@ -29,7 +29,7 @@ def _cabeca(parado):
 
 def _diferenca(desenho, cabeca, dentro, escala, perto):
     """Quanto a cabeça mais parecida do desenho, nesta escala, difere da do parado. perto: entre que colunas ela pode estar."""
-    menor = desenho.convert("RGB").resize((round(desenho.width * escala), round(desenho.height * escala)), Image.BILINEAR)
+    menor = no_branco(desenho).resize((round(desenho.width * escala), round(desenho.height * escala)), Image.BILINEAR)
     x0, x1 = (round(x * escala) for x in perto)
     q = np.asarray(menor).astype(np.float32)[:round(menor.height * CFG["ate"]), max(0, x0):x1]
     falta = [(0, max(0, dela - daqui)) for dela, daqui in zip(cabeca.shape, q.shape)]
@@ -50,9 +50,9 @@ def _quanto_mudar(desenho, parado, meio):
 
 def igualar(desenho, parado, meio):
     """O desenho com a cabeça do tamanho da do parado, sem sair do lugar dos pés. meio: a coluna em que a cabeça deve estar."""
-    vezes = _quanto_mudar(desenho, parado, meio)
-    x0, _, x1, y1 = Image.fromarray(figura_por_alto(desenho)).getbbox()
+    x0, y0, x1, y1 = Image.fromarray(figura_por_alto(desenho)).getbbox()
+    vezes = min(_quanto_mudar(desenho, parado, meio), y1 / (y1 - y0))  # maior do que isso, a cabeça sairia do quadro
     maior = desenho.resize((round(desenho.width * vezes), round(desenho.height * vezes)), Image.LANCZOS)
-    quadro = Image.new(desenho.mode, desenho.size, "white")
+    quadro = Image.new(desenho.mode, desenho.size, (255, 255, 255, 0)[:len(desenho.getbands())])
     quadro.paste(maior, (round((x0 + x1) / 2 * (1 - vezes)), round(y1 * (1 - vezes))))
     return quadro
