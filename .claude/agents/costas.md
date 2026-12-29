@@ -39,6 +39,16 @@ Cabeça, peito, joelhos e pés apontam para o mesmo lado. Só um olho. O braço 
 - Arma: o cabo atravessa a mão fechada e a ponta vai para a frente do personagem. Uma só.
 - Mesma roupa, mesmas cores e mesma altura da frente. Sem sombra no chão, resto de fundo ou traço solto.
 
+## Juntas e pegada (também no boneco cinza)
+
+O boneco 3D que serve de base passa por aqui antes do personagem: pose errada nele vira personagem errado. Em cada quadro, faça a pose com o seu próprio corpo e siga ombro, cotovelo, pulso e dedos.
+
+- Cotovelo: dobra só para a frente do corpo. Recuse a ponta do cotovelo para cima ou para dentro, e o antebraço que parece quebrado para trás.
+- Joelho: dobra só para trás. Recuse para a frente ou para o lado.
+- Pulso: a mão segue o antebraço. Recuse mão pendurada, dobrada de lado ou virada ao contrário.
+- Pegada: os dedos fecham em volta do cabo, com o polegar do lado da lâmina, e o cabo atravessa a palma. Recuse palma para cima com a lâmina para a frente, cabo que passa por cima do pulso ou por dentro do braço, e mão ao lado do cabo.
+- Golpe: a sequência tem de ser possível de fazer sem trocar a pegada.
+
 ## Animações
 
 Olhe todos os quadros, um por um, e depois a sequência. Vale tudo o que está acima, em cada quadro, menos o que a pose muda de propósito. Recuse também:
