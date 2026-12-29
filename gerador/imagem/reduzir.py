@@ -54,8 +54,12 @@ def _manchas(livre):
 
 
 def _vaos(dist, tol, traco, fundo):
-    """Buracos com a cor do fundo (alça, espaço entre cabos). Só vale o que é todo cercado de traço: branco ao lado de outra cor
-    é parte do desenho, como uma bota clara ou um brilho."""
+    """Buracos com a cor do fundo (alça, espaço entre cabos, braço longe do corpo).
+
+    Vale o que é todo cercado de traço: branco ao lado de outra cor é parte do desenho, como uma bota clara ou um brilho. Vale
+    também o que tem quase só a cor exata do fundo: roupa e metal claros têm sombra.
+    """
+    liso = tintas.CFG["vao_liso"]
     livre = (dist < tol) & ~fundo
     manchas, vaos = _manchas(livre), np.zeros_like(fundo)
     quais, tamanhos = np.unique(manchas[livre & (dist < 14)], return_counts=True)
@@ -64,7 +68,9 @@ def _vaos(dist, tol, traco, fundo):
         perto = np.s_[max(0, ys.min() - 5):ys.max() + 6, max(0, xs.min() - 5):xs.max() + 6]
         c = manchas[perto] == n
         volta = (np.asarray(Image.fromarray(c.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(9))) > 0) & ~c
-        if traco[perto][volta].mean() > tintas.CFG["vao_cercado"]:
+        cercado = traco[perto][volta].mean()
+        puro = (dist[perto][c] < liso["cor"]).mean() > liso["puro"]
+        if cercado > (liso["cercado"] if puro else tintas.CFG["vao_cercado"]):
             vaos[perto] |= c
     return vaos
 

@@ -117,6 +117,20 @@ def test_bota_branca_nao_some_e_vao_da_alca_some():
     assert m[800, 400] and not m[250, 500]
 
 
+def test_vao_ao_lado_de_armadura_clara_some_e_a_camiseta_com_sombra_fica():
+    im = Image.new("RGB", (1024, 1024), "white")
+    d = ImageDraw.Draw(im)
+    d.rectangle((300, 100, 700, 900), fill=(170, 180, 190), outline="black", width=24)
+    for x in (380, 540):  # os dois sem traço à direita: à esquerda, o vão; à direita, a camiseta
+        d.rectangle((x, 300, x + 60, 600), fill="white")
+        d.rectangle((x - 12, 300, x - 1, 600), fill="black")
+        d.rectangle((x, 288, x + 60, 299), fill="black")
+        d.rectangle((x, 601, x + 60, 612), fill="black")
+    d.rectangle((540, 400, 600, 600), fill=(238, 240, 246))
+    _, m = recortar(im)
+    assert not m[450, 410] and m[350, 570] and m[500, 570]
+
+
 def test_capa_inteira_e_reconhecida():
     boneco = bonecos.desenhar(bonecos.pose(bonecos.AVENTURA, 0, True), "cima")[0]
     vestido = capa.vestir(boneco)

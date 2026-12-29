@@ -203,11 +203,11 @@
         "maos": "{bracos}{relogio}",
         "com_relogio": {"todas": ". One single watch, a {qual_relogio}, is on one wrist, exactly where image 1 shows it, over the end of the sleeve"},
         "poses": [
-          {"faz": {"todas": "runs: a long leap, one leg stretched far ahead with the heel about to land, the other leg bent behind"}, "outro_braco": {"todas": "pumping with the run", "esquerda": "the near one, bent, its elbow behind the back, and the far one, bent, its fist in front of the chest"}},
-          {"faz": {"todas": "runs: lands on one bent leg under the body, the other foot folded up behind it"}, "outro_braco": {"todas": "pumping with the run", "esquerda": "the near one, bent, its elbow behind the back, and the far one, bent, its fist in front of the chest"}},
+          {"faz": {"todas": "runs: one foot just landing ahead of the body, the other leg folded up behind"}, "outro_braco": {"todas": "pumping with the run", "esquerda": "the near one, bent, its elbow behind the back, and the far one, bent, its fist in front of the chest"}},
+          {"faz": {"todas": "runs: all the weight on one slightly bent leg under the body, the other foot folded up behind"}, "outro_braco": {"todas": "pumping with the run", "esquerda": "the near one, bent, its elbow behind the back, and the far one, bent, its fist in front of the chest"}},
           {"faz": {"todas": "runs: pushes off the ground, one knee raised high in front, the other leg stretched back"}, "outro_braco": {"todas": "pumping with the run", "esquerda": null}},
-          {"faz": {"todas": "runs: a long leap, one leg stretched far ahead with the heel about to land, the other leg bent behind"}, "outro_braco": {"todas": "pumping with the run", "esquerda": null}},
-          {"faz": {"todas": "runs: lands on one bent leg under the body, the other foot folded up behind it"}, "outro_braco": {"todas": "pumping with the run", "esquerda": null}},
+          {"faz": {"todas": "runs: one foot just landing ahead of the body, the other leg folded up behind"}, "outro_braco": {"todas": "pumping with the run", "esquerda": null}},
+          {"faz": {"todas": "runs: all the weight on one slightly bent leg under the body, the other foot folded up behind"}, "outro_braco": {"todas": "pumping with the run", "esquerda": null}},
           {"faz": {"todas": "runs: pushes off the ground, one knee raised high in front, the other leg stretched back"}, "outro_braco": {"todas": "pumping with the run", "esquerda": "the near one, bent, its elbow behind the back, and the far one, bent, its fist in front of the chest"}}
         ]
       },
