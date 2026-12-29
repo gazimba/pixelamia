@@ -113,7 +113,7 @@ def _da_arma(aqui, no_boneco, roupa):
 def _tapada(desenho, miolo, cores):
     """1 quando a mão fica atrás do escudo. Na frente dele, a pele aparece no meio do escudo."""
     c = CFG["tapada"]
-    if not miolo.any() or np.linalg.norm(cores["mao"][1:]) < c["cinza"]:  # a luva de aço tem a cor da beira do escudo
+    if not miolo.any() or "mao" not in cores or np.linalg.norm(cores["mao"][1:]) < c["cinza"]:  # a luva de aço tem a cor da beira do escudo
         return 1.0
     pele = np.linalg.norm(para_lab(np.asarray(desenho)[miolo]) - cores["mao"], axis=-1) < c["perto"]
     return max(0.0, 1 - float(pele.mean()) / c["maximo"])
@@ -136,6 +136,8 @@ def um_relogio_so(desenho, onde, cores):
 def _maos(desenho, guia, direcao, cores):
     """0 quando há uma mão onde o boneco não tem nenhuma. Por cima do corpo, só a cor mostra o braço a mais."""
     c = CFG["mao"]
+    if "mao" not in cores:  # nem de frente ela aparece
+        return 1.0
     peso = np.array([c["claridade"], 1, 1])
     da_roupa = [np.linalg.norm((cores[p] - cores["mao"]) * peso) for p in c["roupa"] if p in cores]
     if np.linalg.norm(cores["mao"][1:]) < CFG["tapada"]["cinza"] or min(da_roupa, default=1) < 2 * c["perto"]:  # luva da cor da roupa
@@ -153,7 +155,9 @@ def _maos(desenho, guia, direcao, cores):
 def _cabeca(desenho, figura, guia, direcao, cores):
     """1 quando a cabeça está no lugar dela e nada da roupa passa na frente: um braço erguido demais tapa o rosto."""
     c = CFG["cabeca"]
-    if "braco" not in cores or np.linalg.norm(cores["cabeca"] - cores["braco"]) < 2 * c["perto"]:  # capuz ou elmo da cor da roupa
+    if not {"braco", "cabeca"} <= cores.keys():
+        return 1.0
+    if np.linalg.norm(cores["cabeca"] - cores["braco"]) < 2 * c["perto"]:  # capuz ou elmo da cor da roupa
         return 1.0
     onde = Image.fromarray(manequim.parte_na_pose(guia, direcao, "cabeca")).resize(desenho.size)
     onde = ndimage.binary_erosion(np.asarray(onde), iterations=c["beira"])

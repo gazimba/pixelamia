@@ -70,3 +70,8 @@ def test_so_um_relogio_e_no_pulso_certo():
     outro = _com((400, 700, 430, 730), (70, 170, 235))
     assert um_relogio_so(certo, pulso, CORES) and um_relogio_so(desenho, pulso, CORES)
     assert not um_relogio_so(outro(certo.copy()), pulso, CORES) and not um_relogio_so(outro(desenho.copy()), pulso, CORES)
+
+
+def test_quem_nao_mostra_as_maos_tambem_e_conferido():
+    cores = {parte: cor for parte, cor in CORES.items() if parte != "mao"}
+    assert nota(manequim.na_pose(*POSE), *POSE[:2], cores) >= CFG["minimo"]
