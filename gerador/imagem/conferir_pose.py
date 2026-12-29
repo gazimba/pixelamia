@@ -144,12 +144,36 @@ def _maos(desenho, guia, direcao, cores):
         return 1.0
     lab = para_lab(np.asarray(desenho))
     pele = (np.linalg.norm((lab - cores["mao"]) * peso, axis=-1) < c["perto"]) & (lab[..., 0] > c["clara"])
-    no_boneco = np.any([manequim.parte_na_pose(guia, direcao, parte) for parte in c["partes"]], axis=0)
-    longe = ndimage.distance_transform_edt(~np.asarray(Image.fromarray(no_boneco).resize(desenho.size)))
+    longe = ndimage.distance_transform_edt(~_reduzida(guia, direcao, c["partes"], desenho.size))
     manchas, quantas = ndimage.label(ndimage.binary_opening(pele, iterations=2))
     numeros = range(1, quantas + 1)
     grandes = ndimage.sum(pele, manchas, numeros) > c["menor"]
-    return float(not (grandes & (ndimage.median(longe, manchas, numeros) > c["longe"])).any()) if quantas else 1.0
+    if not quantas or (grandes & (ndimage.median(longe, manchas, numeros) > c["longe"])).any():
+        return float(not quantas)
+    return float(_quantas_maos(manchas, guia, direcao) <= max(1, _pedacos(_reduzida(guia, direcao, ["mao"], desenho.size))))
+
+
+def _reduzida(guia, direcao, partes, tamanho):
+    onde = np.any([manequim.parte_na_pose(guia, direcao, parte) for parte in partes], axis=0)
+    return np.asarray(Image.fromarray(onde).resize(tamanho))
+
+
+def _pedacos(onde):
+    """Quantas manchas há, contando como uma só as que a arma ou os dedos separaram por pouco."""
+    c = CFG["mao"]
+    juntas, quantas = ndimage.label(ndimage.binary_dilation(onde, iterations=c["junta"]))
+    return int((ndimage.sum(onde, juntas, range(1, quantas + 1)) > c["pedaco"]).sum()) if quantas else 0
+
+
+def _quantas_maos(manchas, guia, direcao):
+    """As manchas de pele que ficam mais perto da mão do boneco que do resto do corpo: duas onde há uma mão são um braço a mais.
+
+    A pele do pulso não conta: o relógio a separa da mão."""
+    da_mao, do_resto = (ndimage.distance_transform_edt(~_reduzida(guia, direcao, partes, manchas.shape[::-1]))
+                        for partes in (["mao"], ["pulso", "antebraco", "cabeca", "nuca"]))
+    numeros = np.arange(1, manchas.max() + 1)
+    da_mao, do_resto = (ndimage.median(longe, manchas, numeros) for longe in (da_mao, do_resto))
+    return _pedacos(np.isin(manchas, numeros[da_mao < do_resto]))
 
 
 def _cabeca(desenho, figura, guia, direcao, cores):

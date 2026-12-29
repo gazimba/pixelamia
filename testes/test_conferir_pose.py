@@ -63,6 +63,15 @@ def test_a_mao_a_mais_e_vista_pela_pele():
     assert _maos(_pequena(_mao_a_mais(desenho)), *POSE) == 0
 
 
+def test_a_segunda_mao_encostada_na_arma_e_vista():
+    guia = "golpe-espada-4", "esquerda"
+    desenho = manequim.na_pose(*guia, CORES)
+    assert _maos(_pequena(desenho), *guia, CORES) == 1
+    y, x = (int(v.mean()) for v in np.nonzero(manequim.parte_na_pose(*guia, "mao")))
+    na_lamina = _com((x - 110, y - 130, x - 50, y - 70), PELE)
+    assert _maos(_pequena(na_lamina(desenho)), *guia, CORES) == 0
+
+
 def test_so_um_relogio_e_no_pulso_certo():
     guia = "golpe-espada-1", "baixo"
     pulso, desenho = manequim.pulso_do_relogio(*guia), manequim.na_pose(*guia, CORES)
