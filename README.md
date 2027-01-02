@@ -78,6 +78,7 @@ Funciona melhor com personagens de roupa simples e mãos vazias. A prova rápida
 - Windows 10 ou 11
 - Placa NVIDIA com driver atualizado. Testado em uma RTX 5070 de 12 GB; placas de 8 GB devem funcionar, mas ainda não testamos.
 - 32 GB de memória é o que testamos. Para animar personagens, feche o navegador e outros programas pesados: a memória fica no limite.
+- Outro tipo de PC? O [estudo de desempenho](docs/estudos/rodar-em-qualquer-pc.md) mostra o que esperar em cada placa, e sem placa
 - 25 GB livres no disco, e mais 42 GB para animar personagens
 - [Python 3.13](https://www.python.org/downloads/) (3.12 e 3.14 também servem). Se faltar, o instalador oferece instalar.
 
